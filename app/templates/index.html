@@ -90,9 +90,21 @@
             cursor: pointer;
             letter-spacing: 0.02em;
         }
-        .search-card button:hover {
+        .search-card button:hover:not(:disabled) {
             background: var(--accent-strong);
         }
+        .search-card button:disabled { cursor: not-allowed; opacity: 0.9; }
+        .search-card button .btn-spin {
+            display: none;
+            width: 1em; height: 1em;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        .search-card button.htmx-request .btn-text { display: none; }
+        .search-card button.htmx-request .btn-spin { display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
         .suggested {
             margin-top: 1.5rem;
         }
@@ -278,19 +290,20 @@
         <p class="subtitle">Demo sistem QA untuk mencari pasase relevan dari Wikipedia Bahasa Indonesia.</p>
 
         <form class="search-card" action="/search" method="get"
-              hx-get="/search" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">
+              hx-get="/search" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true"
+              hx-indicator="#search-btn" hx-disabled-elt="button[type=submit]">
             <input id="search-input" type="text" name="q" placeholder="Tanya peristiwa sejarah..." value="{{ query or '' }}" autofocus>
-            <button type="submit">Cari</button>
+            <button type="submit" id="search-btn"><span class="btn-spin"></span><span class="btn-text">Cari</span></button>
         </form>
 
         <div class="suggested">
             <div class="suggested-links">
-                <a href="/search?q=Apa+itu+Perjanjian+Renville%3F" hx-get="/search?q=Apa+itu+Perjanjian+Renville%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Apa itu Perjanjian Renville?</a>
-                <a href="/search?q=Apa+yang+terjadi+dalam+Agresi+Militer+Belanda+I%3F" hx-get="/search?q=Apa+yang+terjadi+dalam+Agresi+Militer+Belanda+I%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Apa yang terjadi dalam Agresi Militer Belanda I?</a>
-                <a href="/search?q=Kapan+Proklamasi+Kemerdekaan+terjadi%3F" hx-get="/search?q=Kapan+Proklamasi+Kemerdekaan+terjadi%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Kapan Proklamasi Kemerdekaan terjadi?</a>
-                <a href="/search?q=Siapa+yang+memimpin+Agresi+Militer+Belanda+II%3F" hx-get="/search?q=Siapa+yang+memimpin+Agresi+Militer+Belanda+II%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Siapa yang memimpin Agresi Militer Belanda II?</a>
-                <a href="/search?q=Apa+itu+Gerakan+30+September%3F" hx-get="/search?q=Apa+itu+Gerakan+30+September%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Apa itu Gerakan 30 September?</a>
-                <a href="/search?q=Apa+itu+Demokrasi+Terpimpin%3F" hx-get="/search?q=Apa+itu+Demokrasi+Terpimpin%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Apa itu Demokrasi Terpimpin?</a>
+                <a href="/search?q=Apa+itu+Perjanjian+Renville%3F" hx-get="/search?q=Apa+itu+Perjanjian+Renville%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#search-btn" hx-disabled-elt="button[type=submit]">Apa itu Perjanjian Renville?</a>
+                <a href="/search?q=Apa+yang+terjadi+dalam+Agresi+Militer+Belanda+I%3F" hx-get="/search?q=Apa+yang+terjadi+dalam+Agresi+Militer+Belanda+I%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#search-btn" hx-disabled-elt="button[type=submit]">Apa yang terjadi dalam Agresi Militer Belanda I?</a>
+                <a href="/search?q=Kapan+Proklamasi+Kemerdekaan+terjadi%3F" hx-get="/search?q=Kapan+Proklamasi+Kemerdekaan+terjadi%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#search-btn" hx-disabled-elt="button[type=submit]">Kapan Proklamasi Kemerdekaan terjadi?</a>
+                <a href="/search?q=Siapa+yang+memimpin+Agresi+Militer+Belanda+II%3F" hx-get="/search?q=Siapa+yang+memimpin+Agresi+Militer+Belanda+II%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#search-btn" hx-disabled-elt="button[type=submit]">Siapa yang memimpin Agresi Militer Belanda II?</a>
+                <a href="/search?q=Apa+itu+Gerakan+30+September%3F" hx-get="/search?q=Apa+itu+Gerakan+30+September%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#search-btn" hx-disabled-elt="button[type=submit]">Apa itu Gerakan 30 September?</a>
+                <a href="/search?q=Apa+itu+Demokrasi+Terpimpin%3F" hx-get="/search?q=Apa+itu+Demokrasi+Terpimpin%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#search-btn" hx-disabled-elt="button[type=submit]">Apa itu Demokrasi Terpimpin?</a>
             </div>
         </div>
     </header>
@@ -328,6 +341,6 @@
 {% endif %}
     </div>
 </div>
-
+<script>function clr(){var b=document.getElementById('search-btn');if(b){b.classList.remove('htmx-request');b.disabled=false;}}document.body.addEventListener('htmx:afterOnLoad',function(e){if(e.detail.target&&e.detail.target.id==='results-container')clr();});document.body.addEventListener('htmx:afterRequest',function(e){if(e.detail.target&&e.detail.target.id==='results-container')clr();});</script>
 </body>
 </html>
