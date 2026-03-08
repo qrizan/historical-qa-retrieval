@@ -20,6 +20,15 @@ jobs:
           fetch-depth: 0
           lfs: true
 
+      - name: Prepare for HF push
+        run: |
+          cp README_HF.md README.md
+          git rm -rf screenshots/ 2>/dev/null || true
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: HF deploy - minimal README, no binaries" --allow-empty || true
+
       - name: Push to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
