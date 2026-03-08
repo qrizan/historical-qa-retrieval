@@ -1,0 +1,43 @@
+# Environment & secrets (jangan commit token)
+.env
+.env.local
+!.env.example
+
+# Artifacts (download dari Hugging Face saat build/deploy)
+artifacts/
+
+# Output Colab (tidak di-commit)
+data/
+embeddings/
+models/
+results/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+
+# IDE & OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Hugging Face cache (opsional)
+.huggingface/
+
+# Build & dist
+dist/
+build/
+*.egg-info/
+*.egg

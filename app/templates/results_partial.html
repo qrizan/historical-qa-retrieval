@@ -1,0 +1,35 @@
+{% if results %}
+{% set top = results[0] %}
+<section class="result-card">
+    <div class="result-header">
+        <p class="result-query">Hasil untuk: <strong>{{ query }}</strong></p>
+        <span class="score-pill">{{ (top.score * 100)|round(0)|int }}% relevan</span>
+    </div>
+    <h2 class="result-title"><a href="{{ top.wiki_url }}" target="_blank" rel="noopener">{{ top.title }}</a></h2>
+    <div class="result-body">{{ top.highlighted_text|safe }}</div>
+    <div class="article-link">
+        <a href="{{ top.wiki_url }}" target="_blank" rel="noopener">Baca artikel lengkap di Wikipedia</a>
+    </div>
+
+    {% if results|length > 1 %}
+    <details class="more-toggle">
+        <summary>Lihat {{ results|length - 1 }} hasil lainnya</summary>
+        <ul class="more-list">
+        {% for r in results[1:] %}
+            <li>
+                <a href="{{ r.wiki_url }}" target="_blank" rel="noopener">{{ r.title }}</a>
+                <span class="pct">{{ (r.score * 100)|round(0)|int }}% relevan</span>
+            </li>
+        {% endfor %}
+        </ul>
+    </details>
+    {% endif %}
+
+    <p class="footer">Sumber: Wikipedia Indonesia</p>
+</section>
+{% elif query %}
+<div class="result-empty">
+    <p class="result-query">Tidak ada hasil untuk "{{ query }}".</p>
+</div>
+{% endif %}
+<input id="search-input" type="text" name="q" placeholder="Tanya peristiwa sejarah..." value="{{ query }}" hx-swap-oob="true">

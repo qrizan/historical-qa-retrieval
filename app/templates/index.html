@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arsip Sejarah Indonesia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        :root {
+            --bg: #f6f2ea;
+            --surface: #ffffff;
+            --ink: #2b2a26;
+            --muted: #6f6b63;
+            --soft: #efe8dd;
+            --accent: #2f5f55;
+            --accent-strong: #274e46;
+            --chip: #f1ede6;
+            --mark: rgba(200, 168, 110, 0.3);
+        }
+        body {
+            font: 16px/1.7 "IBM Plex Sans", "Segoe UI", sans-serif;
+            margin: 0;
+            color: var(--ink);
+            background: var(--bg);
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -20% 0 auto 0;
+            height: 60%;
+            background: radial-gradient(circle at 15% 20%, rgba(47, 95, 85, 0.14), transparent 55%),
+                        radial-gradient(circle at 70% 0%, rgba(200, 168, 110, 0.18), transparent 60%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        .page {
+            max-width: min(60rem, 94vw);
+            margin: 0 auto;
+            padding: 2.75rem min(1.5rem, 5vw) 3.5rem;
+        }
+        .hero {
+            text-align: center;
+        }
+        h1 {
+            font: 700 2.1rem/1.1 "Source Serif 4", serif;
+            margin: 0 0 0.35rem;
+            color: var(--ink);
+        }
+        .subtitle {
+            margin: 0 auto 1.75rem;
+            font-size: 1rem;
+            color: var(--muted);
+            max-width: 40rem;
+        }
+        .search-card {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0.75rem;
+            align-items: center;
+            padding: 0.75rem;
+            background: var(--surface);
+            border-radius: 4px;
+            border: 1px solid rgba(43, 42, 38, 0.08);
+        }
+        .search-card input {
+            width: 100%;
+            padding: 0.85rem 0.95rem;
+            font-size: 1rem;
+            border: 1px solid rgba(43, 42, 38, 0.12);
+            border-radius: 4px;
+            background: #fbfaf7;
+            color: var(--ink);
+        }
+        .search-card input:focus {
+            outline: none;
+            border-color: rgba(47, 95, 85, 0.5);
+        }
+        .search-card button {
+            padding: 0.85rem 1.2rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #fff;
+            background: var(--accent);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            letter-spacing: 0.02em;
+        }
+        .search-card button:hover {
+            background: var(--accent-strong);
+        }
+        .suggested {
+            margin-top: 1.5rem;
+        }
+        .suggested-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            justify-content: center;
+        }
+        .suggested-links a {
+            font-size: 0.8rem;
+            color: var(--accent);
+            text-decoration: none;
+            background: var(--chip);
+            border: 1px solid rgba(43, 42, 38, 0.08);
+            padding: 0.45rem 0.75rem;
+            border-radius: 4px;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .suggested-links a:hover {
+            background: rgba(47, 95, 85, 0.08);
+            border-color: rgba(47, 95, 85, 0.25);
+        }
+        .results {
+            margin-top: 2.25rem;
+            display: grid;
+            gap: 1.25rem;
+        }
+        .result-card {
+            background: var(--surface);
+            border-radius: 4px;
+            padding: 1.6rem 1.75rem;
+            border: 1px solid rgba(43, 42, 38, 0.08);
+        }
+        .result-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+        .result-query {
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin: 0;
+        }
+        .score-pill {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--accent-strong);
+            background: rgba(47, 95, 85, 0.12);
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+        .result-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin: 0 0 0.35rem;
+            font-family: "Source Serif 4", serif;
+        }
+        .result-title a {
+            color: var(--ink);
+            text-decoration: none;
+        }
+        .result-title a:hover {
+            text-decoration: underline;
+        }
+        .result-body {
+            font-size: 0.98rem;
+            line-height: 1.75;
+            color: #3a3832;
+        }
+        .result-body mark {
+            background: var(--mark);
+            padding: 0 0.15em;
+        }
+        .more-toggle {
+            font-size: 0.9rem;
+            margin-top: 1.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid rgba(43, 42, 38, 0.08);
+        }
+        .more-toggle summary {
+            cursor: pointer;
+            color: var(--accent);
+            list-style: none;
+            font-weight: 600;
+        }
+        .more-toggle summary::-webkit-details-marker { display: none; }
+        .more-toggle summary::after {
+            content: " ▾";
+            font-size: 0.85em;
+            opacity: 0.7;
+        }
+        .more-toggle[open] summary::after {
+            content: " ▴";
+        }
+        .more-toggle summary:hover {
+            text-decoration: underline;
+        }
+        .more-list {
+            margin: 0.85rem 0 0;
+            padding: 0;
+            list-style: none;
+            display: grid;
+            gap: 0.45rem;
+        }
+        .more-list li {
+            padding: 0.6rem 0.75rem;
+            border-radius: 4px;
+            background: #fbfaf7;
+            font-size: 0.9rem;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 0.75rem;
+            border: 1px solid rgba(43, 42, 38, 0.06);
+        }
+        .more-list a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        .more-list a:hover { text-decoration: underline; }
+        .more-list .pct { color: var(--muted); font-size: 0.82rem; }
+        .article-link {
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            text-align: right;
+        }
+        .article-link a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .article-link a:hover {
+            text-decoration: underline;
+        }
+        .footer {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(43, 42, 38, 0.08);
+            font-size: 0.8rem;
+            color: #8b867c;
+            text-align: center;
+        }
+        .result-empty {
+            padding: 1.5rem;
+            background: var(--surface);
+            border-radius: 4px;
+            border: 1px solid rgba(43, 42, 38, 0.08);
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hero,
+        .results {
+            animation: fadeUp 550ms ease both;
+        }
+        @media (max-width: 720px) {
+            .search-card {
+                grid-template-columns: 1fr;
+            }
+            .result-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .hero,
+            .results {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="page">
+    <header class="hero">
+        <h1>Arsip Sejarah Indonesia</h1>
+        <p class="subtitle">Demo sistem QA untuk mencari pasase relevan dari Wikipedia Bahasa Indonesia.</p>
+
+        <form class="search-card" action="/search" method="get"
+              hx-get="/search" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">
+            <input id="search-input" type="text" name="q" placeholder="Tanya peristiwa sejarah..." value="{{ query or '' }}" autofocus>
+            <button type="submit">Cari</button>
+        </form>
+
+        <div class="suggested">
+            <div class="suggested-links">
+                <a href="/search?q=Apa+itu+Perjanjian+Renville%3F" hx-get="/search?q=Apa+itu+Perjanjian+Renville%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Apa itu Perjanjian Renville?</a>
+                <a href="/search?q=Apa+yang+terjadi+dalam+Agresi+Militer+Belanda+I%3F" hx-get="/search?q=Apa+yang+terjadi+dalam+Agresi+Militer+Belanda+I%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Apa yang terjadi dalam Agresi Militer Belanda I?</a>
+                <a href="/search?q=Kapan+Proklamasi+Kemerdekaan+terjadi%3F" hx-get="/search?q=Kapan+Proklamasi+Kemerdekaan+terjadi%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Kapan Proklamasi Kemerdekaan terjadi?</a>
+                <a href="/search?q=Siapa+yang+memimpin+Agresi+Militer+Belanda+II%3F" hx-get="/search?q=Siapa+yang+memimpin+Agresi+Militer+Belanda+II%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Siapa yang memimpin Agresi Militer Belanda II?</a>
+                <a href="/search?q=Apa+itu+Gerakan+30+September%3F" hx-get="/search?q=Apa+itu+Gerakan+30+September%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Apa itu Gerakan 30 September?</a>
+                <a href="/search?q=Apa+itu+Demokrasi+Terpimpin%3F" hx-get="/search?q=Apa+itu+Demokrasi+Terpimpin%3F" hx-target="#results-container" hx-swap="innerHTML" hx-push-url="true">Apa itu Demokrasi Terpimpin?</a>
+            </div>
+        </div>
+    </header>
+
+    <div id="results-container" class="results">
+{% if results %}
+    {% set top = results[0] %}
+        <section class="result-card">
+            <div class="result-header">
+                <p class="result-query">Hasil untuk: <strong>{{ query }}</strong></p>
+                <span class="score-pill">{{ (top.score * 100)|round(0)|int }}% relevan</span>
+            </div>
+            <h2 class="result-title"><a href="{{ top.wiki_url }}" target="_blank" rel="noopener">{{ top.title }}</a></h2>
+            <div class="result-body">{{ top.highlighted_text|safe }}</div>
+            <div class="article-link">
+                <a href="{{ top.wiki_url }}" target="_blank" rel="noopener">Baca artikel lengkap di Wikipedia</a>
+            </div>
+
+            {% if results|length > 1 %}
+            <details class="more-toggle">
+                <summary>Lihat {{ results|length - 1 }} hasil lainnya</summary>
+                <ul class="more-list">
+                {% for r in results[1:] %}
+                    <li>
+                        <a href="{{ r.wiki_url }}" target="_blank" rel="noopener">{{ r.title }}</a>
+                        <span class="pct">{{ (r.score * 100)|round(0)|int }}% relevan</span>
+                    </li>
+                {% endfor %}
+                </ul>
+            </details>
+            {% endif %}
+
+            <p class="footer">Sumber: Wikipedia Indonesia</p>
+        </section>
+{% endif %}
+    </div>
+</div>
+
+</body>
+</html>

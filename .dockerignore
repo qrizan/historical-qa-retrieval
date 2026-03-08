@@ -1,0 +1,55 @@
+# Git
+.git
+.gitignore
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Artifacts (downloaded saat build, tidak perlu di context)
+artifacts/
+
+# Data & models (large files)
+data/
+embeddings/
+models/
+results/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+*.egg-info/
+*.egg
+dist/
+build/
+
+# Jupyter notebooks (tidak dipakai di container)
+notebooks/
+.ipynb_checkpoints/
+
+# Dokumentasi (tidak diperlukan di runtime)
+documentations/
+README.md
+*.md
+
+# IDE & OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Hugging Face cache
+.huggingface/
+
+# Docker
+Dockerfile
+.dockerignore

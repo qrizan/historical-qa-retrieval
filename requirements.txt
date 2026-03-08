@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+onnxruntime
+numpy
+jinja2
+huggingface_hub
+tqdm
+transformers
+tokenizers
