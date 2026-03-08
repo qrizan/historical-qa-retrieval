@@ -20,17 +20,19 @@ jobs:
           fetch-depth: 0
           lfs: true
 
-      - name: Prepare for HF push
+      - name: Prepare for HF push (orphan branch, no binary history)
         run: |
+          git checkout --orphan hf-deploy
+          git reset
+          rm -rf screenshots/
           cp README_HF.md README.md
-          git rm -rf screenshots/ 2>/dev/null || true
           git add -A
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: HF deploy - minimal README, no binaries" --allow-empty || true
+          git commit -m "Deploy to HF Space"
 
       - name: Push to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          git push --force https://${{ env.HF_USERNAME }}:$HF_TOKEN@huggingface.co/spaces/${{ env.HF_USERNAME }}/${{ env.HF_SPACE_NAME }} main
+          git push --force https://${{ env.HF_USERNAME }}:$HF_TOKEN@huggingface.co/spaces/${{ env.HF_USERNAME }}/${{ env.HF_SPACE_NAME }} hf-deploy:main
