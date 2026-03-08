@@ -1,10 +1,3 @@
----
-title: Historical QA Retrieval
-emoji: 📜
-sdk: docker
-app_port: 7860
----
-
 # Historical QA Retrieval
 
 Sistem **retrieval QA** berbasis **dense retrieval** untuk domain Sejarah Indonesia (Wikipedia Bahasa Indonesia). Output utama adalah **paragraf paling relevan** (bukan ekstraksi jawaban). Menggunakan bi-encoder Indo-specific dengan embedding pre-computed dan inference ONNX.
@@ -13,7 +6,6 @@ Sistem **retrieval QA** berbasis **dense retrieval** untuk domain Sejarah Indone
 
 > **Catatan:** Proyek ini fokus pada pembelajaran: dense retrieval, hard negative mining, dan contrastive fine-tuning. **Bukan** sistem produksi. Deployment berjalan **dense-only** (tanpa reranker). Lihat [DECISIONS.md](documentations/DECISIONS.md).
 
-**Bidang keilmuan:** Information Retrieval (IR), Neural IR, Dense Retrieval, Contrastive Learning, NLP.
 
 ---
 
@@ -31,6 +23,7 @@ Dalam konteks QA berbasis dokumen untuk domain sejarah Indonesia, pengguna perlu
 - **ONNX inference:** Deployment ringan via onnxruntime, tanpa PyTorch di runtime
 - **Web UI:** Pencarian dengan HTMX, highlight kata kunci, link ke Wikipedia
 - **Corpus tetap:** Pre-compute embeddings di Colab; deployment hanya load `.npy`
+- **Lazy loading:** Artifacts di-load saat request pertama ke `/search`; startup cepat untuk HF Spaces
 
 ---
 
@@ -41,7 +34,6 @@ Dalam konteks QA berbasis dokumen untuk domain sejarah Indonesia, pengguna perlu
 - **Skala kecil:** Dirancang untuk proof-of-concept; exact cosine search O(N) per query
 - **Tidak ada fact-checking:** Hanya mengembalikan paragraf relevan; tidak menilai benar/salah
 - **Template QA berbasis judul:** Berpotensi lexical bias; metrik retrieval cenderung optimistik
-- **Cold start:** Model dan embeddings di-load saat startup; waktu tergantung mesin
 
 ---
 
@@ -49,13 +41,13 @@ Dalam konteks QA berbasis dokumen untuk domain sejarah Indonesia, pengguna perlu
 
 1. **Eksperimen (Colab):** Notebook 00–07: environment setup, data acquisition, QA generation, baseline, hard negative mining, fine-tuning, post-evaluasi, export artifacts
 2. **Parameter final:** Disimpan di `artifacts/config.json` (bi_encoder_model, embedding_dim, top_k_retrieve, dll.). Config dihasilkan oleh notebook 07.
-3. **Deployment:** Aplikasi memuat artifacts (embeddings, metadata, config, model ONNX); algoritma retrieval identik dengan notebook 07 (prefix E5, mean pooling, L2 norm, cosine via dot product). Artifacts diunduh dari Hugging Face saat build Docker. Tokenizer diunduh dari Hugging Face saat runtime berdasarkan `bi_encoder_model`.
+3. **Deployment:** Aplikasi memuat artifacts (embeddings, metadata, config, model ONNX); algoritma retrieval identik dengan notebook 07 (prefix E5, mean pooling, L2 norm, cosine via dot product). Artifacts diunduh dari Hugging Face saat build Docker. Tokenizer di-pre-download saat build; runtime tidak perlu unduh.
 
 ---
 
 ## Persiapan
 
-- **Tahap 1 (Colab):** Google Colab, GPU opsional. Lihat [notebook 00](https://colab.research.google.com/drive/1g74ieQoI9Lh3NWfWdvH2SMljMCHCmMUL) dan [requirements.txt](requirements.txt) untuk dependencies. Model: `LazarusNLP/all-indo-e5-small-v4` (bi-encoder), `BAAI/bge-reranker-v2-m3` (reranker, evaluasi saja).
+- **Tahap 1 (Colab):** Google Colab, GPU opsional. Lihat [notebook 00](https://colab.research.google.com/drive/1g74ieQoI9Lh3NWfWdvH2SMljMCHCmMUL) untuk setup; dependencies Colab ada di dalam notebook. Model: `LazarusNLP/all-indo-e5-small-v4` (bi-encoder), `BAAI/bge-reranker-v2-m3` (reranker, evaluasi saja).
 - **Tahap 2 (Deployment):** Python 3.9+ (Docker: 3.11), `.env` dengan `HF_TOKEN`, artifacts dari [notebook 07](https://colab.research.google.com/drive/1F2JSKsgkSF1H9fFhLOK8l9KVKDMA6vjb) atau [Hugging Face](https://huggingface.co/qrizan/indonesian-historical-qa-artifacts). Mode dense-only: deployment tidak memuat reranker.
 
 Lihat [.env.example](.env.example) untuk variabel lingkungan.
@@ -81,7 +73,7 @@ pip install -r requirements.txt
 
 # Siapkan artifacts (embeddings.npy, metadata.json, config.json, model.onnx, model.onnx.data)
 # Salin dari output notebook 07 (Colab) atau download dari Hugging Face
-# Catatan: beberapa runtime ONNX butuh symlink model.onnx_data -> model.onnx.data
+# Catatan: model.onnx_data (symlink ke model.onnx.data) dibuat otomatis oleh download_models.py untuk ONNX Runtime
 
 # Alternatif: download artifacts dari Hugging Face
 # Untuk repo private: cp .env.example .env lalu isi HF_TOKEN
@@ -125,12 +117,14 @@ Buka `http://localhost:7860`. Artifacts diunduh dari Hugging Face saat build.
 | Endpoint | Method | Keterangan |
 |----------|--------|------------|
 | `/` | GET | Halaman utama |
-| `/search` | GET | Pencarian dengan query `?q=...` |
+| `/health` | GET | Health check (merespons tanpa load artifacts) |
+| `/search` | GET | Pencarian dengan query `?q=...`; mengembalikan HTML |
 
 **Contoh search (local):**
 ```bash
 curl "http://localhost:7860/search?q=Apa%20itu%20Perjanjian%20Renville%3F"
 ```
+*Catatan: `/search` mengembalikan HTML (bukan JSON). Untuk integrasi programatik, parse HTML atau gunakan Web UI.*
 
 ---
 
@@ -138,7 +132,7 @@ curl "http://localhost:7860/search?q=Apa%20itu%20Perjanjian%20Renville%3F"
 
 ```
 ├── app/                    # Aplikasi FastAPI (deployment)
-│   ├── main.py             # FastAPI, encode query ONNX, cosine search, templates
+│   ├── main.py             # FastAPI, lazy loading, encode query ONNX, cosine search
 │   └── templates/          # Jinja2 + HTMX (index.html, results_partial.html)
 ├── scripts/
 │   └── download_models.py  # Download artifacts dari Hugging Face
@@ -148,7 +142,7 @@ curl "http://localhost:7860/search?q=Apa%20itu%20Perjanjian%20Renville%3F"
 │   ├── config.json
 │   ├── model.onnx
 │   ├── model.onnx.data     # external weights (ONNX)
-│   └── model.onnx_data     # symlink ke model.onnx.data (untuk ONNX Runtime)
+│   └── model.onnx_data     # symlink ke model.onnx.data, dibuat otomatis oleh download_models.py
 ├── data/                   # (output Colab, tidak dikomit) corpus, qa_dataset, splits
 ├── embeddings/             # (output Colab, tidak dikomit) baseline & finetuned embeddings
 ├── models/                 # (output Colab, tidak dikomit) bi-encoder finetuned
@@ -212,8 +206,8 @@ Lihat [.env.example](.env.example) untuk template.
 
 ## Notes
 
-⚠️ **Aplikasi ini adalah DEMO** untuk pembelajaran dense retrieval dan fine-tuning. Hasil pencarian tidak dijamin akurat.
+⚠️ **Aplikasi ini adalah DEMO** untuk pembelajaran dense retrieval, fine-tuning dan reranking. Hasil pencarian tidak dijamin akurat.
 
-- **Artifacts:** Aplikasi membutuhkan `artifacts/` berisi `embeddings.npy`, `metadata.json`, `config.json`, `model.onnx`, `model.onnx.data`. Generate dari [notebook 07](https://colab.research.google.com/drive/1F2JSKsgkSF1H9fFhLOK8l9KVKDMA6vjb) atau download dari [qrizan/indonesian-historical-qa-artifacts](https://huggingface.co/qrizan/indonesian-historical-qa-artifacts).
+- **Artifacts:** Aplikasi membutuhkan `artifacts/` berisi `embeddings.npy`, `metadata.json`, `config.json`, `model.onnx`, `model.onnx.data`. Generate dari [notebook 07](https://colab.research.google.com/drive/1F2JSKsgkSF1H9fFhLOK8l9KVKDMA6vjb) atau download dari [qrizan/indonesian-historical-qa-artifacts](https://huggingface.co/qrizan/indonesian-historical-qa-artifacts). File `model.onnx_data` (symlink ke `model.onnx.data`) dibuat otomatis oleh `download_models.py` untuk ONNX Runtime, tidak perlu disiapkan manual.
 - **Dense-only:** Reranker tidak dimuat di deployment (lihat [DECISIONS.md](documentations/DECISIONS.md)); pipeline lengkap (dense + rerank) di Colab untuk evaluasi.
 
