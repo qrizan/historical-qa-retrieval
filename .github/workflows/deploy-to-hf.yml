@@ -9,7 +9,7 @@ on:
 # settings → Secrets and variables → Actions → Variables: HF_USERNAME, HF_SPACE_NAME
 env:
   HF_USERNAME: ${{ vars.HF_USERNAME || 'qrizan' }}
-  HF_SPACE_NAME: ${{ vars.HF_SPACE_NAME || 'indonesian-historical-qa' }}
+  HF_SPACE_NAME: ${{ vars.HF_SPACE_NAME || 'historical-qa-retrieval' }}
 
 jobs:
   deploy:
