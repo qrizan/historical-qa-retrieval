@@ -1,3 +1,10 @@
+---
+title: Historical QA Retrieval
+emoji: 📜
+sdk: docker
+app_port: 7860
+---
+
 # Historical QA Retrieval
 
 Sistem **retrieval QA** berbasis **dense retrieval** untuk domain Sejarah Indonesia (Wikipedia Bahasa Indonesia). Output utama adalah **paragraf paling relevan** (bukan ekstraksi jawaban). Menggunakan bi-encoder Indo-specific dengan embedding pre-computed dan inference ONNX.
@@ -93,8 +100,8 @@ Buka `http://localhost:7860` di browser.
 cp .env.example .env
 # Edit .env, isi HF_TOKEN
 
-# 2. Build image
-source .env && docker build -t historical-qa-retrieval --build-arg HF_TOKEN=$HF_TOKEN .
+# 2. Build image (--secret untuk repo private)
+source .env && docker build -t historical-qa-retrieval --secret id=HF_TOKEN,env=HF_TOKEN .
 
 # 3. Jalankan
 docker run -p 7860:7860 historical-qa-retrieval
