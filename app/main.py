@@ -5,6 +5,9 @@ Algoritma retrieval identik dengan notebook 07:
 - Prefix E5: query: / passage: (passage dipakai saat pre-compute embeddings)
 - Mean pooling + L2 norm untuk cosine similarity
 - Exact dot product (vektor ternormalisasi) = cosine
+
+Lazy loading: artifacts dimuat saat request pertama ke /search agar HF Spaces
+dapat merespons health check dengan cepat.
 """
 from fastapi import FastAPI, Query, Request
 from fastapi.templating import Jinja2Templates
@@ -24,26 +27,38 @@ app = FastAPI()
 ARTIFACT_DIR = os.environ.get("ARTIFACT_DIR", "artifacts")
 templates = Jinja2Templates(directory="app/templates")
 
-# Load artifacts
-embeddings = np.load(os.path.join(ARTIFACT_DIR, "embeddings.npy"))
-metadata = json.load(open(os.path.join(ARTIFACT_DIR, "metadata.json")))
-config = json.load(open(os.path.join(ARTIFACT_DIR, "config.json")))
-
 # top_k for display: 1 utama + 5 expandable
 DISPLAY_TOP_K = 6
 
-# normalize embeddings
-embeddings = embeddings / np.linalg.norm(embeddings, axis=1, keepdims=True)
+# Lazy-loaded artifacts (None until first /search request)
+_embeddings = None
+_metadata = None
+_config = None
+_encoder_session = None
+_tokenizer = None
 
-# load encoder and tokenizer (once at startup)
-encoder_session = ort.InferenceSession(os.path.join(ARTIFACT_DIR, config["bi_encoder_onnx"]))
-tokenizer = AutoTokenizer.from_pretrained(config["bi_encoder_model"])
+
+def _ensure_loaded():
+    """Load artifacts on first access. Enables fast startup for HF health check."""
+    global _embeddings, _metadata, _config, _encoder_session, _tokenizer
+    if _embeddings is not None:
+        return
+    config = json.load(open(os.path.join(ARTIFACT_DIR, "config.json")))
+    embeddings_raw = np.load(os.path.join(ARTIFACT_DIR, "embeddings.npy"))
+    _embeddings = embeddings_raw / np.linalg.norm(embeddings_raw, axis=1, keepdims=True)
+    _metadata = json.load(open(os.path.join(ARTIFACT_DIR, "metadata.json")))
+    _config = config
+    _encoder_session = ort.InferenceSession(
+        os.path.join(ARTIFACT_DIR, config["bi_encoder_onnx"])
+    )
+    _tokenizer = AutoTokenizer.from_pretrained(config["bi_encoder_model"])
 
 
 def encode_query(text):
+    _ensure_loaded()
     text = "query: " + text
 
-    tokens = tokenizer(
+    tokens = _tokenizer(
         text,
         padding="max_length",
         truncation=True,
@@ -51,7 +66,7 @@ def encode_query(text):
         return_tensors="np"
     )
 
-    outputs = encoder_session.run(
+    outputs = _encoder_session.run(
         None,
         {
             "input_ids": tokens["input_ids"],
@@ -99,21 +114,29 @@ def highlight_query(text: str, query: str) -> str:
 
 
 def cosine_search(query_vec, top_k=6):
-    scores = embeddings @ query_vec
+    _ensure_loaded()
+    scores = _embeddings @ query_vec
     idx = np.argsort(scores)[::-1][:top_k]
 
     results = []
     for i in idx:
-        aid = metadata[i]["article_id"]
+        aid = _metadata[i]["article_id"]
         results.append({
             "score": float(scores[i]),
-            "title": metadata[i]["title"],
-            "text": metadata[i]["text"],
+            "title": _metadata[i]["title"],
+            "text": _metadata[i]["text"],
             "article_id": aid,
             "wiki_url": f"https://id.wikipedia.org/w/index.php?curid={aid}",
         })
 
     return results
+
+
+@app.get("/health")
+def health():
+    """Health check endpoint - responds immediately without loading artifacts."""
+    return {"status": "ok"}
+
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
@@ -121,6 +144,7 @@ def home(request: Request):
         "index.html",
         {"request": request, "query": None, "results": None}
     )
+
 
 @app.get("/search", response_class=HTMLResponse)
 def search(request: Request, q: str = Query("")):
