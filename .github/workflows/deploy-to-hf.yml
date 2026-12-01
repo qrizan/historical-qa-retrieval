@@ -1,8 +1,7 @@
 name: Deploy to Hugging Face Space
 
 on:
-  push:
-    branches: [main]
+  # Manual only: merges to main must not rebuild the HF Space
   workflow_dispatch:
 
 # sesuaikan jika HF username berbeda dari GitHub. Bisa pakai repo variables:
