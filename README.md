@@ -202,6 +202,7 @@ Lihat [.env.example](.env.example) untuk template.
 
 ⚠️ **Aplikasi ini adalah DEMO** untuk pembelajaran dense retrieval, fine-tuning dan reranking. Hasil pencarian tidak dijamin akurat.
 
+- **Lisensi data:** Teks Wikipedia di `metadata.json` dan embedding turunannya (`embeddings.npy`) berlisensi CC BY-SA 4.0. Lisensi ini tidak berlaku untuk kode. Detail di [DATA_LICENSE.md](DATA_LICENSE.md).
 - **Artifacts:** Aplikasi membutuhkan `artifacts/` berisi `embeddings.npy`, `metadata.json`, `config.json`, `model.onnx`, `model.onnx.data`. Generate dari [notebook 07](https://colab.research.google.com/drive/1F2JSKsgkSF1H9fFhLOK8l9KVKDMA6vjb) atau download dari [qrizan/indonesian-historical-qa-artifacts](https://huggingface.co/qrizan/indonesian-historical-qa-artifacts). File `model.onnx_data` (symlink ke `model.onnx.data`) dibuat otomatis oleh `download_models.py` untuk ONNX Runtime, tidak perlu disiapkan manual.
 - **Dense-only:** Reranker tidak dimuat di deployment (lihat [DECISIONS.md](documentations/DECISIONS.md)); pipeline lengkap (dense + rerank) di Colab untuk evaluasi.
 
