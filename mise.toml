@@ -1,0 +1,9 @@
+# Tool versions for local work and CI.
+# After changing this file: `mise lock --platform linux-x64`, then `mise install --locked`.
+min_version = "2026.10.25"
+
+[tools]
+uv = "0.13.10"
+
+[settings]
+lockfile = true

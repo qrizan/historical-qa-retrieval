@@ -1,6 +1,7 @@
-# Git
+# Git & CI
 .git
 .gitignore
+.github/
 
 # Environment & secrets
 .env
@@ -16,35 +17,43 @@ embeddings/
 models/
 results/
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
+# Python (pakai **/ karena pola .dockerignore relatif ke root context)
+**/__pycache__
+**/*.py[cod]
+**/*$py.class
+**/*.so
 .Python
 venv/
 .venv/
 env/
-*.egg-info/
-*.egg
+**/*.egg-info
+**/*.egg
 dist/
 build/
 
 # Jupyter notebooks (tidak dipakai di container)
 notebooks/
-.ipynb_checkpoints/
+**/.ipynb_checkpoints
 
-# Dokumentasi (tidak diperlukan di runtime)
+# Dokumentasi dan aset repo (tidak diperlukan di runtime)
 documentations/
-README.md
+screenshots/
 *.md
+
+# Infra (tidak diperlukan di image aplikasi)
+infra/
+deploy/
+**/.terraform
+
+# Catatan pribadi
+internal/
 
 # IDE & OS
 .idea/
 .vscode/
-*.swp
-*.swo
-.DS_Store
+**/*.swp
+**/*.swo
+**/.DS_Store
 Thumbs.db
 
 # Hugging Face cache
