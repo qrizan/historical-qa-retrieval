@@ -251,6 +251,15 @@
             color: #8b867c;
             text-align: center;
         }
+        .site-footer {
+            margin-top: 2.5rem;
+            font-size: 0.8rem;
+            color: var(--muted);
+            text-align: center;
+        }
+        .site-footer a {
+            color: var(--accent);
+        }
         .result-empty {
             padding: 1.5rem;
             background: var(--surface);
@@ -340,6 +349,10 @@
         </section>
 {% endif %}
     </div>
+
+    <footer class="site-footer">
+        <p>Teks paragraf diambil dari <a href="https://id.wikipedia.org" target="_blank" rel="noopener">Wikipedia Bahasa Indonesia</a> dan dipecah per paragraf. Konten tersebut berlisensi <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
+    </footer>
 </div>
 <script>function clr(){var b=document.getElementById('search-btn');if(b){b.classList.remove('htmx-request');b.disabled=false;}}document.body.addEventListener('htmx:afterOnLoad',function(e){if(e.detail.target&&e.detail.target.id==='results-container')clr();});document.body.addEventListener('htmx:afterRequest',function(e){if(e.detail.target&&e.detail.target.id==='results-container')clr();});</script>
 </body>
