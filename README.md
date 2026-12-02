@@ -48,7 +48,7 @@ Dalam konteks QA berbasis dokumen untuk domain sejarah Indonesia, pengguna perlu
 ## Persiapan
 
 - **Tahap 1 (Colab):** Google Colab, GPU opsional. Lihat [notebook 00](https://colab.research.google.com/drive/1g74ieQoI9Lh3NWfWdvH2SMljMCHCmMUL) untuk setup; dependencies Colab ada di dalam notebook. Model: `LazarusNLP/all-indo-e5-small-v4` (bi-encoder), `BAAI/bge-reranker-v2-m3` (reranker, evaluasi saja).
-- **Tahap 2 (Deployment):** Python 3.9+ (Docker: 3.11), `.env` dengan `HF_TOKEN`, artifacts dari [notebook 07](https://colab.research.google.com/drive/1F2JSKsgkSF1H9fFhLOK8l9KVKDMA6vjb) atau [Hugging Face](https://huggingface.co/qrizan/indonesian-historical-qa-artifacts). Mode dense-only: deployment tidak memuat reranker.
+- **Tahap 2 (Deployment):** Python 3.9+ (Docker: 3.11), artifacts dari [notebook 07](https://colab.research.google.com/drive/1F2JSKsgkSF1H9fFhLOK8l9KVKDMA6vjb) atau [Hugging Face](https://huggingface.co/qrizan/indonesian-historical-qa-artifacts). Mode dense-only: deployment tidak memuat reranker.
 
 Lihat [.env.example](.env.example) untuk variabel lingkungan.
 
@@ -76,7 +76,6 @@ pip install -r requirements.txt
 # Catatan: model.onnx_data (symlink ke model.onnx.data) dibuat otomatis oleh download_models.py untuk ONNX Runtime
 
 # Alternatif: download artifacts dari Hugging Face
-# Untuk repo private: cp .env.example .env lalu isi HF_TOKEN
 python scripts/download_models.py
 
 # Jalankan server (port 7860 default)
@@ -88,18 +87,14 @@ Buka `http://localhost:7860` di browser.
 ### Docker
 
 ```bash
-# 1. Siapkan .env (HF_TOKEN wajib untuk repo private)
-cp .env.example .env
-# Edit .env, isi HF_TOKEN
+# 1. Build image (tanpa token; repo Hugging Face publik)
+docker build -t historical-qa-retrieval .
 
-# 2. Build image (--secret untuk repo private)
-source .env && docker build -t historical-qa-retrieval --secret id=HF_TOKEN,env=HF_TOKEN .
-
-# 3. Jalankan
+# 2. Jalankan
 docker run -p 7860:7860 historical-qa-retrieval
 ```
 
-Buka `http://localhost:7860`. Artifacts diunduh dari Hugging Face saat build.
+Buka `http://localhost:7860`. Artifacts dan tokenizer diunduh dari Hugging Face saat build. Saat berjalan, container tidak menghubungi Hugging Face.
 
 ---
 
@@ -173,7 +168,6 @@ curl "http://localhost:7860/search?q=Apa%20itu%20Perjanjian%20Renville%3F"
 
 | Variable | Keterangan |
 |----------|------------|
-| `HF_TOKEN` | Hugging Face token untuk download model/artifacts dari repo private |
 | `ARTIFACT_DIR` | Path folder artifacts. Default: `artifacts` |
 
 Lihat [.env.example](.env.example) untuk template.
