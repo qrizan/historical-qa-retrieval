@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "historical-qa-retrieval.labels" . | nindent 4 }}
+spec:
+  # No replicas field: the HorizontalPodAutoscaler owns the replica count.
+  selector:
+    matchLabels:
+      {{- include "historical-qa-retrieval.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "historical-qa-retrieval.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ .Release.Name }}
+      automountServiceAccountToken: false
+      # Meets the Pod Security "restricted" profile.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      # Prefer a different node for each replica, so one node failure does not take
+      # down every replica. ScheduleAnyway still schedules when spreading is impossible.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "historical-qa-retrieval.selectorLabels" . | nindent 14 }}
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ required "image.tag is required (full git commit SHA)" .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 7860
+              protocol: TCP
+          # The model is loaded lazily on the first non-empty query, so the startup
+          # probe sends one real query. Readiness and liveness wait until it succeeds.
+          startupProbe:
+            httpGet:
+              path: /search?q=Sumpah+Pemuda
+              port: http
+            {{- toYaml .Values.probes.startup | nindent 12 }}
+          # /health does not touch the model, so it stays cheap after startup.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            {{- toYaml .Values.probes.readiness | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            {{- toYaml .Values.probes.liveness | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            # The app writes nothing to its filesystem at runtime, so no writable
+            # volume (such as an emptyDir for /tmp) is mounted.
+            readOnlyRootFilesystem: true

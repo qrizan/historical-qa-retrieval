@@ -1,0 +1,5 @@
+apiVersion: v2
+name: historical-qa-retrieval
+description: Retrieval QA over Indonesian Wikipedia history paragraphs (FastAPI + ONNX Runtime)
+type: application
+version: 0.1.0

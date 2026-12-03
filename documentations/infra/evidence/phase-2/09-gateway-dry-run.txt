@@ -1,0 +1,54 @@
+# Recorded 2026-12-03 12:32 UTC. kind has no AWS Load Balancer Controller: the gateway objects are only validated by the API server against the CRD schemas (server-side dry run). No load balancer is created.
+$ kubectl get crd -o custom-columns='NAME:.metadata.name,VERSION:.metadata.annotations.gateway\.networking\.k8s\.io/bundle-version,CHANNEL:.metadata.annotations.gateway\.networking\.k8s\.io/channel' | grep -E '^NAME|gateway\.networking\.k8s\.io'
+NAME                                           VERSION   CHANNEL
+backendtlspolicies.gateway.networking.k8s.io   v1.6.0    standard
+gatewayclasses.gateway.networking.k8s.io       v1.6.0    standard
+gateways.gateway.networking.k8s.io             v1.6.0    standard
+grpcroutes.gateway.networking.k8s.io           v1.6.0    standard
+httproutes.gateway.networking.k8s.io           v1.6.0    standard
+listenersets.gateway.networking.k8s.io         v1.6.0    standard
+referencegrants.gateway.networking.k8s.io      v1.6.0    standard
+tcproutes.gateway.networking.k8s.io            v1.6.0    standard
+tlsroutes.gateway.networking.k8s.io            v1.6.0    standard
+udproutes.gateway.networking.k8s.io            v1.6.0    standard
+
+$ kubectl api-resources --api-group=gateway.k8s.aws
+NAME                         SHORTNAMES   APIVERSION           NAMESPACED   KIND
+listenerruleconfigurations                gateway.k8s.aws/v1   true         ListenerRuleConfiguration
+loadbalancerconfigurations                gateway.k8s.aws/v1   true         LoadBalancerConfiguration
+targetgroupconfigurations                 gateway.k8s.aws/v1   true         TargetGroupConfiguration
+
+# Kinds rendered with the gateway off (default), then on:
+$ helm template historical-qa-retrieval "$CHART" --namespace historical-qa-retrieval --set image.tag="$TAG" | grep "^kind:"
+kind: PodDisruptionBudget
+kind: ServiceAccount
+kind: Service
+kind: Deployment
+kind: HorizontalPodAutoscaler
+
+$ helm template historical-qa-retrieval "$CHART" --namespace historical-qa-retrieval --set image.tag="$TAG" --set gateway.enabled=true | grep "^kind:"
+kind: PodDisruptionBudget
+kind: ServiceAccount
+kind: Service
+kind: Deployment
+kind: HorizontalPodAutoscaler
+kind: Gateway
+kind: HTTPRoute
+kind: LoadBalancerConfiguration
+kind: TargetGroupConfiguration
+
+# Server-side dry run of the full render with the gateway on (the last-applied-configuration warning from Helm 4 server-side apply is filtered out):
+$ helm template historical-qa-retrieval "$CHART" --namespace historical-qa-retrieval --set image.tag="$TAG" --set gateway.enabled=true | kubectl apply --dry-run=server -n historical-qa-retrieval -f - 2>&1 | grep -v last-applied-configuration
+poddisruptionbudget.policy/historical-qa-retrieval configured (server dry run)
+serviceaccount/historical-qa-retrieval configured (server dry run)
+service/historical-qa-retrieval configured (server dry run)
+deployment.apps/historical-qa-retrieval configured (server dry run)
+horizontalpodautoscaler.autoscaling/historical-qa-retrieval configured (server dry run)
+gateway.gateway.networking.k8s.io/historical-qa-retrieval created (server dry run)
+httproute.gateway.networking.k8s.io/historical-qa-retrieval created (server dry run)
+loadbalancerconfiguration.gateway.k8s.aws/historical-qa-retrieval created (server dry run)
+targetgroupconfiguration.gateway.k8s.aws/historical-qa-retrieval created (server dry run)
+
+# Negative test: an unsupported target type is rejected by the CRD schema.
+$ helm template historical-qa-retrieval "$CHART" --namespace historical-qa-retrieval --set image.tag="$TAG" --set gateway.enabled=true | sed "s/targetType: ip/targetType: pod/" | kubectl apply --dry-run=server -n historical-qa-retrieval -f - 2>&1 | grep -iE "targetgroupconfiguration|invalid|unsupported"
+The TargetGroupConfiguration "historical-qa-retrieval" is invalid: spec.defaultConfiguration.targetType: Unsupported value: "pod": supported values: "instance", "ip"

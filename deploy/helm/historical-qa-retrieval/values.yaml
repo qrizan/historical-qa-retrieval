@@ -1,0 +1,67 @@
+# Defaults shared by every environment.
+# Environment files (for example under deploy/kind/) override only what differs.
+
+image:
+  repository: historical-qa-retrieval
+  # Full git commit SHA the image was built from. Required: there is no default tag.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+service:
+  port: 80
+
+# AWS Application Load Balancer through the AWS Load Balancer Controller (Gateway API).
+# Off by default: it only works on EKS with the controller installed, so the EKS
+# values file turns it on.
+gateway:
+  enabled: false
+  # GatewayClass created together with the controller (controllerName gateway.k8s.aws/alb).
+  className: alb
+
+# Sized from load tests on x86 with 2 CPUs; the numbers are in
+# documentations/infra/findings.md. One request already uses both CPUs, so more
+# concurrent requests add latency and memory, not throughput.
+resources:
+  requests:
+    # A busy pod uses about 2 CPUs and an idle one almost none; 1 CPU means busy half the time.
+    cpu: "1"
+    memory: 1536Mi
+  limits:
+    # Same CPU limit as the load tests, so their timings apply.
+    cpu: "2"
+    # Equal to the request: the node never promises memory it does not have.
+    # Leaves headroom above the peak measured at 8 concurrent requests.
+    memory: 1536Mi
+
+autoscaling:
+  # Two replicas at least, so a voluntary disruption never takes the app down.
+  minReplicas: 2
+  # Sized for a single-node local cluster; real clusters override it to fit node capacity.
+  maxReplicas: 4
+  # Percent of the CPU request. A busy pod reaches about 200%, so 70% adds pods once
+  # the pods are busy about a third of the time on average.
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  # Follows the replica count as the autoscaler changes it.
+  maxUnavailable: 1
+
+probes:
+  # The first non-empty query loads the model. A timeout well above the load time
+  # keeps a slow first probe from overlapping a second one during loading.
+  # 30 x 10 s allows up to 300 s for slow nodes.
+  startup:
+    periodSeconds: 10
+    timeoutSeconds: 30
+    failureThreshold: 30
+  # Stop sending traffic after about 30 s of failures; the container keeps running.
+  readiness:
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  # Restart only after about 60 s of failures, so a busy pod is taken out of
+  # the Service before it is ever restarted.
+  liveness:
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 6

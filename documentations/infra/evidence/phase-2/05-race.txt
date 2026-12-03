@@ -1,0 +1,73 @@
+# Recorded 2026-12-03 12:07 UTC. Docker, --cpus 2, no memory limit, no network, no probes. The app loads the model on the first /search.
+# memory.peak is the container cgroup peak; it includes the small client process, which runs inside the container.
+# Client script (arguments are send delays in seconds; each request prints when it was sent, when it finished, and its status):
+
+import sys, threading, time, urllib.request, urllib.error
+url = "http://127.0.0.1:7860/search?q=Sumpah+Pemuda"
+t0 = time.time()
+lock = threading.Lock()
+def req(delay):
+    time.sleep(delay)
+    sent = time.time() - t0
+    try:
+        code = urllib.request.urlopen(url, timeout=120).status
+    except urllib.error.HTTPError as e:
+        code = e.code
+    with lock:
+        print(f"sent {sent:5.2f}s  done {time.time() - t0:5.2f}s  status {code}", flush=True)
+threads = [threading.Thread(target=req, args=(float(d),)) for d in sys.argv[1:]]
+[t.start() for t in threads]
+[t.join() for t in threads]
+
+# A. Requests sent while the first request is still loading the model.
+$ docker run -d --name hqa-race-a --network none --cpus 2 "$IMG"
+656b09dbf516da852806679ddc91d0cf60e3362fb0f99c354d15e45d2a54c15a
+
+$ docker exec hqa-race-a python -c "$RACE" 0 0.25 0.5 0.75 1 1.5 2 3 4
+sent  0.25s  done  1.83s  status 500
+sent  0.51s  done  1.84s  status 500
+sent  0.76s  done  1.84s  status 500
+sent  0.00s  done  8.10s  status 200
+sent  1.01s  done  8.12s  status 200
+sent  1.51s  done  9.00s  status 200
+sent  2.01s  done  9.20s  status 200
+sent  3.01s  done 10.02s  status 200
+sent  4.01s  done 10.33s  status 200
+
+$ docker logs hqa-race-a 2>&1 | grep -E 'TypeError| 500 '
+INFO:     127.0.0.1:42976 - "GET /search?q=Sumpah+Pemuda HTTP/1.1" 500 Internal Server Error
+TypeError: 'NoneType' object is not callable
+INFO:     127.0.0.1:42980 - "GET /search?q=Sumpah+Pemuda HTTP/1.1" 500 Internal Server Error
+INFO:     127.0.0.1:42994 - "GET /search?q=Sumpah+Pemuda HTTP/1.1" 500 Internal Server Error
+TypeError: 'NoneType' object is not callable
+TypeError: 'NoneType' object is not callable
+
+$ docker rm -f hqa-race-a
+hqa-race-a
+
+# B1. Baseline: one request loads the model.
+$ docker run -d --name hqa-race-b1 --network none --cpus 2 "$IMG"
+93a3687c09710412c3e1d58cea91187a6db9293fe9b6991509135dc87335bae9
+
+$ docker exec hqa-race-b1 python -c "$RACE" 0
+sent  0.00s  done  2.92s  status 200
+
+$ docker exec hqa-race-b1 cat /sys/fs/cgroup/memory.peak
+821858304
+
+$ docker rm -f hqa-race-b1
+hqa-race-b1
+
+# B2. Two requests at the same moment, before the model is loaded.
+$ docker run -d --name hqa-race-b2 --network none --cpus 2 "$IMG"
+6928d1320a4c5080e2ae2ec3b66e61f5595bfdcf1275b2dc9c4e455f68361bc2
+
+$ docker exec hqa-race-b2 python -c "$RACE" 0 0
+sent  0.00s  done  7.57s  status 200
+sent  0.00s  done  8.30s  status 200
+
+$ docker exec hqa-race-b2 cat /sys/fs/cgroup/memory.peak
+1423605760
+
+$ docker rm -f hqa-race-b2
+hqa-race-b2

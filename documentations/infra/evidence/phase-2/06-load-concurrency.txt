@@ -1,0 +1,76 @@
+# Recorded 2026-12-03 12:10 UTC. Docker, --cpus 2, no memory limit. The client runs on the host (python3) through a port published on 127.0.0.1, so its CPU is not counted in the container.
+# Per concurrency level: a new container, one request loads the model, then N clients send /search back to back for 30 s.
+# rps = successful requests / wall time; cpu_cores = container CPU time (cgroup cpu.stat) / wall time; memory_peak = cgroup memory.peak in bytes, model load included.
+# The kind cluster was running with two idle app pods during the test.
+$ python3 --version
+Python 3.12.3
+
+# Client script (arguments: container name, concurrency, seconds):
+
+import statistics, subprocess, sys, threading, time, urllib.request
+name, n, secs = sys.argv[1], int(sys.argv[2]), float(sys.argv[3])
+url = "http://127.0.0.1:7860/search?q=Sumpah+Pemuda"
+def cgroup(f):
+    return subprocess.run(["docker", "exec", name, "cat", "/sys/fs/cgroup/" + f], capture_output=True, text=True, check=True).stdout
+def cpu_usec():
+    return int(dict(line.split() for line in cgroup("cpu.stat").splitlines())["usage_usec"])
+urllib.request.urlopen(url, timeout=120).read()
+lat, codes, lock = [], {}, threading.Lock()
+c0, t0 = cpu_usec(), time.time()
+end = t0 + secs
+def worker():
+    while time.time() < end:
+        t = time.time()
+        try:
+            r = urllib.request.urlopen(url, timeout=120)
+            r.read()
+            code = r.status
+        except Exception as e:
+            code = type(e).__name__
+        with lock:
+            codes[code] = codes.get(code, 0) + 1
+            if code == 200:
+                lat.append(time.time() - t)
+threads = [threading.Thread(target=worker) for _ in range(n)]
+[t.start() for t in threads]
+[t.join() for t in threads]
+wall, c1 = time.time() - t0, cpu_usec()
+peak = int(cgroup("memory.peak"))
+p95 = statistics.quantiles(lat, n=20)[18]
+print(f"concurrency={n} wall={wall:.1f}s codes={codes} rps={len(lat) / wall:.2f} p50={statistics.median(lat):.2f}s p95={p95:.2f}s cpu_cores={(c1 - c0) / 1e6 / wall:.2f} memory_peak={peak}")
+
+$ docker run -d --name hqa-load-1 -p 127.0.0.1:7860:7860 --cpus 2 "$IMG"
+f069b732e3ab3dd869c7276923f373facf8cf4dc6be4c4b9deb6235b9e609fba
+
+$ python3 -c "$LOAD" hqa-load-1 1 30
+concurrency=1 wall=30.5s codes={200: 30} rps=0.98 p50=0.98s p95=1.53s cpu_cores=2.02 memory_peak=840536064
+
+$ docker rm -f hqa-load-1
+hqa-load-1
+
+$ docker run -d --name hqa-load-2 -p 127.0.0.1:7860:7860 --cpus 2 "$IMG"
+c716e652524511a1c8c9811c200e1179b11268907d12eef05e70d6f07c5ef13a
+
+$ python3 -c "$LOAD" hqa-load-2 2 30
+concurrency=2 wall=31.1s codes={200: 35} rps=1.13 p50=1.62s p95=2.71s cpu_cores=2.02 memory_peak=889462784
+
+$ docker rm -f hqa-load-2
+hqa-load-2
+
+$ docker run -d --name hqa-load-4 -p 127.0.0.1:7860:7860 --cpus 2 "$IMG"
+2b987f50c1fabf33f587b8298ffa4fd6daac4b10b0c193fad530376b28db207d
+
+$ python3 -c "$LOAD" hqa-load-4 4 30
+concurrency=4 wall=34.4s codes={200: 24} rps=0.70 p50=5.78s p95=6.16s cpu_cores=2.01 memory_peak=976351232
+
+$ docker rm -f hqa-load-4
+hqa-load-4
+
+$ docker run -d --name hqa-load-8 -p 127.0.0.1:7860:7860 --cpus 2 "$IMG"
+5e070f1a5d43366b0fab12c0f03ed2658446d06947e570505e049c859b936a98
+
+$ python3 -c "$LOAD" hqa-load-8 8 30
+concurrency=8 wall=36.5s codes={200: 24} rps=0.66 p50=11.31s p95=14.91s cpu_cores=2.01 memory_peak=1165533184
+
+$ docker rm -f hqa-load-8
+hqa-load-8

@@ -1,0 +1,26 @@
+# Recorded 2026-12-03 12:03 UTC. Part 1, Docker without network: after serving all three endpoints (model loaded), the container filesystem is unchanged.
+$ docker run -d --name hqa-ro --network none historical-qa-retrieval:3f49115e85a80f7bfc9bf5fc76f1709a3ffac8fd
+ca676b50b02d2640bfbe2d78dd7e05356b52ee567f71d34de5adfaa937f8f6d8
+
+$ docker exec hqa-ro python -c "import urllib.request as u; [print(p, u.urlopen(\"http://127.0.0.1:7860\" + p, timeout=120).status) for p in [\"/health\", \"/\", \"/search?q=Sumpah+Pemuda\"]]"
+/health 200
+/ 200
+/search?q=Sumpah+Pemuda 200
+
+# Number of files added, changed or deleted in the container (0 = the app writes nothing):
+$ docker diff hqa-ro | wc -l
+0
+
+$ docker rm -f hqa-ro
+hqa-ro
+
+# Part 2, kind: the pod runs with a read-only root filesystem as a non-root user, and writing fails.
+$ kubectl -n historical-qa-retrieval get deployment historical-qa-retrieval -o jsonpath='{.spec.template.spec.containers[0].securityContext}{"\n"}'
+{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true}
+
+$ kubectl -n historical-qa-retrieval exec deploy/historical-qa-retrieval -- id
+uid=1000(app) gid=1000(app) groups=1000(app)
+
+$ kubectl -n historical-qa-retrieval exec deploy/historical-qa-retrieval -- touch /tmp/probe-write
+touch: cannot touch '/tmp/probe-write': Read-only file system
+command terminated with exit code 1

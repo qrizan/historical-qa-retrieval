@@ -1,0 +1,13 @@
+# Recorded 2026-12-03 11:59 UTC. The app namespace enforces Pod Security restricted, so a plain pod must be rejected.
+# --dry-run=server sends the pod through admission without creating it.
+$ kubectl label namespace historical-qa-retrieval --list
+pod-security.kubernetes.io/warn=restricted
+pod-security.kubernetes.io/warn-version=v1.37
+kubernetes.io/metadata.name=historical-qa-retrieval
+pod-security.kubernetes.io/audit=restricted
+pod-security.kubernetes.io/audit-version=v1.37
+pod-security.kubernetes.io/enforce=restricted
+pod-security.kubernetes.io/enforce-version=v1.37
+
+$ kubectl -n historical-qa-retrieval run psa-test --image=busybox:1.37 --restart=Never --dry-run=server -- sleep 1
+Error from server (Forbidden): pods "psa-test" is forbidden: violates PodSecurity "restricted:v1.37": allowPrivilegeEscalation != false (container "psa-test" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container "psa-test" must set securityContext.capabilities.drop=["ALL"]), runAsNonRoot != true (pod or container "psa-test" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container "psa-test" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")
