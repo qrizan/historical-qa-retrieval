@@ -1,0 +1,5 @@
+# Application values for the local kind cluster only.
+# The image is loaded into the node with `kind load docker-image` and never pulled
+# from a registry, so a missing image fails at once with ErrImageNeverPull.
+image:
+  pullPolicy: Never
