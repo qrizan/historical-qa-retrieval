@@ -1,0 +1,7 @@
+# metrics-server values for the local kind cluster only.
+# kind kubelets serve self-signed certificates without IP SANs, so metrics-server
+# cannot verify them ("x509: ... doesn't contain any IP SANs").
+# Skipping kubelet certificate verification is acceptable for local testing only;
+# do not reuse this file for a real cluster.
+args:
+  - --kubelet-insecure-tls
