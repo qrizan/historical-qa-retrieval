@@ -18,20 +18,19 @@ gateway:
   # GatewayClass created together with the controller (controllerName gateway.k8s.aws/alb).
   className: alb
 
-# Measured on x86 with 2 CPUs, 30 s of continuous /search per concurrency level:
-# one request already uses both CPUs (about 1 request/s per pod), so more concurrent
-# requests only add latency and memory. Peak memory (cgroup memory.peak) was 869 MiB
-# at 1 concurrent request and 1110 MiB at 8, about 34 MiB per extra request.
+# Sized from load tests on x86 with 2 CPUs; the numbers are in
+# documentations/infra/findings.md. One request already uses both CPUs, so more
+# concurrent requests add latency and memory, not throughput.
 resources:
   requests:
     # A busy pod uses about 2 CPUs and an idle one almost none; 1 CPU means busy half the time.
     cpu: "1"
     memory: 1536Mi
   limits:
-    # Same CPU limit as the measurements above, so their timings apply.
+    # Same CPU limit as the load tests, so their timings apply.
     cpu: "2"
     # Equal to the request: the node never promises memory it does not have.
-    # Covers about 20 concurrent requests per pod.
+    # Leaves headroom above the peak measured at 8 concurrent requests.
     memory: 1536Mi
 
 autoscaling:

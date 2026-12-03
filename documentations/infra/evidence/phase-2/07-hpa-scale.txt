@@ -1,0 +1,117 @@
+# Recorded 2026-12-03 12:15 UTC. kind, one node (8 cores). Client: a one-off pod in the default namespace with the app image, 4 threads sending /search back to back through the Service for 300 s.
+# Client script (arguments: threads, seconds):
+
+import collections, statistics, sys, threading, time, urllib.request, urllib.error
+url = "http://historical-qa-retrieval.historical-qa-retrieval.svc.cluster.local/search?q=Sumpah+Pemuda"
+n, secs = int(sys.argv[1]), float(sys.argv[2])
+t0 = time.time(); end = t0 + secs; done = []; codes = collections.Counter(); lock = threading.Lock()
+def worker():
+    while time.time() < end:
+        t = time.time()
+        try:
+            code = urllib.request.urlopen(url, timeout=60).status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        except OSError as e:
+            code = type(e).__name__
+        with lock:
+            codes[code] += 1
+            if code == 200:
+                done.append((time.time() - t0, time.time() - t))
+        if code != 200:
+            print(f"{time.time() - t0:.0f}s", code, flush=True)
+threads = [threading.Thread(target=worker) for _ in range(n)]
+[t.start() for t in threads]; [t.join() for t in threads]
+print("codes", dict(codes))
+for b in range(0, int(secs), 30):
+    lat = [l for (f, l) in done if b <= f < b + 30]
+    if lat:
+        print(f"{b:>3}-{b + 30:<3}s ok={len(lat):3d} rps={len(lat) / 30:.2f} p50={statistics.median(lat):.2f}s")
+
+$ kubectl -n historical-qa-retrieval get hpa,pdb
+NAME                                                          REFERENCE                            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2         4         2          14m
+
+NAME                                                 MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/historical-qa-retrieval   N/A             1                 1                     14m
+
+$ kubectl -n default run hqa-load --image="$IMG" --image-pull-policy=Never --restart=Never --command -- python -c "$LOADC" 4 300
+pod/hqa-load created
+
+# Every 15 s while the client runs: UTC time, HPA CPU (percent of the CPU request), current and desired replicas, ready pods, highest pod memory (kubectl top).
+12:15:26 cpu=0% replicas=2 desired=2 ready=2 mem_max=797Mi
+12:15:41 cpu=0% replicas=2 desired=2 ready=2 mem_max=797Mi
+12:15:58 cpu=130% replicas=2 desired=4 ready=2 mem_max=929Mi
+12:16:14 cpu=158% replicas=4 desired=4 ready=2 mem_max=929Mi
+12:16:31 cpu=158% replicas=4 desired=4 ready=4 mem_max=929Mi
+12:16:47 cpu=165% replicas=4 desired=4 ready=4 mem_max=929Mi
+12:17:04 cpu=149% replicas=4 desired=4 ready=4 mem_max=929Mi
+12:17:20 cpu=117% replicas=4 desired=4 ready=4 mem_max=929Mi
+12:17:37 cpu=128% replicas=4 desired=4 ready=4 mem_max=929Mi
+12:17:54 cpu=122% replicas=4 desired=4 ready=4 mem_max=929Mi
+12:18:10 cpu=156% replicas=4 desired=4 ready=4 mem_max=929Mi
+12:18:26 cpu=144% replicas=4 desired=4 ready=4 mem_max=929Mi
+12:18:43 cpu=130% replicas=4 desired=4 ready=4 mem_max=929Mi
+12:18:59 cpu=138% replicas=4 desired=4 ready=4 mem_max=929Mi
+12:19:16 cpu=125% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:19:32 cpu=122% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:19:49 cpu=137% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:20:06 cpu=116% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:20:22 cpu=130% replicas=4 desired=4 ready=4 mem_max=931Mi
+$ kubectl -n default logs hqa-load
+codes {200: 573}
+  0-30 s ok= 56 rps=1.87 p50=1.70s
+ 30-60 s ok= 44 rps=1.47 p50=2.54s
+ 60-90 s ok= 58 rps=1.93 p50=2.08s
+ 90-120s ok= 57 rps=1.90 p50=1.94s
+120-150s ok= 60 rps=2.00 p50=2.04s
+150-180s ok= 58 rps=1.93 p50=2.03s
+180-210s ok= 60 rps=2.00 p50=2.01s
+210-240s ok= 60 rps=2.00 p50=1.86s
+240-270s ok= 55 rps=1.83 p50=2.08s
+270-300s ok= 61 rps=2.03 p50=2.03s
+
+$ kubectl -n historical-qa-retrieval get pods -o custom-columns='NAME:.metadata.name,CREATED:.metadata.creationTimestamp,READY_AT:.status.conditions[?(@.type=="Ready")].lastTransitionTime,RESTARTS:.status.containerStatuses[0].restartCount'
+NAME                                     CREATED                READY_AT               RESTARTS
+historical-qa-retrieval-ff57d987-5v4t8   2026-12-03T12:15:56Z   2026-12-03T12:16:23Z   0
+historical-qa-retrieval-ff57d987-9sb5g   2026-12-03T12:01:22Z   2026-12-03T12:01:34Z   0
+historical-qa-retrieval-ff57d987-sxr8f   2026-12-03T12:15:56Z   2026-12-03T12:16:23Z   0
+historical-qa-retrieval-ff57d987-zbtgl   2026-12-03T12:01:22Z   2026-12-03T12:01:34Z   0
+
+# Every 15 s after the load ends, until the HPA is back at 2 replicas (default scale-down stabilization: 5 minutes).
+12:20:37 cpu=132% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:20:53 cpu=129% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:21:08 cpu=66% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:21:23 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:21:38 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:21:54 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:22:09 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:22:24 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:22:40 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:22:55 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:23:10 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:23:26 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:23:41 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:23:56 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:24:12 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:24:27 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:24:42 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:24:58 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:25:13 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:25:28 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:25:44 cpu=0% replicas=4 desired=4 ready=4 mem_max=931Mi
+12:25:59 cpu=0% replicas=4 desired=2 ready=2 mem_max=931Mi
+12:26:14 cpu=0% replicas=2 desired=2 ready=2 mem_max=931Mi
+$ kubectl -n historical-qa-retrieval get events --field-selector involvedObject.kind=HorizontalPodAutoscaler,reason=SuccessfulRescale --sort-by=.metadata.creationTimestamp -o custom-columns='TIME:.metadata.creationTimestamp,MESSAGE:.message'
+TIME                   MESSAGE
+2026-12-03T12:01:22Z   New size: 2; reason: Current number of replicas below Spec.MinReplicas
+2026-12-03T12:15:56Z   New size: 4; reason: cpu resource utilization (percentage of request) above target
+2026-12-03T12:25:58Z   New size: 2; reason: All metrics below target
+
+$ kubectl -n historical-qa-retrieval get pods
+NAME                                     READY   STATUS    RESTARTS   AGE
+historical-qa-retrieval-ff57d987-9sb5g   1/1     Running   0          24m
+historical-qa-retrieval-ff57d987-zbtgl   1/1     Running   0          24m
+
+$ kubectl -n default delete pod hqa-load
+pod "hqa-load" deleted from default namespace

@@ -1,0 +1,84 @@
+# Recorded 2026-12-03 12:01 UTC. Install from zero: delete the app namespace (release, pods, HPA, PDB, events), then run make app.
+# IMAGE_TAG is the commit the image in kind was built from; later commits did not change the image.
+$ kubectl delete namespace historical-qa-retrieval
+namespace "historical-qa-retrieval" deleted
+
+$ time make app IMAGE_TAG=3f49115e85a80f7bfc9bf5fc76f1709a3ffac8fd
+mise exec -- kubectl --context kind-historical-qa-retrieval apply --server-side -f deploy/namespace.yaml
+namespace/historical-qa-retrieval serverside-applied
+mise exec -- helm upgrade --install historical-qa-retrieval deploy/helm/historical-qa-retrieval \
+  --kube-context kind-historical-qa-retrieval \
+  --namespace historical-qa-retrieval \
+  --values deploy/kind/app-values.yaml \
+  --set image.tag=3f49115e85a80f7bfc9bf5fc76f1709a3ffac8fd \
+  --wait=watcher \
+  --timeout 10m
+Release "historical-qa-retrieval" does not exist. Installing it now.
+NAME: historical-qa-retrieval
+LAST DEPLOYED: Thu Dec  3 19:01:21 2026
+NAMESPACE: historical-qa-retrieval
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+
+real	0m13.458s
+user	0m0.545s
+sys	0m0.141s
+
+# The Deployment has no replicas field, so it starts with 1 pod; the HPA then raises it to minReplicas 2.
+$ kubectl -n historical-qa-retrieval wait deployment/historical-qa-retrieval --for=jsonpath='{.status.readyReplicas}'=2 --timeout=180s
+deployment.apps/historical-qa-retrieval condition met
+
+$ kubectl -n historical-qa-retrieval get pods -o custom-columns='NAME:.metadata.name,CREATED:.metadata.creationTimestamp,READY_AT:.status.conditions[?(@.type=="Ready")].lastTransitionTime,RESTARTS:.status.containerStatuses[0].restartCount'
+NAME                                     CREATED                READY_AT               RESTARTS
+historical-qa-retrieval-ff57d987-9sb5g   2026-12-03T12:01:22Z   2026-12-03T12:01:34Z   0
+historical-qa-retrieval-ff57d987-zbtgl   2026-12-03T12:01:22Z   2026-12-03T12:01:34Z   0
+
+$ kubectl -n historical-qa-retrieval get events --sort-by=.metadata.creationTimestamp -o custom-columns='TIME:.metadata.creationTimestamp,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message'
+TIME                   REASON                         OBJECT                                   MESSAGE
+2026-12-03T12:01:22Z   Scheduled                      historical-qa-retrieval-ff57d987-9sb5g   Successfully assigned historical-qa-retrieval/historical-qa-retrieval-ff57d987-9sb5g to historical-qa-retrieval-control-plane
+2026-12-03T12:01:22Z   Pulled                         historical-qa-retrieval-ff57d987-9sb5g   Container image "historical-qa-retrieval:3f49115e85a80f7bfc9bf5fc76f1709a3ffac8fd" already present on machine and can be accessed by the pod
+2026-12-03T12:01:22Z   Created                        historical-qa-retrieval-ff57d987-9sb5g   Container created
+2026-12-03T12:01:22Z   Started                        historical-qa-retrieval-ff57d987-9sb5g   Container started
+2026-12-03T12:01:22Z   Scheduled                      historical-qa-retrieval-ff57d987-zbtgl   Successfully assigned historical-qa-retrieval/historical-qa-retrieval-ff57d987-zbtgl to historical-qa-retrieval-control-plane
+2026-12-03T12:01:22Z   Pulled                         historical-qa-retrieval-ff57d987-zbtgl   Container image "historical-qa-retrieval:3f49115e85a80f7bfc9bf5fc76f1709a3ffac8fd" already present on machine and can be accessed by the pod
+2026-12-03T12:01:22Z   Created                        historical-qa-retrieval-ff57d987-zbtgl   Container created
+2026-12-03T12:01:22Z   Started                        historical-qa-retrieval-ff57d987-zbtgl   Container started
+2026-12-03T12:01:22Z   SuccessfulCreate               historical-qa-retrieval-ff57d987         Created pod: historical-qa-retrieval-ff57d987-9sb5g
+2026-12-03T12:01:22Z   SuccessfulCreate               historical-qa-retrieval-ff57d987         Created pod: historical-qa-retrieval-ff57d987-zbtgl
+2026-12-03T12:01:22Z   NoPods                         historical-qa-retrieval                  No matching pods found
+2026-12-03T12:01:22Z   ScalingReplicaSet              historical-qa-retrieval                  Scaled up replica set historical-qa-retrieval-ff57d987 from 0 to 1
+2026-12-03T12:01:22Z   SuccessfulRescale              historical-qa-retrieval                  New size: 2; reason: Current number of replicas below Spec.MinReplicas
+2026-12-03T12:01:22Z   ScalingReplicaSet              historical-qa-retrieval                  Scaled up replica set historical-qa-retrieval-ff57d987 from 1 to 2
+2026-12-03T12:01:24Z   FailedGetResourceMetric        historical-qa-retrieval                  failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+2026-12-03T12:01:24Z   FailedComputeMetricsReplicas   historical-qa-retrieval                  invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+
+# First pod's log: the first /search comes from the kubelet (startup probe), before any user request.
+$ kubectl -n historical-qa-retrieval logs --timestamps pod/historical-qa-retrieval-ff57d987-9sb5g | head -n 15
+2026-12-03T12:01:24.535996053Z PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-12-03T12:01:24.927505562Z INFO:     Started server process [1]
+2026-12-03T12:01:24.927549013Z INFO:     Waiting for application startup.
+2026-12-03T12:01:24.927892231Z INFO:     Application startup complete.
+2026-12-03T12:01:24.943542192Z INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
+2026-12-03T12:01:34.929511141Z INFO:     10.244.0.1:54480 - "GET /search?q=Sumpah+Pemuda HTTP/1.1" 200 OK
+2026-12-03T12:01:34.932882230Z INFO:     10.244.0.1:41812 - "GET /health HTTP/1.1" 200 OK
+
+$ kubectl -n historical-qa-retrieval get endpointslices -l kubernetes.io/service-name=historical-qa-retrieval -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]} ready={.conditions.ready}{"\n"}{end}'
+10.244.0.16 ready=true
+10.244.0.17 ready=true
+
+# Request through the Service DNS name from inside a pod (the Service is ClusterIP only).
+$ kubectl -n historical-qa-retrieval exec deploy/historical-qa-retrieval -- python -c "import time, urllib.request as u; t = time.time(); r = u.urlopen(\"http://historical-qa-retrieval/search?q=Sumpah+Pemuda\", timeout=30); b = r.read().decode(); print(r.status, round(time.time() - t, 2), \"s\", b.count(\"curid=\"), \"curid\")"
+200 1.03 s 7 curid
+
+$ kubectl -n historical-qa-retrieval get hpa,pdb
+NAME                                                          REFERENCE                            TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: <unknown>/70%   2         4         2          15s
+
+NAME                                                 MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/historical-qa-retrieval   N/A             1                 1                     15s
+
+$ helm -n historical-qa-retrieval history historical-qa-retrieval
+REVISION	UPDATED                 	STATUS  	CHART                        	APP VERSION	DESCRIPTION
+1       	Thu Dec  3 19:01:21 2026	deployed	historical-qa-retrieval-0.1.0	           	Install complete

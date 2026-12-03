@@ -1,0 +1,59 @@
+# Recorded 2026-12-03 12:29 UTC. Voluntary disruption on the single kind node: drain only the app pods (2 replicas, PodDisruptionBudget maxUnavailable 1).
+# Expected: one eviction is allowed; the second is refused while the replacement cannot start (the only node is cordoned), so one pod keeps serving.
+$ kubectl -n historical-qa-retrieval get pdb,pods
+NAME                                                 MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/historical-qa-retrieval   N/A             1                 1                     27m
+
+NAME                                         READY   STATUS    RESTARTS   AGE
+pod/historical-qa-retrieval-ff57d987-9sb5g   1/1     Running   0          27m
+pod/historical-qa-retrieval-ff57d987-zbtgl   1/1     Running   0          27m
+
+$ kubectl drain historical-qa-retrieval-control-plane --pod-selector=app.kubernetes.io/instance=historical-qa-retrieval --ignore-daemonsets --timeout=30s
+node/historical-qa-retrieval-control-plane cordoned
+evicting pod historical-qa-retrieval/historical-qa-retrieval-ff57d987-zbtgl
+evicting pod historical-qa-retrieval/historical-qa-retrieval-ff57d987-9sb5g
+error when evicting pods/"historical-qa-retrieval-ff57d987-zbtgl" -n "historical-qa-retrieval" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/historical-qa-retrieval-ff57d987-9sb5g evicted
+evicting pod historical-qa-retrieval/historical-qa-retrieval-ff57d987-zbtgl
+error when evicting pods/"historical-qa-retrieval-ff57d987-zbtgl" -n "historical-qa-retrieval" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod historical-qa-retrieval/historical-qa-retrieval-ff57d987-zbtgl
+error when evicting pods/"historical-qa-retrieval-ff57d987-zbtgl" -n "historical-qa-retrieval" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod historical-qa-retrieval/historical-qa-retrieval-ff57d987-zbtgl
+error when evicting pods/"historical-qa-retrieval-ff57d987-zbtgl" -n "historical-qa-retrieval" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod historical-qa-retrieval/historical-qa-retrieval-ff57d987-zbtgl
+error when evicting pods/"historical-qa-retrieval-ff57d987-zbtgl" -n "historical-qa-retrieval" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod historical-qa-retrieval/historical-qa-retrieval-ff57d987-zbtgl
+error when evicting pods/"historical-qa-retrieval-ff57d987-zbtgl" -n "historical-qa-retrieval" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod historical-qa-retrieval/historical-qa-retrieval-ff57d987-zbtgl
+There are pending pods in node "historical-qa-retrieval-control-plane" when an error occurred: error when evicting pods/"historical-qa-retrieval-ff57d987-zbtgl" -n "historical-qa-retrieval": global timeout reached: 30s
+pod/historical-qa-retrieval-ff57d987-zbtgl
+error: unable to drain node "historical-qa-retrieval-control-plane" due to error: error when evicting pods/"historical-qa-retrieval-ff57d987-zbtgl" -n "historical-qa-retrieval": global timeout reached: 30s, continuing command...
+There are pending nodes to be drained:
+ historical-qa-retrieval-control-plane
+error when evicting pods/"historical-qa-retrieval-ff57d987-zbtgl" -n "historical-qa-retrieval": global timeout reached: 30s
+
+$ kubectl get nodes
+NAME                                    STATUS                     ROLES           AGE   VERSION
+historical-qa-retrieval-control-plane   Ready,SchedulingDisabled   control-plane   19h   v1.37.0
+
+$ kubectl -n historical-qa-retrieval get pdb,pods
+NAME                                                 MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/historical-qa-retrieval   N/A             1                 0                     28m
+
+NAME                                         READY   STATUS    RESTARTS   AGE
+pod/historical-qa-retrieval-ff57d987-jtd7t   0/1     Pending   0          31s
+pod/historical-qa-retrieval-ff57d987-zbtgl   1/1     Running   0          28m
+
+$ kubectl uncordon historical-qa-retrieval-control-plane
+node/historical-qa-retrieval-control-plane uncordoned
+
+$ kubectl -n historical-qa-retrieval wait deployment/historical-qa-retrieval --for=jsonpath='{.status.readyReplicas}'=2 --timeout=180s
+deployment.apps/historical-qa-retrieval condition met
+
+$ kubectl -n historical-qa-retrieval get pdb,pods
+NAME                                                 MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/historical-qa-retrieval   N/A             1                 1                     28m
+
+NAME                                         READY   STATUS    RESTARTS   AGE
+pod/historical-qa-retrieval-ff57d987-jtd7t   1/1     Running   0          44s
+pod/historical-qa-retrieval-ff57d987-zbtgl   1/1     Running   0          28m

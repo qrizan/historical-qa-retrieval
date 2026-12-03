@@ -1,0 +1,58 @@
+# Recorded 2026-12-03 11:55 UTC on the local kind cluster.
+# kubectl and helm run through mise, pinned to the context kind-historical-qa-retrieval.
+$ uname -m; nproc; free -h
+x86_64
+8
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       9.2Gi       1.8Gi       732Mi       5.4Gi       6.1Gi
+Swap:          4.0Gi       328Ki       4.0Gi
+
+$ docker version --format "client {{.Client.Version}}, server {{.Server.Version}}"
+client 29.3.0, server 29.3.0
+
+$ mise --version
+2026.12.0 linux-x64 (2026-12-01)
+mise WARN  mise version 2026.12.1 available
+mise WARN  To update, run mise self-update
+
+$ kind version
+kind v0.33.0 go1.26.7 linux/amd64
+
+$ kubectl version
+Client Version: v1.37.3
+Kustomize Version: v5.8.1
+Server Version: v1.37.0
+
+$ helm version
+version.BuildInfo{Version:"v4.3.2", GitCommit:"8346aaa55e7161f7c547212d0a87f01367976727", GitTreeState:"clean", GoVersion:"go1.27.4", KubeClientVersion:"v1.37"}
+
+$ kubectl get nodes -o wide
+NAME                                    STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION             CONTAINER-RUNTIME
+historical-qa-retrieval-control-plane   Ready    control-plane   19h   v1.37.0   172.25.0.2    <none>        Debian GNU/Linux 13 (trixie)   7.0.0-44-generic (amd64)   containerd://2.3.4
+
+$ docker inspect historical-qa-retrieval-control-plane --format '{{.Config.Image}}'
+kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+
+$ kubectl get pods -A
+NAMESPACE                 NAME                                                            READY   STATUS    RESTARTS     AGE
+historical-qa-retrieval   historical-qa-retrieval-b56f6454b-68frs                         1/1     Running   0            65m
+historical-qa-retrieval   historical-qa-retrieval-b56f6454b-q2knd                         1/1     Running   0            65m
+kube-system               coredns-559f6c778d-kb4pw                                        1/1     Running   1 (6h ago)   19h
+kube-system               coredns-559f6c778d-trbv2                                        1/1     Running   1 (6h ago)   19h
+kube-system               etcd-historical-qa-retrieval-control-plane                      1/1     Running   1 (6h ago)   19h
+kube-system               kindnet-bbdbt                                                   1/1     Running   1 (6h ago)   19h
+kube-system               kube-apiserver-historical-qa-retrieval-control-plane            1/1     Running   1 (6h ago)   19h
+kube-system               kube-controller-manager-historical-qa-retrieval-control-plane   1/1     Running   1 (6h ago)   19h
+kube-system               kube-proxy-trz8n                                                1/1     Running   1 (6h ago)   19h
+kube-system               kube-scheduler-historical-qa-retrieval-control-plane            1/1     Running   1 (6h ago)   19h
+kube-system               metrics-server-995d47bd7-kkx4s                                  1/1     Running   0            5h16m
+local-path-storage        local-path-provisioner-75f7fc7dc5-trgcw                         1/1     Running   2 (6h ago)   19h
+
+$ helm list -A
+NAME                   	NAMESPACE              	REVISION	UPDATED                                	STATUS  	CHART                        	APP VERSION
+historical-qa-retrieval	historical-qa-retrieval	3       	2026-12-03 17:50:58.804790035 +0700 WIB	deployed	historical-qa-retrieval-0.1.0
+metrics-server         	kube-system            	2       	2026-12-03 13:39:13.302196259 +0700 WIB	deployed	metrics-server-3.14.0        	0.9.0
+
+$ kubectl top nodes
+NAME                                    CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)
+historical-qa-retrieval-control-plane   399m         4%       2892Mi          18%
