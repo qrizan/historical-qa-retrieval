@@ -1,0 +1,13 @@
+# Defaults shared by every environment.
+# Environment files (for example under deploy/kind/) override only what differs.
+
+replicaCount: 1
+
+image:
+  repository: historical-qa-retrieval
+  # Full git commit SHA the image was built from. Required: there is no default tag.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+service:
+  port: 80
