@@ -18,7 +18,7 @@ Dokumen ini mencatat keputusan desain utama dalam proyek Historical QA Retrieval
 **Alasan:**
 - Ringan dibanding PyTorch di runtime
 - Model diekspor dari notebook 07 ke format ONNX
-- Tokenizer tetap dari Hugging Face Transformers (diunduh saat runtime)
+- Tokenizer tetap dari Hugging Face Transformers; diunduh saat build dan ikut di dalam image, sehingga runtime tidak menghubungi Hugging Face
 
 ## Prefix E5
 
