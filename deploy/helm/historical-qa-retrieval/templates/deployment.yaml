@@ -55,5 +55,6 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
-            # Not enabled yet: a read-only root filesystem is tested separately.
-            readOnlyRootFilesystem: false
+            # The app writes nothing to its filesystem at runtime, so no writable
+            # volume (such as an emptyDir for /tmp) is mounted.
+            readOnlyRootFilesystem: true
