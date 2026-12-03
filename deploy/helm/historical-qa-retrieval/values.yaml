@@ -1,8 +1,6 @@
 # Defaults shared by every environment.
 # Environment files (for example under deploy/kind/) override only what differs.
 
-replicaCount: 1
-
 image:
   repository: historical-qa-retrieval
   # Full git commit SHA the image was built from. Required: there is no default tag.
@@ -12,17 +10,34 @@ image:
 service:
   port: 80
 
-# Measured on x86 with 2 CPUs: peak memory 802 MiB (cgroup memory.peak),
-# model load about 7.4 s on the first query, about 1.1 s per warm query.
+# Measured on x86 with 2 CPUs, 30 s of continuous /search per concurrency level:
+# one request already uses both CPUs (about 1 request/s per pod), so more concurrent
+# requests only add latency and memory. Peak memory (cgroup memory.peak) was 869 MiB
+# at 1 concurrent request and 1110 MiB at 8, about 34 MiB per extra request.
 resources:
   requests:
-    # Provisional: to be replaced by a measured value before autoscaling is added.
-    cpu: 500m
-    memory: 1Gi
+    # A busy pod uses about 2 CPUs and an idle one almost none; 1 CPU means busy half the time.
+    cpu: "1"
+    memory: 1536Mi
   limits:
     # Same CPU limit as the measurements above, so their timings apply.
     cpu: "2"
-    memory: 1Gi
+    # Equal to the request: the node never promises memory it does not have.
+    # Covers about 20 concurrent requests per pod.
+    memory: 1536Mi
+
+autoscaling:
+  # Two replicas at least, so a voluntary disruption never takes the app down.
+  minReplicas: 2
+  # Sized for a single-node local cluster; real clusters override it to fit node capacity.
+  maxReplicas: 4
+  # Percent of the CPU request. A busy pod reaches about 200%, so 70% adds pods once
+  # the pods are busy about a third of the time on average.
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  # Follows the replica count as the autoscaler changes it.
+  maxUnavailable: 1
 
 probes:
   # The first non-empty query loads the model. A timeout well above the load time

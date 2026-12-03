@@ -5,7 +5,7 @@ metadata:
   labels:
     {{- include "historical-qa-retrieval.labels" . | nindent 4 }}
 spec:
-  replicas: {{ .Values.replicaCount }}
+  # No replicas field: the HorizontalPodAutoscaler owns the replica count.
   selector:
     matchLabels:
       {{- include "historical-qa-retrieval.selectorLabels" . | nindent 6 }}
@@ -23,6 +23,15 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      # Prefer a different node for each replica, so one node failure does not take
+      # down every replica. ScheduleAnyway still schedules when spreading is impossible.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "historical-qa-retrieval.selectorLabels" . | nindent 14 }}
       containers:
         - name: app
           image: "{{ .Values.image.repository }}:{{ required "image.tag is required (full git commit SHA)" .Values.image.tag }}"
