@@ -31,6 +31,26 @@ spec:
             - name: http
               containerPort: 7860
               protocol: TCP
+          # The model is loaded lazily on the first non-empty query, so the startup
+          # probe sends one real query. Readiness and liveness wait until it succeeds.
+          startupProbe:
+            httpGet:
+              path: /search?q=Sumpah+Pemuda
+              port: http
+            {{- toYaml .Values.probes.startup | nindent 12 }}
+          # /health does not touch the model, so it stays cheap after startup.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            {{- toYaml .Values.probes.readiness | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            {{- toYaml .Values.probes.liveness | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

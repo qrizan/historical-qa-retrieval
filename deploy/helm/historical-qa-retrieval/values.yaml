@@ -11,3 +11,35 @@ image:
 
 service:
   port: 80
+
+# Measured on x86 with 2 CPUs: peak memory 802 MiB (cgroup memory.peak),
+# model load about 7.4 s on the first query, about 1.1 s per warm query.
+resources:
+  requests:
+    # Provisional: to be replaced by a measured value before autoscaling is added.
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    # Same CPU limit as the measurements above, so their timings apply.
+    cpu: "2"
+    memory: 1Gi
+
+probes:
+  # The first non-empty query loads the model. A timeout well above the load time
+  # keeps a slow first probe from overlapping a second one during loading.
+  # 30 x 10 s allows up to 300 s for slow nodes.
+  startup:
+    periodSeconds: 10
+    timeoutSeconds: 30
+    failureThreshold: 30
+  # Stop sending traffic after about 30 s of failures; the container keeps running.
+  readiness:
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  # Restart only after about 60 s of failures, so a busy pod is taken out of
+  # the Service before it is ever restarted.
+  liveness:
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 6
