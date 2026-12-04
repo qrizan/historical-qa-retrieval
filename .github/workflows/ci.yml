@@ -99,3 +99,56 @@ jobs:
       # Report only: findings do not fail the job.
       - name: Scan the Dockerfile and chart
         run: trivy config --skip-dirs artifacts --helm-set image.tag="$GITHUB_SHA" .
+
+  image:
+    name: Build, smoke test and scan the arm64 image
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      IMAGE: historical-qa-retrieval:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.0
+
+      # Native arm64 build on an arm64 runner, without emulation.
+      - name: Build the image
+        run: |
+          docker build --progress=plain -t "$IMAGE" .
+          docker image inspect "$IMAGE" --format '{{.Os}}/{{.Architecture}} {{.Size}} bytes'
+
+      # No network inside the container: the app must serve everything from the image.
+      - name: Smoke test without network access
+        run: |
+          docker run -d --name smoke --network none "$IMAGE"
+          docker exec smoke python -c '
+          import sys, time, urllib.request
+          base = "http://127.0.0.1:7860"
+          for _ in range(60):
+              try:
+                  urllib.request.urlopen(base + "/health", timeout=2)
+                  break
+              except OSError:
+                  time.sleep(1)
+          else:
+              sys.exit("the app did not start within 60 s")
+          for path in ["/health", "/", "/search?q=Sumpah+Pemuda"]:
+              t = time.time()
+              r = urllib.request.urlopen(base + path, timeout=120)
+              body = r.read().decode()
+              print(r.status, path, f"{time.time() - t:.2f}s", body.count("curid="), "results")
+          if body.count("curid=") == 0:
+              sys.exit("search returned no results")
+          '
+          docker logs smoke 2>&1 | tee "$RUNNER_TEMP/smoke.log"
+          if grep -iE 'unauthenticated requests|huggingface\.co' "$RUNNER_TEMP/smoke.log"; then
+            echo "::error::the app tried to reach Hugging Face"; exit 1
+          fi
+
+      # Report only: findings do not fail the job.
+      - name: Scan the image for vulnerabilities and secrets
+        run: trivy image --scanners vuln,secret "$IMAGE"
