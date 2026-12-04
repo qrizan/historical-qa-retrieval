@@ -1,0 +1,19 @@
+# Recorded 2026-12-04 07:53 UTC. CI run 47291180213 on pull request #3 (head commit 6e0cb7b). The pull_request event tests the merge of the branch into main, so GITHUB_SHA and the image tag are that merge commit.
+$ gh run view 47291180213
+
+✓ infra/phase-3 CI #3 · 47291180213
+Triggered via pull_request about 13 minutes ago
+
+JOBS
+✓ Build, smoke test and scan the arm64 image in 1m43s (ID 144899696795)
+✓ Lint and validate the chart in 1m26s (ID 144899697230)
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/qrizan/historical-qa-retrieval/actions/runs/47291180213
+
+$ gh run view 47291180213 --json headSha,event,conclusion,jobs -q ...
+headSha: 6e0cb7b8819c99a85281aa0606264af9106a05f1
+event: pull_request
+conclusion: success
+Build, smoke test and scan the arm64 image: success, 2026-12-04T07:41:03Z -> 2026-12-04T07:42:46Z
+Lint and validate the chart: success, 2026-12-04T07:41:00Z -> 2026-12-04T07:42:26Z
