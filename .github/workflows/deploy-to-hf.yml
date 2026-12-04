@@ -4,8 +4,8 @@ on:
   # Manual only: merges to main must not rebuild the HF Space
   workflow_dispatch:
 
-# sesuaikan jika HF username berbeda dari GitHub. Bisa pakai repo variables:
-# settings → Secrets and variables → Actions → Variables: HF_USERNAME, HF_SPACE_NAME
+# Adjust if the HF username differs from the GitHub one, using repository variables:
+# Settings → Secrets and variables → Actions → Variables: HF_USERNAME, HF_SPACE_NAME
 env:
   HF_USERNAME: ${{ vars.HF_USERNAME || 'qrizan' }}
   HF_SPACE_NAME: ${{ vars.HF_SPACE_NAME || 'historical-qa-retrieval' }}

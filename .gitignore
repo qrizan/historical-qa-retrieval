@@ -1,12 +1,12 @@
-# Environment & secrets (jangan commit token)
+# Environment & secrets (never commit tokens)
 .env
 .env.*
 !.env.example
 
-# Artifacts (download dari Hugging Face saat build/deploy)
+# Artifacts (downloaded from Hugging Face at build or deploy time)
 artifacts/
 
-# Output Colab (tidak di-commit)
+# Colab outputs (not committed)
 data/
 embeddings/
 models/
@@ -33,16 +33,16 @@ Thumbs.db
 # Jupyter
 .ipynb_checkpoints/
 
-# Hugging Face cache (opsional)
+# Hugging Face cache (optional)
 .huggingface/
 
 # Build & dist
-dist/
+dist
 build/
 *.egg-info/
 *.egg
 
-# Terraform (state, plan, dan nilai per lingkungan bisa berisi data sensitif)
+# Terraform (state, plans and per-environment values can hold sensitive data)
 .terraform/
 *.tfstate
 *.tfstate.*
@@ -55,9 +55,9 @@ crash.*.log
 .terraformrc
 terraform.rc
 
-# mise (override pribadi)
+# mise (personal overrides)
 mise.local.toml
 
-# Catatan pribadi (tidak di-commit)
+# Private notes (not committed)
 internal/
 CLAUDE.md

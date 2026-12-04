@@ -1,13 +1,13 @@
 """
 Indonesian Historical QA - Deployment (dense-only).
 
-Algoritma retrieval identik dengan notebook 07:
-- Prefix E5: query: / passage: (passage dipakai saat pre-compute embeddings)
-- Mean pooling + L2 norm untuk cosine similarity
-- Exact dot product (vektor ternormalisasi) = cosine
+Same retrieval algorithm as notebook 07:
+- E5 prefixes: query: / passage: (passage: is used when pre-computing embeddings)
+- Mean pooling + L2 norm for cosine similarity
+- Exact dot product (normalized vectors) = cosine
 
-Lazy loading: artifacts dimuat saat request pertama ke /search agar HF Spaces
-dapat merespons health check dengan cepat.
+Lazy loading: artifacts are loaded on the first /search request so that HF Spaces
+can answer the health check quickly.
 """
 from fastapi import FastAPI, Query, Request
 from fastapi.templating import Jinja2Templates
@@ -27,7 +27,7 @@ app = FastAPI()
 ARTIFACT_DIR = os.environ.get("ARTIFACT_DIR", "artifacts")
 templates = Jinja2Templates(directory="app/templates")
 
-# top_k for display: 1 utama + 5 expandable
+# top_k for display: 1 main result + 5 expandable
 DISPLAY_TOP_K = 6
 
 # Lazy-loaded artifacts (None until first /search request)
@@ -86,7 +86,7 @@ def encode_query(text):
     return emb
 
 
-# Stopword Indonesia: kata umum yang tidak di-highlight agar tidak mengganggu
+# Indonesian stopwords: common words that are not highlighted, to avoid noise
 STOPWORDS = frozenset([
     "yang", "itu", "ada", "dari", "dalam", "dengan", "untuk", "dapat",
     "apa", "siapa", "kapan", "bagaimana", "adalah", "atau", "tapi",
