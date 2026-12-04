@@ -1,3 +1,7 @@
+locals {
+  project = "historical-qa-retrieval"
+}
+
 provider "aws" {
   region = var.region
 
@@ -7,7 +11,7 @@ provider "aws" {
   # Applied to every taggable resource; used to find leftovers after destroy.
   default_tags {
     tags = {
-      Project   = "historical-qa-retrieval"
+      Project   = local.project
       Layer     = "bootstrap"
       ManagedBy = "terraform"
     }
