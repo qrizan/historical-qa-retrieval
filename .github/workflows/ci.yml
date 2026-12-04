@@ -27,7 +27,7 @@ env:
 
 jobs:
   checks:
-    name: Lint and validate the chart
+    name: Lint and validate the chart and Terraform
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -35,10 +35,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # Installs the tools pinned in mise.toml, from mise.lock.
+      # Installs only the tools this job uses, at the versions in mise.lock.
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           version: 2026.12.0
+          install_args: ruff helm kind kubectl trivy terraform tflint
 
       - name: Lint Python
         run: ruff check --no-cache --output-format=github app scripts
@@ -52,6 +53,27 @@ jobs:
             echo "::error::the chart rendered without image.tag"; exit 1
           fi
           grep 'image.tag is required' "$RUNNER_TEMP/render.err"
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive -diff infra/terraform
+
+      # No backend and no AWS credentials: validate only needs the providers.
+      # -lockfile=readonly fails if the committed lock file would have to change.
+      - name: Validate every Terraform layer
+        run: |
+          for dir in infra/terraform/*/; do
+            terraform -chdir="$dir" init -backend=false -lockfile=readonly -input=false
+            terraform -chdir="$dir" validate
+          done
+
+      # Any finding, warnings included, fails the job.
+      - name: Lint Terraform
+        working-directory: infra/terraform
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # avoids the GitHub API rate limit when installing plugins
+        run: |
+          tflint --init
+          tflint --recursive --config "$(pwd)/.tflint.hcl" --format compact
 
       - name: Create the kind cluster
         run: kind create cluster --config deploy/kind/cluster.yaml --wait 5m
@@ -97,7 +119,7 @@ jobs:
           grep 'Unsupported value: "pod"' "$RUNNER_TEMP/invalid.err"
 
       # Report only: findings do not fail the job.
-      - name: Scan the Dockerfile and chart
+      - name: Scan the Dockerfile, chart and Terraform
         run: trivy config --skip-dirs artifacts --helm-set image.tag="$GITHUB_SHA" .
 
   image:
@@ -114,6 +136,7 @@ jobs:
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           version: 2026.12.0
+          install_args: trivy
 
       # Native arm64 build on an arm64 runner, without emulation.
       - name: Build the image
