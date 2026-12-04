@@ -1,0 +1,154 @@
+name: CI
+
+# Pull requests are merged with a merge commit, and the pull_request event
+# already tests that merge, so pushes to main are not run again.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Read-only token: no job writes to the repository.
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the run still in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # runs with -e and -o pipefail
+
+env:
+  CHART: deploy/helm/historical-qa-retrieval
+  RELEASE: historical-qa-retrieval
+  NAMESPACE: historical-qa-retrieval
+
+jobs:
+  checks:
+    name: Lint and validate the chart
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Installs the tools pinned in mise.toml, from mise.lock.
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.0
+
+      - name: Lint Python
+        run: ruff check --no-cache --output-format=github app scripts
+
+      - name: Lint the chart
+        run: helm lint --strict "$CHART" --set image.tag="$GITHUB_SHA"
+
+      - name: Rendering without an image tag fails
+        run: |
+          if helm template "$RELEASE" "$CHART" 2> "$RUNNER_TEMP/render.err"; then
+            echo "::error::the chart rendered without image.tag"; exit 1
+          fi
+          grep 'image.tag is required' "$RUNNER_TEMP/render.err"
+
+      - name: Create the kind cluster
+        run: kind create cluster --config deploy/kind/cluster.yaml --wait 5m
+
+      # Release files are checked against known checksums before they are applied.
+      - name: Install the Gateway API and AWS Load Balancer Controller CRDs
+        run: |
+          fetch() { curl -fsSL -o "$2" "$1" && echo "$3  $2" | sha256sum --check; }
+          fetch https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.0/standard-install.yaml \
+            "$RUNNER_TEMP/gateway-api.yaml" a557172e8348f758479e9ee4000bbbb4b4aa48302a6b73461823ea5349bad56d
+          fetch https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v3.7.1/config/crd/gateway/gateway-crds.yaml \
+            "$RUNNER_TEMP/lbc-crds.yaml" e94736cb073d04622d91882626babc4c14acec4f114ec3ea22218c92a4b1515b
+          kubectl apply --server-side -f "$RUNNER_TEMP/gateway-api.yaml" -f "$RUNNER_TEMP/lbc-crds.yaml"
+          kubectl wait --for condition=Established crd --all --timeout=60s
+
+      - name: Pod Security rejects a plain pod in the app namespace
+        run: |
+          kubectl apply --server-side -f deploy/namespace.yaml
+          if kubectl -n "$NAMESPACE" run psa-test --image=busybox:1.37 --restart=Never \
+              --dry-run=server -- sleep 1 2> "$RUNNER_TEMP/psa.err"; then
+            echo "::error::a plain pod was admitted"; exit 1
+          fi
+          grep 'violates PodSecurity "restricted:v1.37"' "$RUNNER_TEMP/psa.err"
+
+      - name: Server-side dry run of the chart, with the gateway off and on
+        run: |
+          for gateway in false true; do
+            helm template "$RELEASE" "$CHART" --namespace "$NAMESPACE" \
+              --set image.tag="$GITHUB_SHA" --set gateway.enabled="$gateway" > "$RUNNER_TEMP/rendered-$gateway.yaml"
+            kubectl apply --dry-run=server -n "$NAMESPACE" -f "$RUNNER_TEMP/rendered-$gateway.yaml" 2>&1 \
+              | tee "$RUNNER_TEMP/dry-run-$gateway.txt"
+            if grep -i 'podsecurity' "$RUNNER_TEMP/dry-run-$gateway.txt"; then
+              echo "::error::Pod Security warnings with gateway.enabled=$gateway"; exit 1
+            fi
+          done
+
+      - name: The CRD schema rejects an invalid target type
+        run: |
+          sed 's/targetType: ip/targetType: pod/' "$RUNNER_TEMP/rendered-true.yaml" > "$RUNNER_TEMP/invalid.yaml"
+          if kubectl apply --dry-run=server -n "$NAMESPACE" -f "$RUNNER_TEMP/invalid.yaml" 2> "$RUNNER_TEMP/invalid.err"; then
+            echo "::error::targetType pod was accepted"; exit 1
+          fi
+          grep 'Unsupported value: "pod"' "$RUNNER_TEMP/invalid.err"
+
+      # Report only: findings do not fail the job.
+      - name: Scan the Dockerfile and chart
+        run: trivy config --skip-dirs artifacts --helm-set image.tag="$GITHUB_SHA" .
+
+  image:
+    name: Build, smoke test and scan the arm64 image
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      IMAGE: historical-qa-retrieval:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.0
+
+      # Native arm64 build on an arm64 runner, without emulation.
+      - name: Build the image
+        run: |
+          docker build --progress=plain -t "$IMAGE" .
+          docker image inspect "$IMAGE" --format '{{.Os}}/{{.Architecture}} {{.Size}} bytes'
+
+      # No network inside the container: the app must serve everything from the image.
+      - name: Smoke test without network access
+        run: |
+          docker run -d --name smoke --network none "$IMAGE"
+          docker exec smoke python -c '
+          import sys, time, urllib.request
+          base = "http://127.0.0.1:7860"
+          for _ in range(60):
+              try:
+                  urllib.request.urlopen(base + "/health", timeout=2)
+                  break
+              except OSError:
+                  time.sleep(1)
+          else:
+              sys.exit("the app did not start within 60 s")
+          for path in ["/health", "/", "/search?q=Sumpah+Pemuda"]:
+              t = time.time()
+              r = urllib.request.urlopen(base + path, timeout=120)
+              body = r.read().decode()
+              print(r.status, path, f"{time.time() - t:.2f}s", body.count("curid="), "results")
+          if body.count("curid=") == 0:
+              sys.exit("search returned no results")
+          '
+          docker logs smoke 2>&1 | tee "$RUNNER_TEMP/smoke.log"
+          if grep -iE 'unauthenticated requests|huggingface\.co' "$RUNNER_TEMP/smoke.log"; then
+            echo "::error::the app tried to reach Hugging Face"; exit 1
+          fi
+
+      # Report only: findings do not fail the job.
+      - name: Scan the image for vulnerabilities and secrets
+        run: trivy image --scanners vuln,secret "$IMAGE"

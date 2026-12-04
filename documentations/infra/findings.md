@@ -1,8 +1,8 @@
-# Findings: local Kubernetes on kind
+# Findings
 
-What was measured and observed while running the Helm chart on a local kind cluster. This file is the only place for these numbers: the [decision records](adr/) link here, and each section links to the raw output it comes from.
+What was measured and observed while running the Helm chart on a local kind cluster, and in CI. This file is the only place for these numbers: the [decision records](adr/) link here, and each section links to the raw output it comes from.
 
-**Setup** ([evidence 01](evidence/phase-2/01-tools-and-cluster.txt)): a laptop with an x86_64 CPU (8 cores) and 16 GB RAM, running one kind node with Kubernetes 1.37.0. Every number below comes from a single run and varies between runs, so read the numbers as rough sizes, not exact values.
+**Setup on kind** ([evidence 01](evidence/phase-2/01-tools-and-cluster.txt)): a laptop with an x86_64 CPU (8 cores) and 16 GB RAM, running one kind node with Kubernetes 1.37.0. Every number below comes from a single run and varies between runs, so read the numbers as rough sizes, not exact values.
 
 ## Model loading
 
@@ -84,14 +84,56 @@ Decision: [ADR 0004](adr/0004-resources-and-autoscaling.md).
 - **Valid shape:** all four gateway objects pass a server-side dry run against the Gateway API v1.6.0 CRDs and the AWS Load Balancer Controller CRDs.
 - **Schema enforced:** an unsupported target type is rejected by the CRD schema.
 
+## CI (GitHub Actions)
+
+[Evidence phase 3](evidence/phase-3/): one run on a pull request ([01](evidence/phase-3/01-run.txt)) and the full log of each job: [02 checks](evidence/phase-3/02-checks-job.txt) on `ubuntu-24.04` (x64) and [03 image](evidence/phase-3/03-image-job.txt) on `ubuntu-24.04-arm`. The two jobs ran in parallel, for 1m26s and 1m43s.
+
+**What runs**
+
+- **The merge is tested, not the branch head.** The runner checks out the merge of the branch into `main` ([03 L133](evidence/phase-3/03-image-job.txt#L133)), so the image tag is that merge commit.
+- **Read-only token:** the job token has `Contents: read` only ([02 L22](evidence/phase-3/02-checks-job.txt#L22)).
+- **Same tools as locally:** the six tools pinned in `mise.lock` install in about 2 s, on arm64 as well ([03 L247](evidence/phase-3/03-image-job.txt#L247)).
+
+**Chart checks on a kind cluster inside the runner** ([02](evidence/phase-3/02-checks-job.txt))
+
+| Check | Result |
+|---|---|
+| `helm lint --strict` | Clean ([L287](evidence/phase-3/02-checks-job.txt#L287)) |
+| Render without an image tag | Fails with `image.tag is required` ([L302](evidence/phase-3/02-checks-job.txt#L302)) |
+| kind cluster | Node Ready after 19 s ([L329](evidence/phase-3/02-checks-job.txt#L329)) |
+| Gateway API and AWS Load Balancer Controller CRD files | Match their pinned sha256 before they are applied ([L353-L354](evidence/phase-3/02-checks-job.txt#L353-L354)) |
+| Plain pod in the app namespace | Rejected by Pod Security `restricted` ([L400](evidence/phase-3/02-checks-job.txt#L400)) |
+| Server-side dry run of the chart | 5 objects with the gateway off, 9 with it on, no Pod Security warnings ([L420-L433](evidence/phase-3/02-checks-job.txt#L420-L433)) |
+| `targetType: pod` | Rejected by the CRD schema; the other 8 objects pass ([L449-L457](evidence/phase-3/02-checks-job.txt#L449-L457)) |
+
+**arm64 image** ([03](evidence/phase-3/03-image-job.txt))
+
+- **Native build without cache in about 50 s,** including the model download. `pip install` took 22.6 s ([L476](evidence/phase-3/03-image-job.txt#L476)). The image is `linux/arm64`, 1.04 GB ([L522](evidence/phase-3/03-image-job.txt#L522)). On the laptop, the same build is limited by the network.
+- **Smoke test with no network:** `/health`, `/` and `/search` return 200, and the first `/search` returns 7 results in 1.63 s, model loading included ([L559-L561](evidence/phase-3/03-image-job.txt#L559-L561)). The app log has no request to Hugging Face.
+- ONNX Runtime logs a warning about PCI device discovery on the runner VM ([L562](evidence/phase-3/03-image-job.txt#L562)). It does not affect the results.
+
+**Scans (report only)**
+
+The scans do not fail the build. Every finding is reviewed; fixing them is separate work.
+
+| Scan | Result |
+|---|---|
+| Dockerfile and chart | 4 low: no Docker `HEALTHCHECK` (Kubernetes uses the chart's probes instead), UID and GID 1000 rather than above 10000, and no namespace in the templates (Helm sets it at install) ([L501](evidence/phase-3/02-checks-job.txt#L501), [L515](evidence/phase-3/02-checks-job.txt#L515)) |
+| Secrets in the image | None found ([L589](evidence/phase-3/03-image-job.txt#L589) shows the scan ran) |
+| Debian 13.8 packages | 235 CVEs: 0 critical, 54 high, most without a fixed Debian version yet ([L831](evidence/phase-3/03-image-job.txt#L831)) |
+| Python packages | 43 CVEs: 2 critical, 11 high ([L1766](evidence/phase-3/03-image-job.txt#L1766)). The critical ones are in `anyio` 4.12.1 and `certifi` 2026.2.25, both fixed in newer versions ([L1775](evidence/phase-3/03-image-job.txt#L1775), [L1783](evidence/phase-3/03-image-job.txt#L1783)) |
+
+The Python dependencies are pinned to the versions the app was first built with, so that it behaves as it did then. Upgrading them is the fix for the Python CVEs.
+
 ## Issues met while building
 
-These two were observed during setup and were not recorded again as evidence.
+These were observed during setup and were not recorded again as evidence.
 
 | Issue | What happened | Fix |
 |---|---|---|
 | metrics-server could not read node metrics | `x509: cannot validate certificate for 172.25.0.2 because it doesn't contain any IP SANs`, so `kubectl top` failed | For kind only: `--kubelet-insecure-tls` in [`deploy/kind/metrics-server-values.yaml`](../../deploy/kind/metrics-server-values.yaml) |
 | Slow image downloads on a slow network | The kind node image took about 73 min, and kind shows no download progress. The metrics-server image took 13 min 47 s, past the Deployment's 600 s progress deadline, but the kubelet kept pulling and the pod started. | None needed. The progress deadline only marks the rollout as failed; it does not stop the pull. |
+| The Trivy vulnerability database could not be downloaded locally | The 142 MiB download failed three times: twice at the default 5 min timeout, and once with `connection reset by peer` after 7.5 min. Trivy does not resume a download. | The CVE scan runs only in CI, where the download took 8 s. The secret and config scans need no database and also run locally. |
 
 ## Not proven on kind
 

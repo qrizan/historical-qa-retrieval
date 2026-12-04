@@ -1,0 +1,594 @@
+Lint and validate the chart	Set up job	﻿2026-12-04T07:41:02.3044271Z Current runner version: '2.338.2'
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3066315Z ##[group]Runner Image Provisioner
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3067388Z Hosted Compute Agent
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3067945Z Version: 20261111.635
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3068552Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3069173Z Build Date: 2026-11-11T01:49:01Z
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3069740Z Worker ID: {33d1c064-3d9e-4ec1-b359-159e976537a2}
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3070407Z Region: southcentralus
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3070952Z Cloud: Azure
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3071507Z ##[endgroup]
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3072781Z ##[group]Operating System
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3073316Z Ubuntu
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3073851Z 24.04.5
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3074334Z LTS
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3074807Z ##[endgroup]
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3075310Z ##[group]Runner Image
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3075829Z Image: ubuntu-24.04
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3076358Z Version: 20261129.29.1
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3077496Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3078978Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3079785Z ##[endgroup]
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3080800Z ##[group]GITHUB_TOKEN Permissions
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3082404Z Contents: read
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3083051Z Metadata: read
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3083552Z ##[endgroup]
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3085374Z Secret source: Actions
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3086231Z Cache mode: write
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3087011Z Prepare workflow directory
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3451950Z Prepare all required actions
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.3505960Z Getting action download info
+Lint and validate the chart	Set up job	2026-12-04T07:41:02.6200751Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+Lint and validate the chart	Set up job	2026-12-04T07:41:03.1029917Z Download action repository 'jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92' (SHA:7e2b3c3d1450331892809a84e22e30e3f52c1e92)
+Lint and validate the chart	Set up job	2026-12-04T07:41:04.5325923Z Complete job name: Lint and validate the chart
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	﻿2026-12-04T07:41:04.6167343Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6168757Z with:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6169425Z   persist-credentials: false
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6170301Z   repository: qrizan/historical-qa-retrieval
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6176984Z   token: ***
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6177654Z   ssh-strict: true
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6178345Z   ssh-user: git
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6179002Z   clean: true
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6179691Z   sparse-checkout-cone-mode: true
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6180510Z   fetch-depth: 1
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6181179Z   fetch-tags: false
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6181874Z   show-progress: true
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6182581Z   lfs: false
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6183280Z   submodules: false
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6184027Z   set-safe-directory: true
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6184837Z   allow-unsafe-pr-checkout: false
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6185861Z env:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6186552Z   CHART: deploy/helm/historical-qa-retrieval
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6187626Z   RELEASE: historical-qa-retrieval
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6188530Z   NAMESPACE: historical-qa-retrieval
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.6189358Z ##[endgroup]
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.8805348Z Syncing repository: qrizan/historical-qa-retrieval
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.8808076Z ##[group]Getting Git version info
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.8811580Z Working directory is '/home/runner/work/historical-qa-retrieval/historical-qa-retrieval'
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.8813971Z [command]/usr/bin/git version
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.8982690Z git version 2.56.1
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.8997151Z ##[endgroup]
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9002415Z Temporarily overriding HOME='/home/runner/work/_temp/69d9cbd1-c81c-4896-9203-dd1b0ec480c4' before making global git config changes
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9003465Z Adding repository directory to the temporary git global config as a safe directory
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9004470Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9065727Z Deleting the contents of '/home/runner/work/historical-qa-retrieval/historical-qa-retrieval'
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9067386Z ##[group]Determining repository object format
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9068068Z ##[endgroup]
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9068624Z ##[group]Initializing the repository
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9069298Z [command]/usr/bin/git init /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9351821Z hint: Using 'master' as the name for the initial branch. This default branch name
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9367522Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9387189Z hint: to use in all of your new repositories, which will suppress this warning,
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9388193Z hint: call:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9475744Z hint:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9477551Z hint: 	git config --global init.defaultBranch <name>
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9478286Z hint:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9478862Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9479664Z hint: 'development'. The just-created branch can be renamed via this command:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9480940Z hint:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9481497Z hint: 	git branch -m <name>
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9482788Z hint:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9483784Z hint: Disable this message with "git config set advice.defaultBranchName false"
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9485651Z Initialized empty Git repository in /home/runner/work/historical-qa-retrieval/historical-qa-retrieval/.git/
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9488874Z [command]/usr/bin/git remote add origin https://github.com/qrizan/historical-qa-retrieval
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9491745Z ##[endgroup]
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9492570Z ##[group]Disabling automatic garbage collection
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9493533Z [command]/usr/bin/git config --local gc.auto 0
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9495529Z ##[endgroup]
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9496671Z ##[group]Setting up auth
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9498866Z Removing SSH command configuration
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9499431Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9501064Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9946107Z Removing HTTP extra header
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9948183Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:04.9982904Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.0214510Z Removing includeIf entries pointing to credentials config files
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.0217175Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.0248867Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.0460723Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-97e565a3-b3bb-40c8-95cc-36f40540ad43.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.0503869Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/historical-qa-retrieval/historical-qa-retrieval/.git.path /home/runner/work/_temp/git-credentials-97e565a3-b3bb-40c8-95cc-36f40540ad43.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.0541962Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/historical-qa-retrieval/historical-qa-retrieval/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-97e565a3-b3bb-40c8-95cc-36f40540ad43.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.0579668Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-97e565a3-b3bb-40c8-95cc-36f40540ad43.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.0619029Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-97e565a3-b3bb-40c8-95cc-36f40540ad43.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.0661199Z ##[endgroup]
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.0662259Z ##[group]Fetching the repository
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.0725914Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +23781306d3112b1ed903daa1c7d96b10f542a023:refs/remotes/pull/3/merge
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6141789Z From https://github.com/qrizan/historical-qa-retrieval
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6249469Z  * [new ref]         23781306d3112b1ed903daa1c7d96b10f542a023 -> pull/3/merge
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6270265Z ##[endgroup]
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6270748Z ##[group]Determining the checkout info
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6271302Z ##[endgroup]
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6271632Z [command]/usr/bin/git sparse-checkout disable
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6272558Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6273605Z ##[group]Checking out the ref
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6274077Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/3/merge
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6348638Z Note: switching to 'refs/remotes/pull/3/merge'.
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6349343Z
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6356033Z You are in 'detached HEAD' state. You can look around, make experimental
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6356688Z changes and commit them, and you can discard any commits you make in this
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6357558Z state without impacting any branches by switching back to a branch.
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6357937Z
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6358207Z If you want to create a new branch to retain commits you create, you may
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6358821Z do so (now or later) by using -c with the switch command. Example:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6359159Z
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6359356Z   git switch -c <new-branch-name>
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6359592Z
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6359733Z Or undo this operation with:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6359961Z
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6360080Z   git switch -
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6443834Z
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6444378Z Turn off this advice by setting config variable advice.detachedHead to false
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6445094Z
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6445579Z HEAD is now at 2378130 Merge 6e0cb7b8819c99a85281aa0606264af9106a05f1 into 54965ff9d471189c035615dc77a8f70c7ef71d04
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6459873Z ##[endgroup]
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6461715Z [command]/usr/bin/git log -1 --format=%H
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6481100Z 23781306d3112b1ed903daa1c7d96b10f542a023
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6503568Z ##[group]Removing auth
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6505555Z Removing SSH command configuration
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6506086Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6531472Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6750433Z Removing HTTP extra header
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6752796Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.6791968Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7764988Z Removing includeIf entries pointing to credentials config files
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7765865Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7766769Z includeif.gitdir:/home/runner/work/historical-qa-retrieval/historical-qa-retrieval/.git.path
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7768209Z includeif.gitdir:/home/runner/work/historical-qa-retrieval/historical-qa-retrieval/.git/worktrees/*.path
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7768999Z includeif.gitdir:/github/workspace/.git.path
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7770597Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7772269Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/historical-qa-retrieval/historical-qa-retrieval/.git.path
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7773757Z /home/runner/work/_temp/git-credentials-97e565a3-b3bb-40c8-95cc-36f40540ad43.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7776023Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/historical-qa-retrieval/historical-qa-retrieval/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-97e565a3\-b3bb\-40c8\-95cc\-36f40540ad43\.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7778692Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/historical-qa-retrieval/historical-qa-retrieval/.git/worktrees/*.path
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7779826Z /home/runner/work/_temp/git-credentials-97e565a3-b3bb-40c8-95cc-36f40540ad43.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7781989Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/historical-qa-retrieval/historical-qa-retrieval/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-97e565a3\-b3bb\-40c8\-95cc\-36f40540ad43\.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7784354Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7785834Z /github/runner_temp/git-credentials-97e565a3-b3bb-40c8-95cc-36f40540ad43.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7788611Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-97e565a3\-b3bb\-40c8\-95cc\-36f40540ad43\.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7791668Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7794213Z /github/runner_temp/git-credentials-97e565a3-b3bb-40c8-95cc-36f40540ad43.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7797676Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-97e565a3\-b3bb\-40c8\-95cc\-36f40540ad43\.config
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7800493Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7827510Z Removing credentials config '/home/runner/work/_temp/git-credentials-97e565a3-b3bb-40c8-95cc-36f40540ad43.config'
+Lint and validate the chart	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:41:05.7837177Z ##[endgroup]
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	﻿2026-12-04T07:41:05.8541684Z ##[group]Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8542017Z with:
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8542194Z   version: 2026.12.0
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8542381Z   auto_update: false
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8542570Z   minimum_release_age: 24h
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8542768Z   install: true
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8542945Z   monorepo: true
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8543121Z   bootstrap: false
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8543296Z   cache: true
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8543463Z   cache_save: true
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8543641Z   cache_save_post: false
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8543844Z   cache_restore_retry_budget: 0s
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8544061Z   cache_save_retry_budget: 0s
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8544278Z   cache_key_prefix: mise-v1
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8544481Z   cache_max_age_days: 30
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8544727Z   experimental: false
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8544912Z   log_level: info
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8545084Z   reshim: false
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8545263Z   add_shims_to_path: true
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8547465Z   github_token: ***
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8547702Z   persist_github_token: false
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8547913Z   fetch_from_github: true
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8548105Z   env: true
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8548279Z   export_path: true
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8548460Z   wings_enabled: false
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8548641Z env:
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8548832Z   CHART: deploy/helm/historical-qa-retrieval
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8549089Z   RELEASE: historical-qa-retrieval
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8549318Z   NAMESPACE: historical-qa-retrieval
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:05.8549538Z ##[endgroup]
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:06.0256671Z ##[group]Restoring mise cache
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:06.0315654Z [command]/usr/bin/ldd --version
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:06.0588981Z ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:06.0597479Z Copyright (C) 2024 Free Software Foundation, Inc.
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:06.1022235Z This is free software; see the source for copying conditions.  There is NO
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:06.1083205Z warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:06.1083976Z Written by Roland McGrath and Ulrich Drepper.
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:06.1323627Z Hashed mise config files in 0.1s
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:06.3334062Z Cache hit for: mise-v1-linux-x64-ubuntu24-2026.12.0-p693-947ea0c69fba2c010b85a94615f3ac344724a75e8840293aa1b8e12c02562d94
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:07.4918250Z Received 104857600 of 175116284 (59.9%), 99.9 MBs/sec
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:07.9538915Z Received 175116284 of 175116284 (100.0%), 114.1 MBs/sec
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:07.9539906Z Cache Size: ~167 MB (175116284 B)
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:07.9572104Z [command]/usr/bin/tar -xf /home/runner/work/_temp/818bf150-67a0-4c0b-b71a-91ce8e1b4dce/cache.tzst -P -C /home/runner/work/historical-qa-retrieval/historical-qa-retrieval --use-compress-program unzstd
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:08.8907151Z Cache restored successfully
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:08.9003270Z mise cache restored from key: mise-v1-linux-x64-ubuntu24-2026.12.0-p693-947ea0c69fba2c010b85a94615f3ac344724a75e8840293aa1b8e12c02562d94
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:08.9009777Z `minimum_release_age` is ignored because an explicit mise version was provided
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:08.9024368Z [command]/usr/bin/ldd --version
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:08.9158815Z ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:08.9159838Z Copyright (C) 2024 Free Software Foundation, Inc.
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:08.9160529Z This is free software; see the source for copying conditions.  There is NO
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:08.9161917Z warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:08.9162759Z Written by Roland McGrath and Ulrich Drepper.
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1639088Z Verified existing mise-v2026.12.0-linux-x64 against signed checksums
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1640443Z Verified existing mise@2026.12.0
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1657776Z ##[group]Setting env vars
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1658468Z Setting MISE_LOG_LEVEL=info
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1670126Z Setting MISE_TRUSTED_CONFIG_PATHS=/home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1670995Z Setting MISE_YES=1
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1673438Z Adding /home/runner/.local/share/mise/shims to PATH
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1674403Z Adding /home/runner/.local/share/mise/bin to PATH
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1675344Z ##[group]Running mise --version
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1687568Z [command]/home/runner/.local/share/mise/bin/mise --version
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1840025Z 2026.12.0 linux-x64 (2026-12-01)
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.1857160Z ##[endgroup]
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2185395Z Detected a mise lock file, running `mise install --locked`
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2186705Z ##[group]Running mise install --locked
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2197498Z [command]/home/runner/.local/share/mise/bin/mise install --locked
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2395145Z mise by @jdx – installing 6 tools
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2410350Z mise ⇢ uv@0.13.10      0ms · already installed
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2411316Z mise ⇢ kind@0.33.0     0ms · already installed
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2412052Z mise ⇢ kubectl@1.37.3  0ms · already installed
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2412803Z mise ⇢ helm@4.3.2      0ms · already installed
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2413634Z mise ⇢ ruff@0.17.6     0ms · already installed
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2414458Z mise ⇢ trivy@0.77.0    0ms · already installed
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2415353Z mise ████████████████ 6/6 · installed 0 tools · 6 already installed in 1ms
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2416115Z mise all tools are installed
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2514095Z ##[endgroup]
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2517029Z ##[group]Running mise ls
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2528372Z [command]/home/runner/.local/share/mise/bin/mise ls
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2716942Z helm     4.3.2    ~/work/historical-qa-retrieval/historical-qa-retrieval/mise.toml  4.3.2
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2718344Z kind     0.33.0   ~/work/historical-qa-retrieval/historical-qa-retrieval/mise.toml  0.33.0
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2719313Z kubectl  1.37.3   ~/work/historical-qa-retrieval/historical-qa-retrieval/mise.toml  1.37.3
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2720209Z ruff     0.17.6   ~/work/historical-qa-retrieval/historical-qa-retrieval/mise.toml  0.17.6
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2721070Z trivy    0.77.0   ~/work/historical-qa-retrieval/historical-qa-retrieval/mise.toml  0.77.0
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2721954Z uv       0.13.10  ~/work/historical-qa-retrieval/historical-qa-retrieval/mise.toml  0.13.10
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2735200Z ##[endgroup]
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.2960286Z ##[group]Exporting mise environment variables
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.3176579Z [command]/home/runner/.local/share/mise/bin/mise env --json
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.3371814Z {
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.3374989Z   "PATH": "/home/runner/.local/share/mise/bin:/home/runner/.local/share/mise/installs/uv/0.13.10/.mise-bins:/home/runner/.local/share/mise/installs/kind/0.33.0:/home/runner/.local/share/mise/installs/kubectl/1.37.3:/home/runner/.local/share/mise/installs/helm/4.3.2/linux-amd64:/home/runner/.local/share/mise/installs/ruff/0.17.6/.mise-bins:/home/runner/.local/share/mise/installs/trivy/0.77.0:/home/runner/.local/share/mise/shims:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games"
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.3378436Z }
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.3597221Z Adding /home/runner/.local/share/mise/installs/trivy/0.77.0 to PATH
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.3599282Z Adding /home/runner/.local/share/mise/installs/ruff/0.17.6/.mise-bins to PATH
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.3600218Z Adding /home/runner/.local/share/mise/installs/helm/4.3.2/linux-amd64 to PATH
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.3601082Z Adding /home/runner/.local/share/mise/installs/kubectl/1.37.3 to PATH
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.3603831Z Adding /home/runner/.local/share/mise/installs/kind/0.33.0 to PATH
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.3604641Z Adding /home/runner/.local/share/mise/installs/uv/0.13.10/.mise-bins to PATH
+Lint and validate the chart	Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	2026-12-04T07:41:09.3605698Z ##[endgroup]
+Lint and validate the chart	Lint Python	﻿2026-12-04T07:41:09.6070913Z ##[group]Run ruff check --no-cache --output-format=github app scripts
+Lint and validate the chart	Lint Python	2026-12-04T07:41:09.6071392Z ruff check --no-cache --output-format=github app scripts
+Lint and validate the chart	Lint Python	2026-12-04T07:41:09.6117786Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Lint and validate the chart	Lint Python	2026-12-04T07:41:09.6118092Z env:
+Lint and validate the chart	Lint Python	2026-12-04T07:41:09.6118305Z   CHART: deploy/helm/historical-qa-retrieval
+Lint and validate the chart	Lint Python	2026-12-04T07:41:09.6118578Z   RELEASE: historical-qa-retrieval
+Lint and validate the chart	Lint Python	2026-12-04T07:41:09.6118823Z   NAMESPACE: historical-qa-retrieval
+Lint and validate the chart	Lint Python	2026-12-04T07:41:09.6119047Z   MISE_LOG_LEVEL: info
+Lint and validate the chart	Lint Python	2026-12-04T07:41:09.6119396Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Lint Python	2026-12-04T07:41:09.6119755Z   MISE_YES: 1
+Lint and validate the chart	Lint Python	2026-12-04T07:41:09.6119924Z ##[endgroup]
+Lint and validate the chart	Lint the chart	﻿2026-12-04T07:41:10.8026444Z ##[group]Run helm lint --strict "$CHART" --set image.tag="$GITHUB_SHA"
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:10.8027126Z helm lint --strict "$CHART" --set image.tag="$GITHUB_SHA"
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:10.8065772Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:10.8066062Z env:
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:10.8066267Z   CHART: deploy/helm/historical-qa-retrieval
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:10.8066522Z   RELEASE: historical-qa-retrieval
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:10.8066918Z   NAMESPACE: historical-qa-retrieval
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:10.8067148Z   MISE_LOG_LEVEL: info
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:10.8067486Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:10.8067854Z   MISE_YES: 1
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:10.8068035Z ##[endgroup]
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:11.0627693Z ==> Linting deploy/helm/historical-qa-retrieval
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:11.0628468Z [INFO] Chart.yaml: icon is recommended
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:11.0629031Z
+Lint and validate the chart	Lint the chart	2026-12-04T07:41:11.0629366Z 1 chart(s) linted, 0 chart(s) failed
+Lint and validate the chart	Rendering without an image tag fails	﻿2026-12-04T07:41:11.2455956Z ##[group]Run if helm template "$RELEASE" "$CHART" 2> "$RUNNER_TEMP/render.err"; then
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2457421Z if helm template "$RELEASE" "$CHART" 2> "$RUNNER_TEMP/render.err"; then
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2458009Z   echo "::error::the chart rendered without image.tag"; exit 1
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2458430Z fi
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2458757Z grep 'image.tag is required' "$RUNNER_TEMP/render.err"
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2501613Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2501925Z env:
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2502137Z   CHART: deploy/helm/historical-qa-retrieval
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2502404Z   RELEASE: historical-qa-retrieval
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2502636Z   NAMESPACE: historical-qa-retrieval
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2502863Z   MISE_LOG_LEVEL: info
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2503191Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2503552Z   MISE_YES: 1
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2503726Z ##[endgroup]
+Lint and validate the chart	Rendering without an image tag fails	2026-12-04T07:41:11.2993137Z Error: execution error at (historical-qa-retrieval/templates/deployment.yaml:37:52): image.tag is required (full git commit SHA)
+Lint and validate the chart	Create the kind cluster	﻿2026-12-04T07:41:11.4390352Z ##[group]Run kind create cluster --config deploy/kind/cluster.yaml --wait 5m
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:11.4391022Z kind create cluster --config deploy/kind/cluster.yaml --wait 5m
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:11.4430756Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:11.4431058Z env:
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:11.4431263Z   CHART: deploy/helm/historical-qa-retrieval
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:11.4431526Z   RELEASE: historical-qa-retrieval
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:11.4431766Z   NAMESPACE: historical-qa-retrieval
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:11.4431996Z   MISE_LOG_LEVEL: info
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:11.4432334Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:11.4432698Z   MISE_YES: 1
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:11.4432873Z ##[endgroup]
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:12.5692433Z Creating cluster "historical-qa-retrieval" ...
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:12.5693648Z  • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:35.9964530Z  ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:35.9965544Z  • Preparing nodes 📦   ...
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:46.7267401Z  ✓ Preparing nodes 📦
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:46.7540552Z  • Writing configuration 📜  ...
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:46.9328405Z  ✓ Writing configuration 📜
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:46.9329430Z  • Starting control-plane 🕹️  ...
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:55.6772916Z  ✓ Starting control-plane 🕹️
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:55.6773683Z  • Installing CNI 🔌  ...
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:55.9884319Z  ✓ Installing CNI 🔌
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:55.9885023Z  • Installing StorageClass 💾  ...
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:56.3365964Z  ✓ Installing StorageClass 💾
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:41:56.3691919Z  • Waiting ≤ 5m0s for control-plane = Ready ⏳  ...
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:42:15.6649159Z  ✓ Waiting ≤ 5m0s for control-plane = Ready ⏳
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:42:15.6650003Z  • Ready after 19s 💚
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:42:15.8296537Z Set kubectl context to "kind-historical-qa-retrieval"
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:42:15.8297532Z You can now use your cluster with:
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:42:15.8298176Z
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:42:15.8298586Z kubectl cluster-info --context kind-historical-qa-retrieval
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:42:15.8299091Z
+Lint and validate the chart	Create the kind cluster	2026-12-04T07:42:15.8299695Z Thanks for using kind! 😊
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	﻿2026-12-04T07:42:15.8350307Z ##[group]Run fetch() { curl -fsSL -o "$2" "$1" && echo "$3  $2" | sha256sum --check; }
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8351065Z fetch() { curl -fsSL -o "$2" "$1" && echo "$3  $2" | sha256sum --check; }
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8351899Z fetch https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.0/standard-install.yaml \
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8352810Z   "$RUNNER_TEMP/gateway-api.yaml" a557172e8348f758479e9ee4000bbbb4b4aa48302a6b73461823ea5349bad56d
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8353831Z fetch https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v3.7.1/config/crd/gateway/gateway-crds.yaml \
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8354857Z   "$RUNNER_TEMP/lbc-crds.yaml" e94736cb073d04622d91882626babc4c14acec4f114ec3ea22218c92a4b1515b
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8355962Z kubectl apply --server-side -f "$RUNNER_TEMP/gateway-api.yaml" -f "$RUNNER_TEMP/lbc-crds.yaml"
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8356673Z kubectl wait --for condition=Established crd --all --timeout=60s
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8403073Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8403386Z env:
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8403598Z   CHART: deploy/helm/historical-qa-retrieval
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8403874Z   RELEASE: historical-qa-retrieval
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8404119Z   NAMESPACE: historical-qa-retrieval
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8404348Z   MISE_LOG_LEVEL: info
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8404681Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8405064Z   MISE_YES: 1
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:15.8405246Z ##[endgroup]
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:16.2177927Z /home/runner/work/_temp/gateway-api.yaml: OK
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:16.3969654Z /home/runner/work/_temp/lbc-crds.yaml: OK
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:16.8548108Z customresourcedefinition.apiextensions.k8s.io/backendtlspolicies.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:16.9333558Z customresourcedefinition.apiextensions.k8s.io/gatewayclasses.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:17.1438924Z customresourcedefinition.apiextensions.k8s.io/gateways.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:17.3603732Z customresourcedefinition.apiextensions.k8s.io/grpcroutes.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:17.8837429Z customresourcedefinition.apiextensions.k8s.io/httproutes.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:18.2350823Z customresourcedefinition.apiextensions.k8s.io/listenersets.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:18.3024201Z customresourcedefinition.apiextensions.k8s.io/referencegrants.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:18.3497569Z customresourcedefinition.apiextensions.k8s.io/tcproutes.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:18.4298778Z customresourcedefinition.apiextensions.k8s.io/tlsroutes.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:18.5101643Z customresourcedefinition.apiextensions.k8s.io/udproutes.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:18.5982702Z validatingadmissionpolicy.admissionregistration.k8s.io/safe-upgrades.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:18.6403785Z validatingadmissionpolicybinding.admissionregistration.k8s.io/safe-upgrades.gateway.networking.k8s.io serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:18.6884566Z customresourcedefinition.apiextensions.k8s.io/listenerruleconfigurations.gateway.k8s.aws serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:18.7475645Z customresourcedefinition.apiextensions.k8s.io/loadbalancerconfigurations.gateway.k8s.aws serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:18.7791301Z customresourcedefinition.apiextensions.k8s.io/targetgroupconfigurations.gateway.k8s.aws serverside-applied
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:19.0963917Z customresourcedefinition.apiextensions.k8s.io/backendtlspolicies.gateway.networking.k8s.io condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:19.1974273Z customresourcedefinition.apiextensions.k8s.io/gatewayclasses.gateway.networking.k8s.io condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:19.2990325Z customresourcedefinition.apiextensions.k8s.io/gateways.gateway.networking.k8s.io condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:19.4001081Z customresourcedefinition.apiextensions.k8s.io/grpcroutes.gateway.networking.k8s.io condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:19.5015643Z customresourcedefinition.apiextensions.k8s.io/httproutes.gateway.networking.k8s.io condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:19.6035235Z customresourcedefinition.apiextensions.k8s.io/listenerruleconfigurations.gateway.k8s.aws condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:19.7050004Z customresourcedefinition.apiextensions.k8s.io/listenersets.gateway.networking.k8s.io condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:19.8075371Z customresourcedefinition.apiextensions.k8s.io/loadbalancerconfigurations.gateway.k8s.aws condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:19.9091619Z customresourcedefinition.apiextensions.k8s.io/referencegrants.gateway.networking.k8s.io condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:20.0097727Z customresourcedefinition.apiextensions.k8s.io/targetgroupconfigurations.gateway.k8s.aws condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:20.1108671Z customresourcedefinition.apiextensions.k8s.io/tcproutes.gateway.networking.k8s.io condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:20.2120223Z customresourcedefinition.apiextensions.k8s.io/tlsroutes.gateway.networking.k8s.io condition met
+Lint and validate the chart	Install the Gateway API and AWS Load Balancer Controller CRDs	2026-12-04T07:42:20.3129340Z customresourcedefinition.apiextensions.k8s.io/udproutes.gateway.networking.k8s.io condition met
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	﻿2026-12-04T07:42:20.3208278Z ##[group]Run kubectl apply --server-side -f deploy/namespace.yaml
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3208947Z kubectl apply --server-side -f deploy/namespace.yaml
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3209587Z if kubectl -n "$NAMESPACE" run psa-test --image=busybox:1.37 --restart=Never \
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3210237Z     --dry-run=server -- sleep 1 2> "$RUNNER_TEMP/psa.err"; then
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3210795Z   echo "::error::a plain pod was admitted"; exit 1
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3211215Z fi
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3211645Z grep 'violates PodSecurity "restricted:v1.37"' "$RUNNER_TEMP/psa.err"
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3268682Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3269144Z env:
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3269458Z   CHART: deploy/helm/historical-qa-retrieval
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3270266Z   RELEASE: historical-qa-retrieval
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3270668Z   NAMESPACE: historical-qa-retrieval
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3271022Z   MISE_LOG_LEVEL: info
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3271591Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3272447Z   MISE_YES: 1
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.3272706Z ##[endgroup]
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.4435801Z namespace/historical-qa-retrieval serverside-applied
+Lint and validate the chart	Pod Security rejects a plain pod in the app namespace	2026-12-04T07:42:20.5152260Z Error from server (Forbidden): pods "psa-test" is forbidden: violates PodSecurity "restricted:v1.37": allowPrivilegeEscalation != false (container "psa-test" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container "psa-test" must set securityContext.capabilities.drop=["ALL"]), runAsNonRoot != true (pod or container "psa-test" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container "psa-test" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	﻿2026-12-04T07:42:20.5202600Z ##[group]Run for gateway in false true; do
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5203081Z for gateway in false true; do
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5203559Z   helm template "$RELEASE" "$CHART" --namespace "$NAMESPACE" \
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5204299Z     --set image.tag="$GITHUB_SHA" --set gateway.enabled="$gateway" > "$RUNNER_TEMP/rendered-$gateway.yaml"
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5205186Z   kubectl apply --dry-run=server -n "$NAMESPACE" -f "$RUNNER_TEMP/rendered-$gateway.yaml" 2>&1 \
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5205847Z     | tee "$RUNNER_TEMP/dry-run-$gateway.txt"
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5206395Z   if grep -i 'podsecurity' "$RUNNER_TEMP/dry-run-$gateway.txt"; then
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5207292Z     echo "::error::Pod Security warnings with gateway.enabled=$gateway"; exit 1
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5207794Z   fi
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5208051Z done
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5260076Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5260394Z env:
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5260668Z   CHART: deploy/helm/historical-qa-retrieval
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5260944Z   RELEASE: historical-qa-retrieval
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5261184Z   NAMESPACE: historical-qa-retrieval
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5261421Z   MISE_LOG_LEVEL: info
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5261768Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5262129Z   MISE_YES: 1
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.5262305Z ##[endgroup]
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.7473719Z poddisruptionbudget.policy/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.7525129Z serviceaccount/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.7575834Z service/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.7639188Z deployment.apps/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:20.7718015Z horizontalpodautoscaler.autoscaling/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:21.1999620Z poddisruptionbudget.policy/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:21.2049558Z serviceaccount/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:21.2093565Z service/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:21.2150036Z deployment.apps/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:21.2192709Z horizontalpodautoscaler.autoscaling/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:21.2589464Z gateway.gateway.networking.k8s.io/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:21.3329380Z httproute.gateway.networking.k8s.io/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:21.3532357Z loadbalancerconfiguration.gateway.k8s.aws/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	Server-side dry run of the chart, with the gateway off and on	2026-12-04T07:42:21.3714520Z targetgroupconfiguration.gateway.k8s.aws/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	The CRD schema rejects an invalid target type	﻿2026-12-04T07:42:21.3805977Z ##[group]Run sed 's/targetType: ip/targetType: pod/' "$RUNNER_TEMP/rendered-true.yaml" > "$RUNNER_TEMP/invalid.yaml"
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3807282Z sed 's/targetType: ip/targetType: pod/' "$RUNNER_TEMP/rendered-true.yaml" > "$RUNNER_TEMP/invalid.yaml"
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3808294Z if kubectl apply --dry-run=server -n "$NAMESPACE" -f "$RUNNER_TEMP/invalid.yaml" 2> "$RUNNER_TEMP/invalid.err"; then
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3809044Z   echo "::error::targetType pod was accepted"; exit 1
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3809484Z fi
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3809855Z grep 'Unsupported value: "pod"' "$RUNNER_TEMP/invalid.err"
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3855684Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3855993Z env:
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3856206Z   CHART: deploy/helm/historical-qa-retrieval
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3856473Z   RELEASE: historical-qa-retrieval
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3856707Z   NAMESPACE: historical-qa-retrieval
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3857125Z   MISE_LOG_LEVEL: info
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3857499Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3857873Z   MISE_YES: 1
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.3858056Z ##[endgroup]
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.5709906Z poddisruptionbudget.policy/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.5751607Z serviceaccount/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.5792973Z service/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.5847655Z deployment.apps/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.5889656Z horizontalpodautoscaler.autoscaling/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.5943858Z gateway.gateway.networking.k8s.io/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.6123309Z httproute.gateway.networking.k8s.io/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.6295156Z loadbalancerconfiguration.gateway.k8s.aws/historical-qa-retrieval created (server dry run)
+Lint and validate the chart	The CRD schema rejects an invalid target type	2026-12-04T07:42:21.6558192Z The TargetGroupConfiguration "historical-qa-retrieval" is invalid: spec.defaultConfiguration.targetType: Unsupported value: "pod": supported values: "instance", "ip"
+Lint and validate the chart	Scan the Dockerfile and chart	﻿2026-12-04T07:42:21.6630492Z ##[group]Run trivy config --skip-dirs artifacts --helm-set image.tag="$GITHUB_SHA" .
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.6631235Z trivy config --skip-dirs artifacts --helm-set image.tag="$GITHUB_SHA" .
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.6714273Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.6714709Z env:
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.6714999Z   CHART: deploy/helm/historical-qa-retrieval
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.6715611Z   RELEASE: historical-qa-retrieval
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.6715958Z   NAMESPACE: historical-qa-retrieval
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.6716306Z   MISE_LOG_LEVEL: info
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.6727134Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.6727762Z   MISE_YES: 1
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.6728014Z ##[endgroup]
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.7736723Z 2026-12-04T07:42:21Z	INFO	[misconfig] Misconfiguration scanning is enabled
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.7737853Z 2026-12-04T07:42:21Z	INFO	[checks-client] Need to update the checks bundle
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:21.7741967Z 2026-12-04T07:42:21Z	INFO	[checks-client] Downloading the checks bundle...
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6186169Z 234.57 KiB / 234.57 KiB [------------------------------------------------------] 100.00% ? p/s 100ms2026-12-04T07:42:23Z	INFO	Detected config files	num=7
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6195253Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6195711Z Report Summary
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6197222Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6198250Z ┌───────────────────────────────────────────────────────────────────┬────────────┬───────────────────┐
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6199199Z │                              Target                               │    Type    │ Misconfigurations │
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6200094Z ├───────────────────────────────────────────────────────────────────┼────────────┼───────────────────┤
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6200938Z │ Dockerfile                                                        │ dockerfile │         1         │
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6201850Z ├───────────────────────────────────────────────────────────────────┼────────────┼───────────────────┤
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6202879Z │ deploy/helm/historical-qa-retrieval/templates/deployment.yaml     │    helm    │         3         │
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6203923Z ├───────────────────────────────────────────────────────────────────┼────────────┼───────────────────┤
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6204902Z │ deploy/helm/historical-qa-retrieval/templates/hpa.yaml            │    helm    │         0         │
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6205948Z ├───────────────────────────────────────────────────────────────────┼────────────┼───────────────────┤
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6207049Z │ deploy/helm/historical-qa-retrieval/templates/pdb.yaml            │    helm    │         0         │
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6208129Z ├───────────────────────────────────────────────────────────────────┼────────────┼───────────────────┤
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6209095Z │ deploy/helm/historical-qa-retrieval/templates/service.yaml        │    helm    │         0         │
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6210113Z ├───────────────────────────────────────────────────────────────────┼────────────┼───────────────────┤
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6211705Z │ deploy/helm/historical-qa-retrieval/templates/serviceaccount.yaml │    helm    │         0         │
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6212768Z ├───────────────────────────────────────────────────────────────────┼────────────┼───────────────────┤
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6213628Z │ deploy/namespace.yaml                                             │ kubernetes │         0         │
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6214779Z └───────────────────────────────────────────────────────────────────┴────────────┴───────────────────┘
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6215406Z Legend:
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6215780Z - '-': Not scanned
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6216232Z - '0': Clean (no security findings detected)
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6216617Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6216745Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6217112Z Dockerfile (dockerfile)
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6217524Z =======================
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6217941Z Tests: 27 (SUCCESSES: 26, FAILURES: 1)
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6218509Z Failures: 1 (UNKNOWN: 0, LOW: 1, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6218976Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6219309Z DS-0026 (LOW): Add HEALTHCHECK instruction in your Dockerfile
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6219968Z ════════════════════════════════════════
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6220890Z You should add HEALTHCHECK instruction in your docker container images to perform the health check on running containers.
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6221594Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6221927Z See https://avd.aquasec.com/misconfig/ds-0026
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6222532Z ────────────────────────────────────────
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6222885Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6223011Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6223133Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6223519Z deploy/helm/historical-qa-retrieval/templates/deployment.yaml (helm)
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6224162Z ====================================================================
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6224678Z Tests: 98 (SUCCESSES: 95, FAILURES: 3)
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6225296Z Failures: 3 (UNKNOWN: 0, LOW: 3, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6225736Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6226348Z KSV-0020 (LOW): Container 'app' of Deployment 'historical-qa-retrieval' should set 'securityContext.runAsUser' > 10000
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6227552Z ════════════════════════════════════════
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6228385Z Force the container to run with user ID > 10000 to avoid conflicts with the host’s user table.
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6229099Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6229397Z See https://avd.aquasec.com/misconfig/ksv-0020
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6230028Z ────────────────────────────────────────
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6230654Z  deploy/helm/historical-qa-retrieval/templates/deployment.yaml:44-88
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6231340Z ────────────────────────────────────────
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6231995Z   44 ┌         - name: app
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6232659Z   45 │           image: "historical-qa-retrieval:23781306d3112b1ed903daa1c7d96b10f542a023"
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6233368Z   46 │           imagePullPolicy: IfNotPresent
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6233871Z   47 │           ports:
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6234293Z   48 │             - name: http
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6235050Z   49 │               containerPort: 7860
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6235542Z   50 │               protocol: TCP
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6236197Z   51 │           # The model is loaded lazily on the first non-empty query, so the startup
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6237126Z   52 └           # probe sends one real query. Readiness and liveness wait until it succeeds.
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6238278Z   ..
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6238657Z ────────────────────────────────────────
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6238891Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6238896Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6239340Z KSV-0021 (LOW): Container 'app' of Deployment 'historical-qa-retrieval' should set 'securityContext.runAsGroup' > 10000
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6240140Z ════════════════════════════════════════
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6240788Z Force the container to run with group ID > 10000 to avoid conflicts with the host’s user table.
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6241216Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6241376Z See https://avd.aquasec.com/misconfig/ksv-0021
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6241852Z ────────────────────────────────────────
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6242320Z  deploy/helm/historical-qa-retrieval/templates/deployment.yaml:44-88
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6242870Z ────────────────────────────────────────
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6243248Z   44 ┌         - name: app
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6243740Z   45 │           image: "historical-qa-retrieval:23781306d3112b1ed903daa1c7d96b10f542a023"
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6244141Z   46 │           imagePullPolicy: IfNotPresent
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6244397Z   47 │           ports:
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6244641Z   48 │             - name: http
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6244887Z   49 │               containerPort: 7860
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6245143Z   50 │               protocol: TCP
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6245505Z   51 │           # The model is loaded lazily on the first non-empty query, so the startup
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6245999Z   52 └           # probe sends one real query. Readiness and liveness wait until it succeeds.
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6246314Z   ..
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6246547Z ────────────────────────────────────────
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6246688Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6246692Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6247290Z KSV-0110 (LOW): deployment historical-qa-retrieval in default namespace should set metadata.namespace to a non-default namespace
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6248113Z ════════════════════════════════════════
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6248538Z Checks whether a workload is running in the default namespace.
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6248876Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6249041Z See https://avd.aquasec.com/misconfig/ksv-0110
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6249485Z ────────────────────────────────────────
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6249936Z  deploy/helm/historical-qa-retrieval/templates/deployment.yaml:4-11
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6250499Z ────────────────────────────────────────
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6250844Z    4 ┌ metadata:
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6251158Z    5 │   name: historical-qa-retrieval
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6251497Z    6 │   labels:
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6251868Z    7 │     app.kubernetes.io/name: historical-qa-retrieval
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6252435Z    8 │     app.kubernetes.io/instance: historical-qa-retrieval
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6253346Z    9 │     app.kubernetes.io/version: "23781306d3112b1ed903daa1c7d96b10f542a023"
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6253907Z   10 │     app.kubernetes.io/managed-by: Helm
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6254383Z   11 └     helm.sh/chart: historical-qa-retrieval-0.1.0
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6254849Z ────────────────────────────────────────
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6255401Z
+Lint and validate the chart	Scan the Dockerfile and chart	2026-12-04T07:42:23.6255407Z
+Lint and validate the chart	Post Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92	﻿2026-12-04T07:42:23.6462364Z Post job cleanup.
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	﻿2026-12-04T07:42:23.8388015Z Post job cleanup.
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:23.9537580Z [command]/usr/bin/git version
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:23.9591865Z git version 2.56.1
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:23.9735929Z Temporarily overriding HOME='/home/runner/work/_temp/ba8c490d-287c-422c-bfc4-eae06d75c2dd' before making global git config changes
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:23.9737521Z Adding repository directory to the temporary git global config as a safe directory
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:23.9768750Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:23.9793743Z Removing SSH command configuration
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:23.9794437Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:23.9796287Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:24.0235449Z Removing HTTP extra header
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:24.0236344Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:24.0284907Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:24.0730640Z Removing includeIf entries pointing to credentials config files
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:24.0731526Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Lint and validate the chart	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2026-12-04T07:42:24.0783259Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Lint and validate the chart	Complete job	﻿2026-12-04T07:42:24.1180088Z Cleaning up orphan processes

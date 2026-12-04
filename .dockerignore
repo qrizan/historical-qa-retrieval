@@ -8,7 +8,7 @@
 .env.*
 !.env.example
 
-# Artifacts (downloaded saat build, tidak perlu di context)
+# Artifacts (downloaded at build time, not needed in the context)
 artifacts/
 
 # Data & models (large files)
@@ -17,7 +17,7 @@ embeddings/
 models/
 results/
 
-# Python (pakai **/ karena pola .dockerignore relatif ke root context)
+# Python (uses **/ because .dockerignore patterns are relative to the context root)
 **/__pycache__
 **/*.py[cod]
 **/*$py.class
@@ -31,21 +31,21 @@ env/
 dist/
 build/
 
-# Jupyter notebooks (tidak dipakai di container)
+# Jupyter notebooks (not used in the container)
 notebooks/
 **/.ipynb_checkpoints
 
-# Dokumentasi dan aset repo (tidak diperlukan di runtime)
+# Documentation and repo assets (not needed at runtime)
 documentations/
 screenshots/
 *.md
 
-# Infra (tidak diperlukan di image aplikasi)
+# Infra (not needed in the application image)
 infra/
 deploy/
 **/.terraform
 
-# Catatan pribadi
+# Private notes
 internal/
 
 # IDE & OS
