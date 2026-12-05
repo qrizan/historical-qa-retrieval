@@ -1,0 +1,4 @@
+# Copy to backend.hcl (git-ignored) and fill in real values.
+# Same bucket and region as the bootstrap layer's backend.hcl.
+bucket = "historical-qa-retrieval-tfstate-123456789012-us-east-1-an"
+region = "us-east-1"
