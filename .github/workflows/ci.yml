@@ -1,9 +1,11 @@
 name: CI
 
-# Pull requests are merged with a merge commit, and the pull_request event
-# already tests that merge, so pushes to main are not run again.
+# Pull requests run every check on the merge result. A push to main (a merged
+# pull request) only rebuilds the image and pushes it to ECR.
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
   workflow_dispatch:
 
@@ -12,6 +14,7 @@ permissions:
   contents: read
 
 # A new push to the same pull request cancels the run still in progress.
+# Runs on main have no head_ref, so each gets its own group and is never cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
@@ -28,6 +31,7 @@ env:
 jobs:
   checks:
     name: Lint and validate the chart and Terraform
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -123,9 +127,14 @@ jobs:
         run: trivy config --skip-dirs artifacts --helm-set image.tag="$GITHUB_SHA" .
 
   image:
-    name: Build, smoke test and scan the arm64 image
+    name: Build, smoke test and scan the arm64 image, then push it from main
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
+    # Replaces the workflow permissions for this job only.
+    # id-token: write lets the job request a GitHub OIDC token for AWS.
+    permissions:
+      contents: read
+      id-token: write
     env:
       IMAGE: historical-qa-retrieval:${{ github.sha }}
     steps:
@@ -136,7 +145,7 @@ jobs:
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           version: 2026.12.0
-          install_args: trivy
+          install_args: trivy aws-cli
 
       # Native arm64 build on an arm64 runner, without emulation.
       - name: Build the image
@@ -175,3 +184,30 @@ jobs:
       # Report only: findings do not fail the job.
       - name: Scan the image for vulnerabilities and secrets
         run: trivy image --scanners vuln,secret "$IMAGE"
+
+      # The role trusts only tokens from main, so this step works only on a push to main.
+      - name: Get AWS credentials through GitHub OIDC
+        if: github.event_name == 'push'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+
+      # Tags are immutable in ECR, so a re-run skips a tag that is already there.
+      # BatchGetImage is one of the push permissions; DescribeImages is not.
+      - name: Push the image to ECR
+        if: github.event_name == 'push'
+        env:
+          ECR_REPOSITORY_URL: ${{ secrets.ECR_REPOSITORY_URL }}
+        run: |
+          registry="${ECR_REPOSITORY_URL%%/*}"
+          repository="${ECR_REPOSITORY_URL#*/}"
+          found=$(aws ecr batch-get-image --repository-name "$repository" \
+            --image-ids imageTag="$GITHUB_SHA" --query 'length(images)' --output text)
+          if [ "$found" != "0" ]; then
+            echo "tag $GITHUB_SHA is already in ECR, skipping the push"; exit 0
+          fi
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          docker tag "$IMAGE" "$ECR_REPOSITORY_URL:$GITHUB_SHA"
+          docker push "$ECR_REPOSITORY_URL:$GITHUB_SHA"
