@@ -37,6 +37,6 @@ One GitHub Actions workflow, [`ci.yml`](../../../.github/workflows/ci.yml), with
 
 - **The checks are the ones run locally.** The same tools, versions, cluster config, and commands, so a failure in CI can be reproduced on the laptop.
 - **Pod Security and CRD schemas are checked on every pull request,** which a static schema check such as kubeconform cannot do. The cost is a kind cluster in every run; its node was Ready after 19 s.
-- **Fast enough without a build cache.** The native arm64 build takes about 50 s, and a pull request run takes under 2 minutes ([findings](../findings.md#ci-github-actions)). A cache would add complexity for little gain.
+- **Fast enough without a build cache.** The native arm64 build takes about 50 s, and a pull request run takes about 2 minutes ([findings](../findings.md#ci-github-actions)). A cache would add complexity for little gain.
 - **Pushed only after a merge.** On a pull request the image is built and tested, then discarded. After the merge, the same job pushes it to ECR ([ADR 0008](0008-push-image-to-ecr.md)).
 - **Not enforced yet.** No branch protection requires the jobs to pass, and scanner findings do not fail the build.
