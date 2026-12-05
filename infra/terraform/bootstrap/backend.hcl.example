@@ -1,0 +1,4 @@
+# Copy to backend.hcl (git-ignored) and fill in real values.
+# The bucket name is printed by: terraform output -raw state_bucket
+bucket = "historical-qa-retrieval-tfstate-123456789012-us-east-1-an"
+region = "us-east-1"
