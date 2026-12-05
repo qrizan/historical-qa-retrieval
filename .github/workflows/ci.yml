@@ -122,9 +122,11 @@ jobs:
           fi
           grep 'Unsupported value: "pod"' "$RUNNER_TEMP/invalid.err"
 
-      # Report only: findings do not fail the job.
+      # Report only: findings do not fail the job. The validate step above downloads
+      # the Terraform modules; their bundled examples are never deployed, so they are
+      # skipped. The module code itself is still scanned through the module calls.
       - name: Scan the Dockerfile, chart and Terraform
-        run: trivy config --skip-dirs artifacts --helm-set image.tag="$GITHUB_SHA" .
+        run: trivy config --skip-dirs artifacts --skip-dirs '**/.terraform/modules/*/examples' --helm-set image.tag="$GITHUB_SHA" .
 
   image:
     name: Build, smoke test and scan the arm64 image, then push it from main
