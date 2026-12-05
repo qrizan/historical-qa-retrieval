@@ -1,0 +1,97 @@
+# Recorded 2026-12-04 15:26 UTC. Bootstrap after apply, still local state: drift check, then settings read back with the AWS CLI. Account ID masked.
+$ terraform plan -no-color -detailed-exitcode; echo "plan exit=$?"
+aws_iam_openid_connect_provider.github: Refreshing state... [id=arn:aws:iam::XXXXXXXXXXXX:oidc-provider/token.actions.githubusercontent.com]
+aws_ecr_repository.app: Refreshing state... [id=historical-qa-retrieval]
+data.aws_ecr_lifecycle_policy_document.app: Reading...
+aws_s3_bucket.state: Refreshing state... [id=historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an]
+data.aws_ecr_lifecycle_policy_document.app: Read complete after 0s
+data.aws_iam_policy_document.github_trust: Reading...
+data.aws_iam_policy_document.github_trust: Read complete after 0s [id=3418992557]
+aws_iam_role.github_ecr_push: Refreshing state... [id=historical-qa-retrieval-github-ecr-push]
+aws_ecr_lifecycle_policy.app: Refreshing state... [id=historical-qa-retrieval]
+data.aws_iam_policy_document.ecr_push: Reading...
+data.aws_iam_policy_document.ecr_push: Read complete after 0s [id=426961039]
+aws_iam_role_policy.github_ecr_push: Refreshing state... [id=historical-qa-retrieval-github-ecr-push:ecr-push]
+aws_s3_bucket_versioning.state: Refreshing state... [id=historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an]
+aws_s3_bucket_public_access_block.state: Refreshing state... [id=historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an]
+aws_s3_bucket_server_side_encryption_configuration.state: Refreshing state... [id=historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an]
+data.aws_iam_policy_document.state_tls_only: Reading...
+data.aws_iam_policy_document.state_tls_only: Read complete after 1s [id=2859190300]
+aws_s3_bucket_policy.state: Refreshing state... [id=historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+plan exit=0
+
+$ aws s3api get-bucket-versioning --bucket "$B"
+{
+    "Status": "Enabled"
+}
+
+$ aws s3api get-bucket-encryption --bucket "$B" --query "ServerSideEncryptionConfiguration.Rules[].ApplyServerSideEncryptionByDefault"
+[
+    {
+        "SSEAlgorithm": "AES256"
+    }
+]
+
+$ aws s3api get-public-access-block --bucket "$B"
+{
+    "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+    }
+}
+
+$ aws s3api get-bucket-policy --bucket "$B" --query Policy --output text | python3 -m json.tool
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "DenyInsecureTransport",
+            "Effect": "Deny",
+            "Principal": "*",
+            "Action": "s3:*",
+            "Resource": [
+                "arn:aws:s3:::historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an/*",
+                "arn:aws:s3:::historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an"
+            ],
+            "Condition": {
+                "Bool": {
+                    "aws:SecureTransport": "false"
+                }
+            }
+        }
+    ]
+}
+
+$ aws ecr describe-repositories --repository-names historical-qa-retrieval --query "repositories[0].{mutability: imageTagMutability, scanOnPush: imageScanningConfiguration.scanOnPush, encryption: encryptionConfiguration.encryptionType}"
+{
+    "mutability": "IMMUTABLE",
+    "scanOnPush": true,
+    "encryption": "AES256"
+}
+
+$ aws iam get-role --role-name historical-qa-retrieval-github-ecr-push --query Role.AssumeRolePolicyDocument
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Principal": {
+                "Federated": "arn:aws:iam::XXXXXXXXXXXX:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+                "StringEquals": {
+                    "token.actions.githubusercontent.com:sub": "repo:qrizan/historical-qa-retrieval:ref:refs/heads/main",
+                    "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+                }
+            }
+        }
+    ]
+}

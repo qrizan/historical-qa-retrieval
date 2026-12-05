@@ -1,0 +1,46 @@
+# Recorded 2026-12-05 07:51 UTC. Re-run (attempt 2) of CI run 47494267718: tag 450fded83734bbc28cdb2ff82c6b5c2339633b5a is already in ECR, so the push is skipped.
+$ gh run view 47494267718 -v
+
+✓ main CI · 47494267718
+Triggered via push about 5 minutes ago
+
+JOBS
+✓ Build, smoke test and scan the arm64 image, then push it from main in 1m42s (ID XXXXXXXXXXXX)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+  ✓ Build the image
+  ✓ Smoke test without network access
+  ✓ Scan the image for vulnerabilities and secrets
+  ✓ Get AWS credentials through GitHub OIDC
+  ✓ Push the image to ECR
+  ✓ Post Get AWS credentials through GitHub OIDC
+  ✓ Post Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+- Lint and validate the chart and Terraform (ID XXXXXXXXXXXX)
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/qrizan/historical-qa-retrieval/actions/runs/47494267718
+
+# The account ID must not appear anywhere in the attempt 2 log (count of matching lines):
+$ ACCT=$(aws sts get-caller-identity --query Account --output text); grep -c "$ACCT" "$LOG2"; unset ACCT
+0
+
+$ grep $'\tGet AWS credentials' "$LOG2" | cut -f3- | cut -c30- | tail -n 2
+Assuming role with OIDC
+Authenticated as assumedRoleId AROA6PJW26P774UPMURY6:GitHubActions
+
+$ grep $'\tPush the image to ECR' "$LOG2" | cut -f3- | cut -c30- | tail -n 1
+tag 450fded83734bbc28cdb2ff82c6b5c2339633b5a is already in ECR, skipping the push
+
+$ aws ecr describe-images --repository-name historical-qa-retrieval --query "imageDetails[].{tags:imageTags,digest:imageDigest,pushedAt:imagePushedAt}" --output json
+[
+    {
+        "tags": [
+            "450fded83734bbc28cdb2ff82c6b5c2339633b5a"
+        ],
+        "digest": "sha256:753ea9b6a1885df42e79d5e582f3aaef5d9ed45e51f3cbb4bb2983a8b6f4a5c4",
+        "pushedAt": "2026-12-05T14:31:18.825000+07:00"
+    }
+]

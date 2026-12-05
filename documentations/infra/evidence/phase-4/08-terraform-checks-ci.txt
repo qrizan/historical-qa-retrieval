@@ -1,0 +1,99 @@
+# Recorded 2026-12-05 07:55 UTC. Terraform checks in CI: pull request run 47493378168 (head 4ff19e8 of PR #4). Log lines are job, step, timestamp and message.
+$ gh run view 47493378168 -v
+
+✓ infra/phase-4 CI #4 · 47493378168
+Triggered via pull_request about 37 minutes ago
+
+JOBS
+✓ Build, smoke test and scan the arm64 image, then push it from main in 1m36s (ID XXXXXXXXXXXX)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+  ✓ Build the image
+  ✓ Smoke test without network access
+  ✓ Scan the image for vulnerabilities and secrets
+  - Get AWS credentials through GitHub OIDC
+  - Push the image to ECR
+  ✓ Post Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ Lint and validate the chart and Terraform in 1m21s (ID XXXXXXXXXXXX)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+  ✓ Lint Python
+  ✓ Lint the chart
+  ✓ Rendering without an image tag fails
+  ✓ Check Terraform formatting
+  ✓ Validate every Terraform layer
+  ✓ Lint Terraform
+  ✓ Create the kind cluster
+  ✓ Install the Gateway API and AWS Load Balancer Controller CRDs
+  ✓ Pod Security rejects a plain pod in the app namespace
+  ✓ Server-side dry run of the chart, with the gateway off and on
+  ✓ The CRD schema rejects an invalid target type
+  ✓ Scan the Dockerfile, chart and Terraform
+  ✓ Post Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/qrizan/historical-qa-retrieval/actions/runs/47493378168
+
+$ grep -E "$STEPS" "$LOG3" | cut -f2- | sed -E "s/\xef\xbb\xbf//"
+Check Terraform formatting	2026-12-05T07:18:41.9091886Z ##[group]Run terraform fmt -check -recursive -diff infra/terraform
+Check Terraform formatting	2026-12-05T07:18:41.9092406Z [36;1mterraform fmt -check -recursive -diff infra/terraform[0m
+Check Terraform formatting	2026-12-05T07:18:41.9141255Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Check Terraform formatting	2026-12-05T07:18:41.9141629Z env:
+Check Terraform formatting	2026-12-05T07:18:41.9141875Z   CHART: deploy/helm/historical-qa-retrieval
+Check Terraform formatting	2026-12-05T07:18:41.9142206Z   RELEASE: historical-qa-retrieval
+Check Terraform formatting	2026-12-05T07:18:41.9142513Z   NAMESPACE: historical-qa-retrieval
+Check Terraform formatting	2026-12-05T07:18:41.9142804Z   MISE_LOG_LEVEL: info
+Check Terraform formatting	2026-12-05T07:18:41.9143233Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Check Terraform formatting	2026-12-05T07:18:41.9143706Z   MISE_YES: 1
+Check Terraform formatting	2026-12-05T07:18:41.9143916Z ##[endgroup]
+Validate every Terraform layer	2026-12-05T07:18:41.9637024Z ##[group]Run for dir in infra/terraform/*/; do
+Validate every Terraform layer	2026-12-05T07:18:41.9637464Z [36;1mfor dir in infra/terraform/*/; do[0m
+Validate every Terraform layer	2026-12-05T07:18:41.9637938Z [36;1m  terraform -chdir="$dir" init -backend=false -lockfile=readonly -input=false[0m
+Validate every Terraform layer	2026-12-05T07:18:41.9638394Z [36;1m  terraform -chdir="$dir" validate[0m
+Validate every Terraform layer	2026-12-05T07:18:41.9638683Z [36;1mdone[0m
+Validate every Terraform layer	2026-12-05T07:18:41.9687018Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Validate every Terraform layer	2026-12-05T07:18:41.9687391Z env:
+Validate every Terraform layer	2026-12-05T07:18:41.9687632Z   CHART: deploy/helm/historical-qa-retrieval
+Validate every Terraform layer	2026-12-05T07:18:41.9687965Z   RELEASE: historical-qa-retrieval
+Validate every Terraform layer	2026-12-05T07:18:41.9688263Z   NAMESPACE: historical-qa-retrieval
+Validate every Terraform layer	2026-12-05T07:18:41.9688548Z   MISE_LOG_LEVEL: info
+Validate every Terraform layer	2026-12-05T07:18:41.9688969Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Validate every Terraform layer	2026-12-05T07:18:41.9689433Z   MISE_YES: 1
+Validate every Terraform layer	2026-12-05T07:18:41.9689641Z ##[endgroup]
+Validate every Terraform layer	2026-12-05T07:18:42.0077147Z [0m[1mInitializing provider plugins...[0m
+Validate every Terraform layer	2026-12-05T07:18:42.0078735Z - Reusing version 6.75.0 of hashicorp/aws from the dependency lock file
+Validate every Terraform layer	2026-12-05T07:18:42.1015953Z - Installing hashicorp/aws v6.75.0...
+Validate every Terraform layer	2026-12-05T07:18:52.1896124Z - Installed hashicorp/aws v6.75.0 (signed by HashiCorp)
+Validate every Terraform layer	2026-12-05T07:18:52.1915591Z
+Validate every Terraform layer	2026-12-05T07:18:52.1916566Z [0m[1m[32mTerraform has been successfully initialized![0m[32m[0m
+Validate every Terraform layer	2026-12-05T07:18:52.1917471Z [0m[32m
+Validate every Terraform layer	2026-12-05T07:18:52.1918183Z You may now begin working with Terraform. Try running "terraform plan" to see
+Validate every Terraform layer	2026-12-05T07:18:52.1919207Z any changes that are required for your infrastructure. All Terraform commands
+Validate every Terraform layer	2026-12-05T07:18:52.1919996Z should now work.
+Validate every Terraform layer	2026-12-05T07:18:52.1920336Z
+Validate every Terraform layer	2026-12-05T07:18:52.1920786Z If you ever set or change modules or backend configuration for Terraform,
+Validate every Terraform layer	2026-12-05T07:18:52.1921783Z rerun this command to reinitialize your working directory. If you forget, other
+Validate every Terraform layer	2026-12-05T07:18:52.1922860Z commands will detect it and remind you to do so if necessary.[0m
+Validate every Terraform layer	2026-12-05T07:18:55.1649636Z [32m[1mSuccess![0m The configuration is valid.
+Validate every Terraform layer	2026-12-05T07:18:55.1666141Z [0m
+Lint Terraform	2026-12-05T07:18:55.1868145Z ##[group]Run tflint --init
+Lint Terraform	2026-12-05T07:18:55.1868487Z [36;1mtflint --init[0m
+Lint Terraform	2026-12-05T07:18:55.1868870Z [36;1mtflint --recursive --config "$(pwd)/.tflint.hcl" --format compact[0m
+Lint Terraform	2026-12-05T07:18:55.1911957Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Lint Terraform	2026-12-05T07:18:55.1912323Z env:
+Lint Terraform	2026-12-05T07:18:55.1912567Z   CHART: deploy/helm/historical-qa-retrieval
+Lint Terraform	2026-12-05T07:18:55.1912897Z   RELEASE: historical-qa-retrieval
+Lint Terraform	2026-12-05T07:18:55.1913182Z   NAMESPACE: historical-qa-retrieval
+Lint Terraform	2026-12-05T07:18:55.1913462Z   MISE_LOG_LEVEL: info
+Lint Terraform	2026-12-05T07:18:55.1913887Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+Lint Terraform	2026-12-05T07:18:55.1914375Z   MISE_YES: 1
+Lint Terraform	2026-12-05T07:18:55.1917671Z   GITHUB_TOKEN: ***
+Lint Terraform	2026-12-05T07:18:55.1917927Z ##[endgroup]
+Lint Terraform	2026-12-05T07:18:55.2161761Z Installing "aws" plugin...
+Lint Terraform	2026-12-05T07:18:57.1817464Z Installed "aws" (source: github.com/terraform-linters/tflint-ruleset-aws, version: 0.50.0)

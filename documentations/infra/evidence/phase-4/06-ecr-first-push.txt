@@ -1,0 +1,117 @@
+# Recorded 2026-12-05 07:44 UTC. First push to ECR from main: CI run 47494267718 on merge commit 450fded83734bbc28cdb2ff82c6b5c2339633b5a.
+$ gh run view 47494267718 -v
+
+✓ main CI · 47494267718
+Triggered via push about 15 minutes ago
+
+JOBS
+✓ Build, smoke test and scan the arm64 image, then push it from main in 2m11s (ID XXXXXXXXXXXX)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+  ✓ Build the image
+  ✓ Smoke test without network access
+  ✓ Scan the image for vulnerabilities and secrets
+  ✓ Get AWS credentials through GitHub OIDC
+  ✓ Push the image to ECR
+  ✓ Post Get AWS credentials through GitHub OIDC
+  ✓ Post Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+- Lint and validate the chart and Terraform (ID XXXXXXXXXXXX)
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/qrizan/historical-qa-retrieval/actions/runs/47494267718
+
+# The account ID must not appear anywhere in the run log (count of matching lines):
+$ ACCT=$(aws sts get-caller-identity --query Account --output text); grep -c "$ACCT" "$LOG"; unset ACCT
+0
+
+$ grep $'\tGet AWS credentials' "$LOG" | cut -f3- | cut -c30-
+9Z ##[group]Run aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+with:
+  role-to-assume: ***
+  aws-region: us-east-1
+  mask-aws-account-id: true
+  audience: sts.amazonaws.com
+env:
+  CHART: deploy/helm/historical-qa-retrieval
+  RELEASE: historical-qa-retrieval
+  NAMESPACE: historical-qa-retrieval
+  IMAGE: historical-qa-retrieval:450fded83734bbc28cdb2ff82c6b5c2339633b5a
+  MISE_LOG_LEVEL: info
+  MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+  MISE_YES: 1
+##[endgroup]
+Assuming role with OIDC
+Authenticated as assumedRoleId AROA6PJW26P774UPMURY6:GitHubActions
+
+$ grep $'\tPush the image to ECR' "$LOG" | cut -f3- | cut -c30- | grep -vE "Preparing|Waiting"
+6Z ##[group]Run registry="${ECR_REPOSITORY_URL%%/*}"
+[36;1mregistry="${ECR_REPOSITORY_URL%%/*}"[0m
+[36;1mrepository="${ECR_REPOSITORY_URL#*/}"[0m
+[36;1mfound=$(aws ecr batch-get-image --repository-name "$repository" \[0m
+[36;1m  --image-ids imageTag="$GITHUB_SHA" --query 'length(images)' --output text)[0m
+[36;1mif [ "$found" != "0" ]; then[0m
+[36;1m  echo "tag $GITHUB_SHA is already in ECR, skipping the push"; exit 0[0m
+[36;1mfi[0m
+[36;1maws ecr get-login-password | docker login --username AWS --password-stdin "$registry"[0m
+[36;1mdocker tag "$IMAGE" "$ECR_REPOSITORY_URL:$GITHUB_SHA"[0m
+[36;1mdocker push "$ECR_REPOSITORY_URL:$GITHUB_SHA"[0m
+shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+env:
+  CHART: deploy/helm/historical-qa-retrieval
+  RELEASE: historical-qa-retrieval
+  NAMESPACE: historical-qa-retrieval
+  IMAGE: historical-qa-retrieval:450fded83734bbc28cdb2ff82c6b5c2339633b5a
+  MISE_LOG_LEVEL: info
+  MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/historical-qa-retrieval/historical-qa-retrieval
+  MISE_YES: 1
+  AWS_DEFAULT_REGION: us-east-1
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: ***
+  AWS_SECRET_ACCESS_KEY: ***
+  AWS_SESSION_TOKEN: ***
+  ECR_REPOSITORY_URL: ***
+##[endgroup]
+
+Login Succeeded
+WARNING! Your credentials are stored unencrypted in '/home/runner/.docker/config.json'.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/go/credential-store/
+
+The push refers to repository [***]
+6f6cf246162b: Pushed
+c9c05af6d6f8: Pushed
+7acbb56d976d: Pushed
+a4334d92ef2d: Pushed
+8e36782ef9f1: Pushed
+30e24370bf4c: Pushed
+6a5fbbeadeda: Pushed
+1f75ccad0a0d: Pushed
+727385f1e375: Pushed
+9c3acbd112d6: Pushed
+450fded83734bbc28cdb2ff82c6b5c2339633b5a: digest: sha256:753ea9b6a1885df42e79d5e582f3aaef5d9ed45e51f3cbb4bb2983a8b6f4a5c4 size: 2418
+
+$ aws ecr describe-images --repository-name historical-qa-retrieval --image-ids imageTag="$TAG" --query "imageDetails[0].{tags:imageTags,digest:imageDigest,manifestMediaType:imageManifestMediaType,artifactMediaType:artifactMediaType,sizeInBytes:imageSizeInBytes,pushedAt:imagePushedAt}" --output json
+{
+    "tags": [
+        "450fded83734bbc28cdb2ff82c6b5c2339633b5a"
+    ],
+    "digest": "sha256:753ea9b6a1885df42e79d5e582f3aaef5d9ed45e51f3cbb4bb2983a8b6f4a5c4",
+    "manifestMediaType": "application/vnd.docker.distribution.manifest.v2+json",
+    "artifactMediaType": "application/vnd.docker.container.image.v1+json",
+    "sizeInBytes": 545384185,
+    "pushedAt": "2026-12-05T14:31:18.825000+07:00"
+}
+
+$ aws ecr describe-image-scan-findings --repository-name historical-qa-retrieval --image-id imageTag="$TAG" --query "{status:imageScanStatus.status,severityCounts:imageScanFindings.findingSeverityCounts}" --output json
+{
+    "status": "COMPLETE",
+    "severityCounts": {
+        "HIGH": 13,
+        "MEDIUM": 6,
+        "LOW": 1,
+        "UNDEFINED": 1
+    }
+}
