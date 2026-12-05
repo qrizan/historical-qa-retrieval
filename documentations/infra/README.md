@@ -2,7 +2,7 @@
 
 How the app is packaged, checked, and run on Kubernetes. The app is a stateless FastAPI server on port 7860. Its model and data are baked into the image, so at runtime it needs no secrets and no access to Hugging Face.
 
-**Status:** the Helm chart runs on a local [kind](https://kind.sigs.k8s.io/) cluster, and CI checks every pull request. AWS (EKS) comes next.
+**Status:** the Helm chart runs on a local [kind](https://kind.sigs.k8s.io/) cluster. CI checks every pull request and, after a merge, pushes the image to Amazon ECR. The AWS bootstrap layer (Terraform state, ECR, and the CI identity) is in place. EKS comes next.
 
 ## What runs on kind
 
@@ -23,23 +23,50 @@ The chart also contains Gateway API objects for an AWS load balancer. They are o
 
 ## What CI checks
 
-Every pull request to `main` runs [`ci.yml`](../../.github/workflows/ci.yml). The two jobs run in parallel and need no AWS access.
+Every pull request to `main` runs [`ci.yml`](../../.github/workflows/ci.yml). The two jobs run in parallel and need no AWS access. A merge to `main` runs only the `image` job, which then pushes the image to ECR with short-lived credentials from GitHub OIDC ([ADR 0008](adr/0008-push-image-to-ecr.md)).
 
 ```mermaid
 flowchart LR
     pr["Pull request to main"] --> checks
     pr --> image
+    merge["Merge to main"] --> image
     subgraph checks["checks (x64 runner)"]
         direction TB
-        c1["ruff"] --> c2["helm lint"] --> c3["kind cluster:<br/>Pod Security and<br/>server-side dry run"] --> c4["Trivy config scan"]
+        c1["ruff"] --> c2["helm lint"] --> c3["terraform fmt,<br/>validate, TFLint"] --> c4["kind cluster:<br/>Pod Security and<br/>server-side dry run"] --> c5["Trivy config scan"]
     end
     subgraph image["image (arm64 runner)"]
         direction TB
-        i1["native arm64 build"] --> i2["smoke test<br/>without network"] --> i3["Trivy image scan"]
+        i1["native arm64 build"] --> i2["smoke test<br/>without network"] --> i3["Trivy image scan"] --> i4["after a merge only:<br/>push through OIDC"]
     end
+    i4 --> ecr[("Amazon ECR")]
 ```
 
-The scans report findings without failing the build. Why the pipeline looks like this: [ADR 0006](adr/0006-ci-pipeline.md). What it showed: [findings](findings.md#ci-github-actions).
+The scans report findings without failing the build. Why the pipeline looks like this: [ADR 0006](adr/0006-ci-pipeline.md). What it showed: [findings](findings.md#ci-github-actions), and for the push, [pushing the image to ECR](findings.md#pushing-the-image-to-ecr).
+
+## AWS bootstrap layer
+
+Terraform in [`infra/terraform/bootstrap`](../../infra/terraform/bootstrap/) creates what must outlive any cluster. It is applied once and kept ([ADR 0007](adr/0007-terraform-bootstrap-layer.md)).
+
+```mermaid
+flowchart LR
+    make["make bootstrap<br/>(laptop, aws login)"] -->|creates, keeps its state in| s3[("S3 bucket<br/>Terraform state")]
+    make -->|creates| ecr[("ECR repository<br/>immutable tags")]
+    make -->|creates| role["IAM role<br/>trusts GitHub OIDC,<br/>main branch only"]
+    gha["GitHub Actions<br/>after a merge"] -->|OIDC token| role
+    role -->|push| ecr
+```
+
+You need an AWS account, a session from `aws login`, and the tools from mise. The per-account values live in two git-ignored files, copied from the examples:
+
+```bash
+cd infra/terraform/bootstrap
+cp terraform.tfvars.example terraform.tfvars   # region, account ID, GitHub repository
+cp backend.hcl.example backend.hcl             # state bucket name and region
+cd -
+AWS_PROFILE=<profile> make bootstrap
+```
+
+`make bootstrap` shows the plan and asks before it changes anything. The state bucket is created by this layer, so in an empty account it does not exist yet. This layer was first applied with local state, before the backend block was added, and the state was then moved into the bucket with `terraform init -migrate-state` ([findings](findings.md#aws-bootstrap-layer)). In a new account, the first apply needs the S3 backend switched off, for example with a `backend_override.tf` that sets a local backend. That path has not been tested.
 
 ## Run it on kind
 
@@ -83,15 +110,20 @@ mise exec -- kubectl apply --server-side -f https://raw.githubusercontent.com/ku
   - [0004](adr/0004-resources-and-autoscaling.md): resources, autoscaling and disruption budget
   - [0005](adr/0005-gateway-api-alb-ip-targets.md): public access through Gateway API, an ALB and pod IP targets
   - [0006](adr/0006-ci-pipeline.md): the CI pipeline
+  - [0007](adr/0007-terraform-bootstrap-layer.md): the Terraform bootstrap layer
+  - [0008](adr/0008-push-image-to-ecr.md): pushing the image to ECR from CI
 - Evidence, the raw output behind the findings:
   - [phase 2](evidence/phase-2/): commands on kind. Each file begins with a note on what was run. `kubectl` and `helm` were run through mise against the kind context.
   - [phase 3](evidence/phase-3/): one CI run and the full log of each job.
+  - [phase 4](evidence/phase-4/): Terraform and AWS CLI commands run from the laptop, and the CI runs around the first push to ECR. The account ID is masked.
 
 ## Files
 
 | Path | Purpose |
 |---|---|
-| [`Makefile`](../../Makefile) | `make app`: apply the namespace, then install or upgrade the chart |
+| [`Makefile`](../../Makefile) | `make bootstrap`: apply the Terraform bootstrap layer. `make app`: apply the namespace, then install or upgrade the chart |
+| [`infra/terraform/bootstrap/`](../../infra/terraform/bootstrap/) | Terraform bootstrap layer: state bucket, ECR repository, GitHub OIDC role |
+| [`infra/terraform/.tflint.hcl`](../../infra/terraform/.tflint.hcl) | TFLint config shared by every Terraform layer |
 | [`mise.toml`](../../mise.toml), `mise.lock` | Pinned tool versions with checksums, for local work and CI |
 | [`ruff.toml`](../../ruff.toml) | Python lint rules used locally and in CI |
 | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | The CI pipeline |

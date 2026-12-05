@@ -1,6 +1,6 @@
 # Findings
 
-What was measured and observed while running the Helm chart on a local kind cluster, and in CI. This file is the only place for these numbers: the [decision records](adr/) link here, and each section links to the raw output it comes from.
+What was measured and observed while running the Helm chart on a local kind cluster, in CI, and while setting up AWS. This file is the only place for these numbers: the [decision records](adr/) link here, and each section links to the raw output it comes from.
 
 **Setup on kind** ([evidence 01](evidence/phase-2/01-tools-and-cluster.txt)): a laptop with an x86_64 CPU (8 cores) and 16 GB RAM, running one kind node with Kubernetes 1.37.0. Every number below comes from a single run and varies between runs, so read the numbers as rough sizes, not exact values.
 
@@ -125,6 +125,48 @@ The scans do not fail the build. Every finding is reviewed; fixing them is separ
 
 The Python dependencies are pinned to the versions the app was first built with, so that it behaves as it did then. Upgrading them is the fix for the Python CVEs.
 
+## AWS bootstrap layer
+
+[Evidence phase 4](evidence/phase-4/), files 01 to 05. Terraform 1.17.3 and the AWS provider 6.75.0, run from the laptop with the temporary credentials of an `aws login` session. The account ID is masked in every file.
+
+| Step | Result |
+|---|---|
+| Plan | 10 resources to add ([01 L326](evidence/phase-4/01-bootstrap-plan.txt#L326)). The state bucket name is in the account regional namespace ([L238-L240](evidence/phase-4/01-bootstrap-plan.txt#L238-L240)) |
+| Apply, with local state | 10 added ([02 L31](evidence/phase-4/02-bootstrap-apply.txt#L31)). The bucket took longest, 14 s ([L19](evidence/phase-4/02-bootstrap-apply.txt#L19)) |
+| Drift check | `plan -detailed-exitcode` returns 0: no changes ([03 L22-L26](evidence/phase-4/03-bootstrap-verify.txt#L22-L26)) |
+| Move the state into the bucket | `init -migrate-state` writes a 27,727-byte state object ([04 L24](evidence/phase-4/04-bootstrap-migrate-state.txt#L24)) with the same 10 resources and 4 data sources ([L27-L40](evidence/phase-4/04-bootstrap-migrate-state.txt#L27-L40)). The next plan has no changes and releases the S3 state lock ([L62-L67](evidence/phase-4/04-bootstrap-migrate-state.txt#L62-L67)) |
+| `make bootstrap` | `init` and `apply` against the existing layer: 0 added, 0 changed, 0 destroyed ([05 L45](evidence/phase-4/05-make-bootstrap.txt#L45)) |
+
+**Settings read back with the AWS CLI** ([03](evidence/phase-4/03-bootstrap-verify.txt))
+
+- **State bucket:** versioning enabled ([L30](evidence/phase-4/03-bootstrap-verify.txt#L30)), `AES256` encryption ([L36](evidence/phase-4/03-bootstrap-verify.txt#L36)), all four public access blocks on ([L43-L46](evidence/phase-4/03-bootstrap-verify.txt#L43-L46)), and a policy that denies every request without TLS ([L55-L67](evidence/phase-4/03-bootstrap-verify.txt#L55-L67)).
+- **ECR repository:** immutable tags, scan on push, `AES256` ([L74-L76](evidence/phase-4/03-bootstrap-verify.txt#L74-L76)).
+- **Push role:** trusted only for the audience `sts.amazonaws.com` and the `main` branch of this repository ([L91-L92](evidence/phase-4/03-bootstrap-verify.txt#L91-L92)).
+
+## Pushing the image to ECR
+
+[Evidence 06](evidence/phase-4/06-ecr-first-push.txt): the first push, from CI run 47494267718 on merge commit `450fded`. [Evidence 07](evidence/phase-4/07-ecr-rerun-skip.txt): a re-run of the same run. [Evidence 08](evidence/phase-4/08-terraform-checks-ci.txt): the last pull request run before the merge.
+
+| Check | Result |
+|---|---|
+| Pull request | Both jobs pass, and the two AWS steps are skipped ([08 L15-L16](evidence/phase-4/08-terraform-checks-ci.txt#L15-L16)) |
+| Account ID in the run log | Found 0 times, in the first run and in the re-run ([06 L28](evidence/phase-4/06-ecr-first-push.txt#L28), [07 L28](evidence/phase-4/07-ecr-rerun-skip.txt#L28)). The role ARN, the repository URL and the temporary credentials show as `***` ([06 L33](evidence/phase-4/06-ecr-first-push.txt#L33), [L72-L75](evidence/phase-4/06-ecr-first-push.txt#L72-L75), [L83](evidence/phase-4/06-ecr-first-push.txt#L83)) |
+| OIDC | The role is assumed with the token of the `main` branch ([06 L46-L47](evidence/phase-4/06-ecr-first-push.txt#L46-L47)) |
+| Push | The tag is not in ECR yet, so all 10 layers are pushed ([06 L84-L94](evidence/phase-4/06-ecr-first-push.txt#L84-L94)). The image job takes 2m11s with the push ([L8](evidence/phase-4/06-ecr-first-push.txt#L8)) |
+| Re-run | `tag … is already in ECR, skipping the push` ([07 L35](evidence/phase-4/07-ecr-rerun-skip.txt#L35)). The repository still holds one image, with the same digest and push time ([L38-L46](evidence/phase-4/07-ecr-rerun-skip.txt#L38-L46)) |
+
+**The image in ECR** ([06 L97-L106](evidence/phase-4/06-ecr-first-push.txt#L97-L106))
+
+- **One manifest, no index.** The media type is `application/vnd.docker.distribution.manifest.v2+json`, with no image index and no attestations, so the image is arm64 only.
+- **545,384,185 bytes stored,** compressed. The same image is 1.04 GB unpacked on the runner (phase 3). At $0.10 per GB-month this is about $0.05 a month per image.
+- **ECR scan on push:** 13 high, 6 medium, 1 low and 1 undefined ([L110-L116](evidence/phase-4/06-ecr-first-push.txt#L110-L116)). Report only, like Trivy. The counts differ from Trivy's, which uses its own vulnerability database.
+
+**Terraform checks on pull requests** ([08](evidence/phase-4/08-terraform-checks-ci.txt))
+
+- `terraform fmt -check` prints no diff ([L44-L54](evidence/phase-4/08-terraform-checks-ci.txt#L44-L54)).
+- `init -backend=false -lockfile=readonly` installs the AWS provider 6.75.0, signed by HashiCorp, in 10 s ([L71-L72](evidence/phase-4/08-terraform-checks-ci.txt#L71-L72)), and `validate` succeeds ([L83](evidence/phase-4/08-terraform-checks-ci.txt#L83)).
+- TFLint installs the AWS ruleset 0.50.0 and reports no findings ([L98-L99](evidence/phase-4/08-terraform-checks-ci.txt#L98-L99)).
+
 ## Issues met while building
 
 These were observed during setup and were not recorded again as evidence.
@@ -134,6 +176,7 @@ These were observed during setup and were not recorded again as evidence.
 | metrics-server could not read node metrics | `x509: cannot validate certificate for 172.25.0.2 because it doesn't contain any IP SANs`, so `kubectl top` failed | For kind only: `--kubelet-insecure-tls` in [`deploy/kind/metrics-server-values.yaml`](../../deploy/kind/metrics-server-values.yaml) |
 | Slow image downloads on a slow network | The kind node image took about 73 min, and kind shows no download progress. The metrics-server image took 13 min 47 s, past the Deployment's 600 s progress deadline, but the kubelet kept pulling and the pod started. | None needed. The progress deadline only marks the rollout as failed; it does not stop the pull. |
 | The Trivy vulnerability database could not be downloaded locally | The 142 MiB download failed three times: twice at the default 5 min timeout, and once with `connection reset by peer` after 7.5 min. Trivy does not resume a download. | The CVE scan runs only in CI, where the download took 8 s. The secret and config scans need no database and also run locally. |
+| Tool downloads failed on the home network | `mise lock` for Terraform, TFLint and the AWS CLI failed after 32 min. Long downloads from GitHub releases dropped after about 300 s. | Downloaded over a phone connection at about 730 KB/s: `mise lock` took 6 min 48 s and `mise install --locked` 212 s. |
 
 ## Not proven on kind
 
