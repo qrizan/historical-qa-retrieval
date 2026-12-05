@@ -22,3 +22,15 @@ variable "availability_zone_ids" {
     error_message = "availability_zone_ids must list exactly two zones."
   }
 }
+
+variable "cluster_endpoint_allowed_cidrs" {
+  description = "CIDR blocks allowed to reach the public EKS API endpoint, normally the operator's public IP as /32."
+  type        = list(string)
+
+  validation {
+    condition = length(var.cluster_endpoint_allowed_cidrs) > 0 && alltrue([
+      for cidr in var.cluster_endpoint_allowed_cidrs : can(cidrhost(cidr, 0)) && cidr != "0.0.0.0/0"
+    ])
+    error_message = "cluster_endpoint_allowed_cidrs must list at least one valid CIDR block, and not 0.0.0.0/0."
+  }
+}

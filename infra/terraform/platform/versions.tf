@@ -17,5 +17,13 @@ terraform {
       source  = "hashicorp/time"
       version = "= 0.14.2"
     }
+    cloudinit = {
+      source  = "hashicorp/cloudinit"
+      version = "= 2.4.1"
+    }
+    null = {
+      source  = "hashicorp/null"
+      version = "= 3.3.2"
+    }
   }
 }
