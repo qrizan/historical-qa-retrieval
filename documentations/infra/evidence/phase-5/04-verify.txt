@@ -1,0 +1,30 @@
+# Recorded 2026-12-06 (UTC), after 03-app-eks.txt: make verify checks nodes, pods and the Gateway, then /health and one search through the ALB. Account ID and operator IP (/32) masked, home directory shown as ~, terminal colours removed. Wall time: real 1m40s.
+$ time make verify
+mise exec -- kubectl --context eks-historical-qa-retrieval wait --for condition=Ready nodes --all --timeout=60s
+node/ip-10-0-27-140.ec2.internal condition met
+node/ip-10-0-5-86.ec2.internal condition met
+mise exec -- kubectl --context eks-historical-qa-retrieval wait --for condition=Ready pods --all --all-namespaces --timeout=120s
+pod/historical-qa-retrieval-56c8895c46-46kvw condition met
+pod/historical-qa-retrieval-56c8895c46-9gjpd condition met
+pod/aws-load-balancer-controller-7dcdd7f87-jv9k5 condition met
+pod/aws-load-balancer-controller-7dcdd7f87-ppz6g condition met
+pod/aws-node-bvfdh condition met
+pod/aws-node-kd2fq condition met
+pod/coredns-5cc864d5d8-9mnz9 condition met
+pod/coredns-5cc864d5d8-wxmzc condition met
+pod/eks-pod-identity-agent-v8ttn condition met
+pod/eks-pod-identity-agent-zbtxh condition met
+pod/kube-proxy-275fp condition met
+pod/kube-proxy-jvlch condition met
+pod/metrics-server-6887bf65b6-cz4gd condition met
+pod/metrics-server-6887bf65b6-pl4dd condition met
+mise exec -- kubectl --context eks-historical-qa-retrieval --namespace historical-qa-retrieval wait --for condition=Programmed gateway/historical-qa-retrieval --timeout=300s
+gateway.gateway.networking.k8s.io/historical-qa-retrieval condition met
+host=$(mise exec -- kubectl --context eks-historical-qa-retrieval --namespace historical-qa-retrieval get gateway historical-qa-retrieval -o jsonpath='{.status.addresses[0].value}') && \
+  echo "ALB: http://$host/" && test -n "$host" && \
+  curl -fsS --retry 30 --retry-delay 10 --retry-all-errors -o /dev/null \
+    -w '/health: HTTP %{http_code}\n' "http://$host/health" && \
+  curl -fsS --max-time 60 "http://$host/search?q=Sumpah+Pemuda" | grep -c 'curid='
+ALB: http://k8s-historic-historic-8ca64d41f6-2135408892.us-east-1.elb.amazonaws.com/
+/health: HTTP 200
+7

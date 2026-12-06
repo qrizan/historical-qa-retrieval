@@ -1,0 +1,541 @@
+# Recorded 2026-12-06 11:05 UTC. Rollout under load through the ALB: 4 client threads for 300 s (same load client script as 07-hpa-alb.txt). Once 4 replicas are Ready, kubectl rollout restart. Chart: preStop sleep 10 s, termination grace 30 s, target group deregistration delay 30 s, readiness gate label on the namespace.
+# Helper functions used in this file:
+pods ()
+{
+    kubectl -n historical-qa-retrieval get pods -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,IP:.status.podIP,READY:.status.conditions[?(@.type=="Ready")].status,DELETING:.metadata.deletionTimestamp'
+}
+targets ()
+{
+    aws elbv2 describe-target-health --target-group-arn "$TG" --query 'TargetHealthDescriptions[].[Target.Id,Target.Port,TargetHealth.State,TargetHealth.Reason]' --output text | sort
+}
+watch_targets ()
+{
+    for _ in $(seq 1 "$1");
+    do
+        echo "--- $(date -u +%T)";
+        targets;
+        pods;
+        sleep 5;
+    done
+}
+ready_times ()
+{
+    kubectl -n historical-qa-retrieval get pods -o custom-columns='POD:.metadata.name,CREATED:.metadata.creationTimestamp,READY_AT:.status.conditions[?(@.type=="Ready")].lastTransitionTime'
+}
+
+$ kubectl -n historical-qa-retrieval get hpa
+NAME                      REFERENCE                            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2         4         2          28m
+
+$ kubectl -n historical-qa-retrieval get pods -o wide
+NAME                                       READY   STATUS    RESTARTS   AGE   IP            NODE                          NOMINATED NODE   READINESS GATES
+historical-qa-retrieval-56c8895c46-46kvw   1/1     Running   0          28m   10.0.22.193   ip-10-0-27-140.ec2.internal   <none>           <none>
+historical-qa-retrieval-56c8895c46-9gjpd   1/1     Running   0          28m   10.0.7.166    ip-10-0-5-86.ec2.internal     <none>           <none>
+
+$ targets
+10.0.22.193	7860	healthy	None
+10.0.7.166	7860	healthy	None
+
+$ kubectl -n default run hqa-load --image="$IMG" --image-pull-policy="$PULL" --restart=Never --command -- python -c "$LOADC" 4 300 "http://$ALB/search?q=Sumpah+Pemuda"
+pod/hqa-load created
+
+$ kubectl -n default wait --for=condition=Ready pod/hqa-load --timeout=60s
+pod/hqa-load condition met
+
+# In the background while the client runs: watch_targets 45 (ALB target health and pods about every 8 s).
+# Waiting until the Deployment has 4 ready replicas, then 30 s more before the rollout.
+--- 11:06:01
+10.0.22.193	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+--- 11:06:12
+10.0.22.193	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+--- 11:06:22
+10.0.22.193	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+--- 11:06:33
+10.0.22.193	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+--- 11:06:43
+10.0.22.193	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-7mq8s   ip-10-0-27-140.ec2.internal   10.0.25.226   False   <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-bxxtr   ip-10-0-5-86.ec2.internal     10.0.11.111   False   <none>
+--- 11:06:54
+10.0.11.111	7860	healthy	None
+10.0.22.193	7860	healthy	None
+10.0.25.226	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-7mq8s   ip-10-0-27-140.ec2.internal   10.0.25.226   False   <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-bxxtr   ip-10-0-5-86.ec2.internal     10.0.11.111   False   <none>
+--- 11:07:05
+10.0.11.111	7860	healthy	None
+10.0.22.193	7860	healthy	None
+10.0.25.226	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-7mq8s   ip-10-0-27-140.ec2.internal   10.0.25.226   False   <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-bxxtr   ip-10-0-5-86.ec2.internal     10.0.11.111   False   <none>
+--- 11:07:15
+10.0.11.111	7860	healthy	None
+10.0.22.193	7860	healthy	None
+10.0.25.226	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-7mq8s   ip-10-0-27-140.ec2.internal   10.0.25.226   True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-bxxtr   ip-10-0-5-86.ec2.internal     10.0.11.111   True    <none>
+--- 11:07:26
+10.0.11.111	7860	healthy	None
+10.0.22.193	7860	healthy	None
+10.0.25.226	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-7mq8s   ip-10-0-27-140.ec2.internal   10.0.25.226   True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-bxxtr   ip-10-0-5-86.ec2.internal     10.0.11.111   True    <none>
+--- 11:07:36
+10.0.11.111	7860	healthy	None
+10.0.22.193	7860	healthy	None
+10.0.25.226	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-7mq8s   ip-10-0-27-140.ec2.internal   10.0.25.226   True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-bxxtr   ip-10-0-5-86.ec2.internal     10.0.11.111   True    <none>
+$ kubectl -n historical-qa-retrieval rollout restart deploy/historical-qa-retrieval
+deployment.apps/historical-qa-retrieval restarted
+
+$ kubectl -n default logs -f hqa-load
+--- 11:07:47
+10.0.11.111	7860	healthy	None
+10.0.22.193	7860	healthy	None
+10.0.25.226	7860	draining	Target.DeregistrationInProgress
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-7mq8s   ip-10-0-27-140.ec2.internal   10.0.25.226   True    2026-12-06T11:08:15Z
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-bxxtr   ip-10-0-5-86.ec2.internal     10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   False   <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    False   <none>
+--- 11:07:58
+10.0.11.111	7860	healthy	None
+10.0.14.72	7860	initial	Elb.RegistrationInProgress
+10.0.22.193	7860	healthy	None
+10.0.25.226	7860	draining	Target.DeregistrationInProgress
+10.0.29.185	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-bxxtr   ip-10-0-5-86.ec2.internal     10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   False   <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    False   <none>
+--- 11:08:09
+10.0.11.111	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.22.193	7860	healthy	None
+10.0.25.226	7860	draining	Target.DeregistrationInProgress
+10.0.29.185	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-bxxtr   ip-10-0-5-86.ec2.internal     10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   False   <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    False   <none>
+--- 11:08:20
+10.0.11.111	7860	draining	Target.DeregistrationInProgress
+10.0.14.72	7860	healthy	None
+10.0.22.193	7860	draining	Target.DeregistrationInProgress
+10.0.29.185	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY    DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True     2026-12-06T11:08:45Z
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True     <none>
+historical-qa-retrieval-56c8895c46-bxxtr   ip-10-0-5-86.ec2.internal     10.0.11.111   True     2026-12-06T11:08:45Z
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    False    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True     <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True     <none>
+historical-qa-retrieval-599c684b45-zwgvp   <none>                        <none>        <none>   <none>
+--- 11:08:31
+10.0.11.111	7860	draining	Target.DeregistrationInProgress
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.22.193	7860	draining	Target.DeregistrationInProgress
+10.0.29.185	7860	healthy	None
+10.0.7.166	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    False   <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    False   <none>
+--- 11:08:41
+10.0.11.111	7860	draining	Target.DeregistrationInProgress
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.22.193	7860	draining	Target.DeregistrationInProgress
+10.0.29.185	7860	healthy	None
+10.0.7.166	7860	draining	Target.DeregistrationInProgress
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    2026-12-06T11:09:09Z
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    False   <none>
+--- 11:08:52
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+10.0.7.166	7860	draining	Target.DeregistrationInProgress
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:09:03
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+10.0.7.166	7860	draining	Target.DeregistrationInProgress
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:09:14
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:09:24
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:09:35
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:09:45
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:09:56
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:10:07
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:10:17
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:10:28
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:10:39
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+codes {200: 1390}
+client CPU 2.0 s over 300.4 s
+  0-30 s ok=118 rps=3.93 p50=1.01s
+ 30-60 s ok=115 rps=3.83 p50=1.03s
+ 60-90 s ok=148 rps=4.93 p50=0.79s
+ 90-120s ok=130 rps=4.33 p50=0.88s
+120-150s ok=134 rps=4.47 p50=0.90s
+150-180s ok=139 rps=4.63 p50=0.82s
+180-210s ok=153 rps=5.10 p50=0.71s
+210-240s ok=151 rps=5.03 p50=0.75s
+240-270s ok=148 rps=4.93 p50=0.77s
+270-300s ok=150 rps=5.00 p50=0.74s
+
+--- 11:11:00
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:11:11
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:11:22
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:11:32
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:11:43
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:11:54
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:12:04
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:12:20
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:12:31
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:12:42
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:12:53
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:13:05
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:13:17
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:13:38
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:13:49
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:14:00
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:14:12
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+--- 11:14:23
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    <none>
+historical-qa-retrieval-599c684b45-7qd6k   ip-10-0-27-140.ec2.internal   10.0.29.185   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-zwgvp   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+$ kubectl -n default delete pod hqa-load
+pod "hqa-load" deleted from default namespace
+
+$ kubectl -n historical-qa-retrieval rollout status deploy/historical-qa-retrieval --timeout=60s
+deployment "historical-qa-retrieval" successfully rolled out
+
+$ ready_times
+POD                                        CREATED                READY_AT
+historical-qa-retrieval-599c684b45-2vdx9   2026-12-06T11:08:15Z   2026-12-06T11:08:39Z
+historical-qa-retrieval-599c684b45-7qd6k   2026-12-06T11:07:45Z   2026-12-06T11:08:15Z
+historical-qa-retrieval-599c684b45-kgsjx   2026-12-06T11:07:45Z   2026-12-06T11:08:15Z
+historical-qa-retrieval-599c684b45-zwgvp   2026-12-06T11:08:15Z   2026-12-06T11:08:50Z
+
+$ kubectl -n historical-qa-retrieval get pods -o wide
+NAME                                       READY   STATUS    RESTARTS   AGE     IP            NODE                          NOMINATED NODE   READINESS GATES
+historical-qa-retrieval-599c684b45-2vdx9   1/1     Running   0          6m32s   10.0.17.98    ip-10-0-27-140.ec2.internal   <none>           1/1
+historical-qa-retrieval-599c684b45-7qd6k   1/1     Running   0          7m2s    10.0.29.185   ip-10-0-27-140.ec2.internal   <none>           1/1
+historical-qa-retrieval-599c684b45-kgsjx   1/1     Running   0          7m2s    10.0.14.72    ip-10-0-5-86.ec2.internal     <none>           1/1
+historical-qa-retrieval-599c684b45-zwgvp   1/1     Running   0          6m32s   10.0.1.119    ip-10-0-5-86.ec2.internal     <none>           1/1
+
+$ targets
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+10.0.29.185	7860	healthy	None

@@ -1,0 +1,296 @@
+# Recorded 2026-12-06 11:18 UTC. Node drain under load through the ALB: 1 client thread for 180 s (same load client script as 07-hpa-alb.txt), pinned to the other node because kubectl drain refuses a pod without a controller. 30 s after the load starts, kubectl drain of a whole node. App PodDisruptionBudget maxUnavailable 1.
+# Helper functions used in this file:
+pods ()
+{
+    kubectl -n historical-qa-retrieval get pods -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,IP:.status.podIP,READY:.status.conditions[?(@.type=="Ready")].status,DELETING:.metadata.deletionTimestamp'
+}
+targets ()
+{
+    aws elbv2 describe-target-health --target-group-arn "$TG" --query 'TargetHealthDescriptions[].[Target.Id,Target.Port,TargetHealth.State,TargetHealth.Reason]' --output text | sort
+}
+watch_targets ()
+{
+    for _ in $(seq 1 "$1");
+    do
+        echo "--- $(date -u +%T)";
+        targets;
+        pods;
+        sleep 5;
+    done
+}
+
+$ echo "drain: $NODE  client: $OTHER"
+drain: ip-10-0-27-140.ec2.internal  client: ip-10-0-5-86.ec2.internal
+
+$ kubectl get pdb -A
+NAMESPACE                 NAME                      MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+historical-qa-retrieval   historical-qa-retrieval   N/A             1                 1                     40m
+kube-system               coredns                   N/A             1                 1                     48m
+kube-system               metrics-server            N/A             1                 1                     48m
+
+$ kubectl get pods -A -o wide --field-selector spec.nodeName="$NODE"
+NAMESPACE                 NAME                                           READY   STATUS    RESTARTS   AGE     IP            NODE                          NOMINATED NODE   READINESS GATES
+historical-qa-retrieval   historical-qa-retrieval-599c684b45-2vdx9       1/1     Running   0          9m54s   10.0.17.98    ip-10-0-27-140.ec2.internal   <none>           1/1
+kube-system               aws-load-balancer-controller-7dcdd7f87-jv9k5   1/1     Running   0          41m     10.0.25.14    ip-10-0-27-140.ec2.internal   <none>           <none>
+kube-system               aws-node-bvfdh                                 2/2     Running   0          49m     10.0.27.140   ip-10-0-27-140.ec2.internal   <none>           <none>
+kube-system               coredns-5cc864d5d8-wxmzc                       1/1     Running   0          48m     10.0.30.171   ip-10-0-27-140.ec2.internal   <none>           <none>
+kube-system               eks-pod-identity-agent-zbtxh                   1/1     Running   0          49m     10.0.27.140   ip-10-0-27-140.ec2.internal   <none>           <none>
+kube-system               kube-proxy-jvlch                               1/1     Running   0          49m     10.0.27.140   ip-10-0-27-140.ec2.internal   <none>           <none>
+kube-system               metrics-server-6887bf65b6-cz4gd                1/1     Running   0          48m     10.0.22.73    ip-10-0-27-140.ec2.internal   <none>           <none>
+
+$ kubectl -n default run hqa-load --image="$IMG" --image-pull-policy="$PULL" --restart=Never --overrides="{\"spec\":{\"nodeName\":\"$OTHER\"}}" --command -- python -c "$LOADC" 1 180 "http://$ALB/search?q=Sumpah+Pemuda"
+pod/hqa-load created
+
+$ kubectl -n default wait --for=condition=Ready pod/hqa-load --timeout=60s
+pod/hqa-load condition met
+
+$ kubectl -n default get pod hqa-load -o wide
+NAME       READY   STATUS    RESTARTS   AGE   IP           NODE                        NOMINATED NODE   READINESS GATES
+hqa-load   1/1     Running   0          7s    10.0.10.75   ip-10-0-5-86.ec2.internal   <none>           <none>
+
+# In the background while the client runs: watch_targets 25 (ALB target health and pods about every 10 s).
+--- 11:18:20
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+POD                                        NODE                          IP           READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72   True    <none>
+--- 11:18:31
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+POD                                        NODE                          IP           READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72   True    <none>
+--- 11:18:43
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	healthy	None
+POD                                        NODE                          IP           READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98   True    <none>
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72   True    <none>
+$ time kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data --timeout=180s
+node/ip-10-0-27-140.ec2.internal cordoned
+--- 11:18:54
+Warning: ignoring DaemonSet-managed Pods: kube-system/aws-node-bvfdh, kube-system/eks-pod-identity-agent-zbtxh, kube-system/kube-proxy-jvlch
+evicting pod kube-system/metrics-server-6887bf65b6-cz4gd
+evicting pod kube-system/aws-load-balancer-controller-7dcdd7f87-jv9k5
+evicting pod kube-system/coredns-5cc864d5d8-wxmzc
+evicting pod historical-qa-retrieval/historical-qa-retrieval-599c684b45-2vdx9
+pod/aws-load-balancer-controller-7dcdd7f87-jv9k5 evicted
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	draining	Target.DeregistrationInProgress
+pod/metrics-server-6887bf65b6-cz4gd evicted
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-599c684b45-2vdx9   ip-10-0-27-140.ec2.internal   10.0.17.98    True    2026-12-06T11:19:25Z
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal     10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal     10.0.11.111   False   <none>
+pod/coredns-5cc864d5d8-wxmzc evicted
+--- 11:19:05
+pod/historical-qa-retrieval-599c684b45-2vdx9 evicted
+node/ip-10-0-27-140.ec2.internal drained
+
+real	0m17.037s
+user	0m1.847s
+sys	0m0.258s
+
+$ kubectl -n default logs -f hqa-load
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	draining	Target.DeregistrationInProgress
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   False   <none>
+--- 11:19:17
+10.0.11.111	7860	healthy	None
+10.0.14.72	7860	healthy	None
+10.0.17.98	7860	draining	Target.DeregistrationInProgress
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   False   <none>
+--- 11:19:28
+10.0.11.111	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    False   <none>
+--- 11:19:39
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	initial	Elb.RegistrationInProgress
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    False   <none>
+--- 11:19:50
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    False   <none>
+--- 11:20:01
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:20:23
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:20:34
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:20:45
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:20:56
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:21:09
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+codes {200: 399}
+client CPU 0.7 s over 180.4 s
+  0-30 s ok= 70 rps=2.33 p50=0.42s
+ 30-60 s ok= 63 rps=2.10 p50=0.48s
+ 60-90 s ok= 63 rps=2.10 p50=0.45s
+ 90-120s ok= 68 rps=2.27 p50=0.44s
+120-150s ok= 67 rps=2.23 p50=0.45s
+150-180s ok= 67 rps=2.23 p50=0.45s
+
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:21:20
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:21:32
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:21:43
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:21:54
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:22:05
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:22:16
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:22:27
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:22:39
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:22:50
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+--- 11:23:11
+10.0.11.111	7860	healthy	None
+10.0.1.119	7860	healthy	None
+10.0.14.72	7860	healthy	None
+POD                                        NODE                        IP            READY   DELETING
+historical-qa-retrieval-599c684b45-kgsjx   ip-10-0-5-86.ec2.internal   10.0.14.72    True    <none>
+historical-qa-retrieval-599c684b45-ps4qk   ip-10-0-5-86.ec2.internal   10.0.11.111   True    <none>
+historical-qa-retrieval-599c684b45-zhs7m   ip-10-0-5-86.ec2.internal   10.0.1.119    True    <none>
+$ kubectl uncordon "$NODE"
+node/ip-10-0-27-140.ec2.internal uncordoned
+
+$ kubectl -n default delete pod hqa-load
+pod "hqa-load" deleted from default namespace
+
+$ kubectl get pods -A -o wide
+NAMESPACE                 NAME                                           READY   STATUS    RESTARTS   AGE     IP            NODE                          NOMINATED NODE   READINESS GATES
+historical-qa-retrieval   historical-qa-retrieval-599c684b45-kgsjx       1/1     Running   0          15m     10.0.14.72    ip-10-0-5-86.ec2.internal     <none>           1/1
+historical-qa-retrieval   historical-qa-retrieval-599c684b45-ps4qk       1/1     Running   0          4m37s   10.0.11.111   ip-10-0-5-86.ec2.internal     <none>           1/1
+historical-qa-retrieval   historical-qa-retrieval-599c684b45-zhs7m       1/1     Running   0          4m6s    10.0.1.119    ip-10-0-5-86.ec2.internal     <none>           1/1
+kube-system               aws-load-balancer-controller-7dcdd7f87-b77b5   1/1     Running   0          4m37s   10.0.5.166    ip-10-0-5-86.ec2.internal     <none>           <none>
+kube-system               aws-load-balancer-controller-7dcdd7f87-ppz6g   1/1     Running   0          47m     10.0.11.179   ip-10-0-5-86.ec2.internal     <none>           <none>
+kube-system               aws-node-bvfdh                                 2/2     Running   0          54m     10.0.27.140   ip-10-0-27-140.ec2.internal   <none>           <none>
+kube-system               aws-node-kd2fq                                 2/2     Running   0          54m     10.0.5.86     ip-10-0-5-86.ec2.internal     <none>           <none>
+kube-system               coredns-5cc864d5d8-9mnz9                       1/1     Running   0          54m     10.0.0.104    ip-10-0-5-86.ec2.internal     <none>           <none>
+kube-system               coredns-5cc864d5d8-fs9lc                       1/1     Running   0          4m37s   10.0.8.240    ip-10-0-5-86.ec2.internal     <none>           <none>
+kube-system               eks-pod-identity-agent-v8ttn                   1/1     Running   0          54m     10.0.5.86     ip-10-0-5-86.ec2.internal     <none>           <none>
+kube-system               eks-pod-identity-agent-zbtxh                   1/1     Running   0          54m     10.0.27.140   ip-10-0-27-140.ec2.internal   <none>           <none>
+kube-system               kube-proxy-275fp                               1/1     Running   0          54m     10.0.5.86     ip-10-0-5-86.ec2.internal     <none>           <none>
+kube-system               kube-proxy-jvlch                               1/1     Running   0          54m     10.0.27.140   ip-10-0-27-140.ec2.internal   <none>           <none>
+kube-system               metrics-server-6887bf65b6-4xd22                1/1     Running   0          4m37s   10.0.5.148    ip-10-0-5-86.ec2.internal     <none>           <none>
+kube-system               metrics-server-6887bf65b6-pl4dd                1/1     Running   0          54m     10.0.7.16     ip-10-0-5-86.ec2.internal     <none>           <none>
+
+$ kubectl get pdb -A
+NAMESPACE                 NAME                      MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+historical-qa-retrieval   historical-qa-retrieval   N/A             1                 1                     45m
+kube-system               coredns                   N/A             1                 1                     54m
+kube-system               metrics-server            N/A             1                 1                     54m

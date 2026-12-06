@@ -1,6 +1,6 @@
 # ADR 0005: Public access through Gateway API, an ALB and pod IP targets
 
-**Status:** Accepted (templates validated; not yet run on EKS)
+**Status:** Accepted (proven on EKS)
 
 ## Context
 
@@ -43,9 +43,4 @@ flowchart LR
 ## Consequences
 
 - **On kind, only the shape is checked.** The four objects pass a server-side dry run against the Gateway API v1.6.0 and LBC CRDs, and the schema rejects an invalid target type ([evidence 09](../evidence/phase-2/09-gateway-dry-run.txt)).
-- **To prove on EKS:**
-  - the ALB is created from the Gateway;
-  - pods are registered by IP;
-  - the health check uses `/health`;
-  - pods are drained cleanly during a rollout.
-- **Open question: pod readiness gates.** The LBC documents [pod readiness gates](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/pod_readiness_gate/) for Ingress and Service backends; the page does not mention the Gateway API. Whether a rollout waits for the ALB to see new pods is checked on EKS.
+- **Proven on EKS:** the controller creates a public ALB from the Gateway, reachable from the internet ([findings](../findings.md#build-and-tear-down)), registers pods by IP and checks `/health` ([findings](../findings.md#load-balancer-settings)). Draining during a rollout, and the pod readiness gate, which also works with the Gateway API, are covered in [ADR 0010](0010-graceful-rollout-behind-the-alb.md).

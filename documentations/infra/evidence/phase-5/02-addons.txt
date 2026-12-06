@@ -1,0 +1,76 @@
+# Recorded 2026-12-06 (UTC), after 01-platform-apply.txt: make addons installs the CRDs (sha256 checked), the AWS Load Balancer Controller and its GatewayClass. Account ID and operator IP (/32) masked, home directory shown as ~, terminal colours removed. Wall time: real 2m05s.
+$ time make addons
+make crds KUBE_CONTEXT=eks-historical-qa-retrieval
+make[1]: Entering directory '~/Projects/historical-qa-retrieval'
+tmp=$(mktemp -d) && trap 'rm -rf "$tmp"' EXIT && \
+  curl -fsSL -o "$tmp/gateway-api.yaml" https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.0/standard-install.yaml && \
+  curl -fsSL -o "$tmp/lbc-crds.yaml" https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v3.7.1/config/crd/gateway/gateway-crds.yaml && \
+  printf '%s  %s\n' a557172e8348f758479e9ee4000bbbb4b4aa48302a6b73461823ea5349bad56d "$tmp/gateway-api.yaml" e94736cb073d04622d91882626babc4c14acec4f114ec3ea22218c92a4b1515b "$tmp/lbc-crds.yaml" \
+    | sha256sum --check && \
+  mise exec -- kubectl --context eks-historical-qa-retrieval apply --server-side -f "$tmp/gateway-api.yaml" -f "$tmp/lbc-crds.yaml" && \
+  mise exec -- kubectl --context eks-historical-qa-retrieval wait --for condition=Established --timeout=60s crd --all
+/tmp/tmp.onbxKXd3pV/gateway-api.yaml: OK
+/tmp/tmp.onbxKXd3pV/lbc-crds.yaml: OK
+customresourcedefinition.apiextensions.k8s.io/backendtlspolicies.gateway.networking.k8s.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/gatewayclasses.gateway.networking.k8s.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/gateways.gateway.networking.k8s.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/grpcroutes.gateway.networking.k8s.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/httproutes.gateway.networking.k8s.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/listenersets.gateway.networking.k8s.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/referencegrants.gateway.networking.k8s.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/tcproutes.gateway.networking.k8s.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/tlsroutes.gateway.networking.k8s.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/udproutes.gateway.networking.k8s.io serverside-applied
+validatingadmissionpolicy.admissionregistration.k8s.io/safe-upgrades.gateway.networking.k8s.io serverside-applied
+validatingadmissionpolicybinding.admissionregistration.k8s.io/safe-upgrades.gateway.networking.k8s.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/listenerruleconfigurations.gateway.k8s.aws serverside-applied
+customresourcedefinition.apiextensions.k8s.io/loadbalancerconfigurations.gateway.k8s.aws serverside-applied
+customresourcedefinition.apiextensions.k8s.io/targetgroupconfigurations.gateway.k8s.aws serverside-applied
+customresourcedefinition.apiextensions.k8s.io/applicationnetworkpolicies.networking.k8s.aws condition met
+customresourcedefinition.apiextensions.k8s.io/backendtlspolicies.gateway.networking.k8s.io condition met
+customresourcedefinition.apiextensions.k8s.io/clusternetworkpolicies.networking.k8s.aws condition met
+customresourcedefinition.apiextensions.k8s.io/clusterpolicyendpoints.networking.k8s.aws condition met
+customresourcedefinition.apiextensions.k8s.io/cninodes.vpcresources.k8s.aws condition met
+customresourcedefinition.apiextensions.k8s.io/eniconfigs.crd.k8s.amazonaws.com condition met
+customresourcedefinition.apiextensions.k8s.io/gatewayclasses.gateway.networking.k8s.io condition met
+customresourcedefinition.apiextensions.k8s.io/gateways.gateway.networking.k8s.io condition met
+customresourcedefinition.apiextensions.k8s.io/grpcroutes.gateway.networking.k8s.io condition met
+customresourcedefinition.apiextensions.k8s.io/httproutes.gateway.networking.k8s.io condition met
+customresourcedefinition.apiextensions.k8s.io/listenerruleconfigurations.gateway.k8s.aws condition met
+customresourcedefinition.apiextensions.k8s.io/listenersets.gateway.networking.k8s.io condition met
+customresourcedefinition.apiextensions.k8s.io/loadbalancerconfigurations.gateway.k8s.aws condition met
+customresourcedefinition.apiextensions.k8s.io/policyendpoints.networking.k8s.aws condition met
+customresourcedefinition.apiextensions.k8s.io/referencegrants.gateway.networking.k8s.io condition met
+customresourcedefinition.apiextensions.k8s.io/securitygrouppolicies.vpcresources.k8s.aws condition met
+customresourcedefinition.apiextensions.k8s.io/targetgroupconfigurations.gateway.k8s.aws condition met
+customresourcedefinition.apiextensions.k8s.io/tcproutes.gateway.networking.k8s.io condition met
+customresourcedefinition.apiextensions.k8s.io/tlsroutes.gateway.networking.k8s.io condition met
+customresourcedefinition.apiextensions.k8s.io/udproutes.gateway.networking.k8s.io condition met
+make[1]: Leaving directory '~/Projects/historical-qa-retrieval'
+namespace=$(mise exec -- terraform -chdir=infra/terraform/platform output -raw lbc_namespace) && \
+  cluster=$(mise exec -- terraform -chdir=infra/terraform/platform output -raw cluster_name) && \
+  region=$(mise exec -- terraform -chdir=infra/terraform/platform output -raw region) && \
+  vpc=$(mise exec -- terraform -chdir=infra/terraform/platform output -raw vpc_id) && \
+  service_account=$(mise exec -- terraform -chdir=infra/terraform/platform output -raw lbc_service_account) && \
+  project=$(mise exec -- terraform -chdir=infra/terraform/platform output -raw project) && \
+  mise exec -- helm upgrade --install aws-load-balancer-controller aws-load-balancer-controller \
+    --repo https://aws.github.io/eks-charts --version 3.7.1 \
+    --kube-context eks-historical-qa-retrieval --namespace "$namespace" \
+    --values deploy/eks/lbc-values.yaml \
+    --set clusterName="$cluster" --set region="$region" --set vpcId="$vpc" \
+    --set serviceAccount.name="$service_account" --set defaultTags.Project="$project" \
+    --wait=watcher --timeout 5m
+Release "aws-load-balancer-controller" does not exist. Installing it now.
+NAME: aws-load-balancer-controller
+LAST DEPLOYED: Sun Dec  6 17:35:53 2026
+NAMESPACE: kube-system
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+AWS Load Balancer controller installed!
+mise exec -- kubectl --context eks-historical-qa-retrieval apply --server-side -f deploy/eks/gatewayclass.yaml
+gatewayclass.gateway.networking.k8s.io/alb serverside-applied
+mise exec -- kubectl --context eks-historical-qa-retrieval wait --for condition=Accepted --timeout=60s gatewayclass/alb
+gatewayclass.gateway.networking.k8s.io/alb condition met

@@ -1,0 +1,24 @@
+# Recorded 2026-12-06 (UTC), after 02-addons.txt: make app-eks installs the chart with the image from ECR, pulled by digest. Account ID and operator IP (/32) masked, home directory shown as ~, terminal colours removed. Wall time: real 0m57s.
+$ time make app-eks IMAGE_TAG=2d76f5b4a9847997d2bfe672e24c47e2d027b7fc
+repo=$(mise exec -- terraform -chdir=infra/terraform/bootstrap output -raw ecr_repository_url) && \
+  region=$(mise exec -- terraform -chdir=infra/terraform/platform output -raw region) && \
+  digest=$(mise exec -- aws ecr describe-images --region "$region" --repository-name "${repo#*/}" --image-ids imageTag=2d76f5b4a9847997d2bfe672e24c47e2d027b7fc --query 'imageDetails[0].imageDigest' --output text) && \
+  mise exec -- kubectl --context eks-historical-qa-retrieval apply --server-side -f deploy/namespace.yaml && \
+  mise exec -- helm upgrade --install historical-qa-retrieval deploy/helm/historical-qa-retrieval \
+    --kube-context eks-historical-qa-retrieval \
+    --namespace historical-qa-retrieval \
+    --values deploy/eks/app-values.yaml \
+    --set image.repository="$repo" \
+    --set image.tag=2d76f5b4a9847997d2bfe672e24c47e2d027b7fc \
+    --set image.digest="$digest" \
+    --wait=watcher \
+    --timeout 10m
+namespace/historical-qa-retrieval serverside-applied
+Release "historical-qa-retrieval" does not exist. Installing it now.
+NAME: historical-qa-retrieval
+LAST DEPLOYED: Sun Dec  6 17:37:31 2026
+NAMESPACE: historical-qa-retrieval
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
