@@ -134,6 +134,22 @@ app-eks:
 	    --wait=watcher \
 	    --timeout 10m
 
+# Checks the running system on EKS, after make app-eks: nodes and pods Ready,
+# the Gateway programmed (its ALB exists), then /health and one search through
+# the ALB. A new ALB name can take a few minutes to resolve, so curl retries;
+# -f makes an HTTP error fail, and grep -c fails when the search has no results.
+.PHONY: verify
+verify:
+	$(KUBECTL) --context $(EKS_CONTEXT) wait --for condition=Ready nodes --all --timeout=60s
+	$(KUBECTL) --context $(EKS_CONTEXT) wait --for condition=Ready pods --all --all-namespaces --timeout=120s
+	$(KUBECTL) --context $(EKS_CONTEXT) --namespace $(APP_NAMESPACE) wait --for condition=Programmed gateway/$(APP_NAME) --timeout=300s
+	host=$$($(KUBECTL) --context $(EKS_CONTEXT) --namespace $(APP_NAMESPACE) get gateway $(APP_NAME) \
+	    -o jsonpath='{.status.addresses[0].value}') && \
+	  echo "ALB: http://$$host/" && test -n "$$host" && \
+	  curl -fsS --retry 30 --retry-delay 10 --retry-all-errors -o /dev/null \
+	    -w '/health: HTTP %{http_code}\n' "http://$$host/health" && \
+	  curl -fsS --max-time 60 "http://$$host/search?q=Sumpah+Pemuda" | grep -c 'curid='
+
 # Removes the platform layer in a safe order (see scripts/destroy.sh): Kubernetes
 # objects that own AWS load balancers first, then terraform destroy, which shows
 # the plan and asks for confirmation, then a check for leftover tagged resources.
