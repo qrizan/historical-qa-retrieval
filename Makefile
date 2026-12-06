@@ -14,6 +14,9 @@ PLATFORM_DIR  := infra/terraform/platform
 # a fixed name instead of the default cluster ARN, which contains the account ID.
 EKS_CONTEXT := eks-historical-qa-retrieval
 
+# Helm release of the AWS Load Balancer Controller.
+LBC_RELEASE := aws-load-balancer-controller
+
 # Target cluster and its values file. Defaults point to the local kind cluster.
 KUBE_CONTEXT ?= kind-historical-qa-retrieval
 APP_VALUES   ?= deploy/kind/app-values.yaml
@@ -59,3 +62,15 @@ app:
 	  --set image.tag=$(IMAGE_TAG) \
 	  --wait=watcher \
 	  --timeout 10m
+
+# Removes the platform layer in a safe order (see scripts/destroy.sh): Kubernetes
+# objects that own AWS load balancers first, then terraform destroy, which shows
+# the plan and asks for confirmation, then a check for leftover tagged resources.
+# The bootstrap layer stays.
+.PHONY: destroy
+destroy:
+	@test -f $(PLATFORM_DIR)/backend.hcl || { echo "missing $(PLATFORM_DIR)/backend.hcl (see backend.hcl.example)"; exit 1; }
+	@test -f $(PLATFORM_DIR)/terraform.tfvars || { echo "missing $(PLATFORM_DIR)/terraform.tfvars (see terraform.tfvars.example)"; exit 1; }
+	PLATFORM_DIR=$(PLATFORM_DIR) EKS_CONTEXT=$(EKS_CONTEXT) LBC_RELEASE=$(LBC_RELEASE) \
+	  APP_NAME=$(APP_NAME) APP_NAMESPACE=$(APP_NAMESPACE) \
+	  mise exec -- scripts/destroy.sh
