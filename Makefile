@@ -73,6 +73,33 @@ crds:
 	  $(KUBECTL) --context $(KUBE_CONTEXT) apply --server-side -f "$$tmp/gateway-api.yaml" -f "$$tmp/lbc-crds.yaml" && \
 	  $(KUBECTL) --context $(KUBE_CONTEXT) wait --for condition=Established --timeout=60s crd --all
 
+# Cluster add-ons on EKS, after make platform: the CRDs first (the controller
+# enables its Gateway API support only when they exist), then the AWS Load
+# Balancer Controller with cluster values from terraform output, then its
+# GatewayClass. The chart installs its own CRDs (TargetGroupBinding) only on
+# first install; helm upgrade does not update them.
+LBC_CHART_REPO := https://aws.github.io/eks-charts
+TF_OUTPUT      := $(TERRAFORM) -chdir=$(PLATFORM_DIR) output -raw
+
+.PHONY: addons
+addons:
+	$(MAKE) crds KUBE_CONTEXT=$(EKS_CONTEXT)
+	namespace=$$($(TF_OUTPUT) lbc_namespace) && \
+	  cluster=$$($(TF_OUTPUT) cluster_name) && \
+	  region=$$($(TF_OUTPUT) region) && \
+	  vpc=$$($(TF_OUTPUT) vpc_id) && \
+	  service_account=$$($(TF_OUTPUT) lbc_service_account) && \
+	  project=$$($(TF_OUTPUT) project) && \
+	  $(HELM) upgrade --install $(LBC_RELEASE) aws-load-balancer-controller \
+	    --repo $(LBC_CHART_REPO) --version $(LBC_CHART_VERSION) \
+	    --kube-context $(EKS_CONTEXT) --namespace "$$namespace" \
+	    --values deploy/eks/lbc-values.yaml \
+	    --set clusterName="$$cluster" --set region="$$region" --set vpcId="$$vpc" \
+	    --set serviceAccount.name="$$service_account" --set defaultTags.Project="$$project" \
+	    --wait=watcher --timeout 5m
+	$(KUBECTL) --context $(EKS_CONTEXT) apply --server-side -f deploy/eks/gatewayclass.yaml
+	$(KUBECTL) --context $(EKS_CONTEXT) wait --for condition=Accepted --timeout=60s gatewayclass/alb
+
 .PHONY: app
 app:
 	$(KUBECTL) --context $(KUBE_CONTEXT) apply --server-side -f deploy/namespace.yaml

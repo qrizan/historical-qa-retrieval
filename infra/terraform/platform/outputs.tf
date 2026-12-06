@@ -22,3 +22,8 @@ output "lbc_service_account" {
   description = "Service account name that the Load Balancer Controller Helm release must use."
   value       = local.lbc_service_account
 }
+
+output "project" {
+  description = "Project name; the Load Balancer Controller tags the AWS resources it creates with it."
+  value       = local.project
+}
