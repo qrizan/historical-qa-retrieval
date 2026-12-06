@@ -1,0 +1,5 @@
+# Application values for the EKS cluster only. make app-eks sets the image
+# repository (ECR) and its digest at deploy time: the repository URL contains
+# the account ID, so it is not written here.
+gateway:
+  enabled: true

@@ -1,6 +1,6 @@
 # Findings
 
-What was measured and observed while running the Helm chart on a local kind cluster, in CI, and while setting up AWS. This file is the only place for these numbers: the [decision records](adr/) link here, and each section links to the raw output it comes from.
+What was measured and observed while running the Helm chart on a local kind cluster, in CI, while setting up AWS, and on EKS. This file is the only place for these numbers: the [decision records](adr/) link here, and each section links to the raw output it comes from.
 
 **Setup on kind** ([evidence 01](evidence/phase-2/01-tools-and-cluster.txt)): a laptop with an x86_64 CPU (8 cores) and 16 GB RAM, running one kind node with Kubernetes 1.37.0. Every number below comes from a single run and varies between runs, so read the numbers as rough sizes, not exact values.
 
@@ -167,9 +167,94 @@ The Python dependencies are pinned to the versions the app was first built with,
 - `init -backend=false -lockfile=readonly` installs the AWS provider 6.75.0, signed by HashiCorp, in 10 s ([L71-L72](evidence/phase-4/08-terraform-checks-ci.txt#L71-L72)), and `validate` succeeds ([L83](evidence/phase-4/08-terraform-checks-ci.txt#L83)).
 - TFLint installs the AWS ruleset 0.50.0 and reports no findings ([L98-L99](evidence/phase-4/08-terraform-checks-ci.txt#L98-L99)).
 
+## EKS on Graviton
+
+[Evidence phase 5](evidence/phase-5/), files 01 to 10, recorded in one session of about 1 h 15 min, from `make platform` to `make destroy`. The account ID and the operator's IP address are masked in every file.
+
+**Setup:** Kubernetes 1.37 on EKS ([01 L633](evidence/phase-5/01-platform-apply.txt#L633)). One managed node group of Spot instances, `c7g.xlarge` or `c8g.xlarge` (Graviton, arm64), fixed at 2 nodes ([L1510-L1518](evidence/phase-5/01-platform-apply.txt#L1510-L1518), [L1547-L1550](evidence/phase-5/01-platform-apply.txt#L1547-L1550)). Both nodes came up as `c7g.xlarge` (4 vCPUs, 8 GiB), as seen with `kubectl get nodes` (not recorded). The public API endpoint accepts only the operator's IP address ([L679-L681](evidence/phase-5/01-platform-apply.txt#L679-L681)). The app starts with 2 replicas, one on each node ([05 L17-L20](evidence/phase-5/05-alb-config.txt#L17-L20)).
+
+### Build and tear down
+
+Wall times are in the first line of each file.
+
+| Step | Result | Wall time |
+|---|---|---|
+| `make platform` | 60 resources added ([01 L2025](evidence/phase-5/01-platform-apply.txt#L2025)). The cluster takes 9m1s ([L1972](evidence/phase-5/01-platform-apply.txt#L1972)), the NAT gateway 1m28s ([L1922](evidence/phase-5/01-platform-apply.txt#L1922)), the node group 1m10s ([L2010](evidence/phase-5/01-platform-apply.txt#L2010)) | 12m52s |
+| `make addons` | Both CRD files match their sha256 ([02 L12-L13](evidence/phase-5/02-addons.txt#L12-L13)), the controller is `deployed` ([L67](evidence/phase-5/02-addons.txt#L67)), and the GatewayClass is accepted ([L75-L76](evidence/phase-5/02-addons.txt#L75-L76)) | 2m05s |
+| `make app-eks` | The chart is installed with the image from ECR, pulled by digest ([03 L21-L23](evidence/phase-5/03-app-eks.txt#L21-L23)) | 57 s |
+| `make verify` | 2 nodes and 14 pods Ready, the Gateway programmed. Through the ALB, `/health` returns 200 and a search returns 7 results ([04 L3-L30](evidence/phase-5/04-verify.txt#L3-L30)) | 1m40s |
+| `make destroy` | The app release goes first, so the controller deletes the ALB it created for the Gateway. No load balancer, target group or controller security group is left before Terraform runs ([10 L40-L47](evidence/phase-5/10-destroy.txt#L40-L47)). Then 60 resources are destroyed ([L2339](evidence/phase-5/10-destroy.txt#L2339)), and no cluster, VPC or Elastic IP is left ([L2349-L2350](evidence/phase-5/10-destroy.txt#L2349-L2350)). The node group takes longest, 8m16s ([L2266](evidence/phase-5/10-destroy.txt#L2266)) | 14m29s |
+
+### Load balancer settings
+
+[Evidence 05](evidence/phase-5/05-alb-config.txt), read back with the AWS CLI right after the install, with no load.
+
+- **Pod IPs as targets:** the controller creates a TargetGroupBinding of type `ip` ([L22-L24](evidence/phase-5/05-alb-config.txt#L22-L24)), and each target is a pod IP on port 7860 ([L46-L47](evidence/phase-5/05-alb-config.txt#L46-L47)).
+- **Health check from the chart:** `/health` every 15 s, timeout 5 s, 3 checks to become healthy or unhealthy, codes 200-399 ([L31-L36](evidence/phase-5/05-alb-config.txt#L31-L36)). The values are set explicitly, so they do not depend on controller defaults.
+- **Deregistration delay 30 s** ([L41](evidence/phase-5/05-alb-config.txt#L41)) instead of the default 300 s, to match the pod's 30 s termination grace period.
+- **The first two pods have no readiness gate** ([L18-L20](evidence/phase-5/05-alb-config.txt#L18-L20)). The controller's webhook adds the gate when a pod is created, and only once the TargetGroupBinding exists, which happens after the chart is installed. Pods created later have it (`1/1`, [06 L119](evidence/phase-5/06-per-pod-load.txt#L119)).
+
+### CPU and memory per pod on Graviton
+
+[Evidence 06](evidence/phase-5/06-per-pod-load.txt). Same levels and duration as on x86 ([CPU and memory per pod](#cpu-and-memory-per-pod)), with the chart's 2-CPU limit. A client pod sends `/search` straight to one pod's IP (no Service, no ALB), 30 s per level. CPU comes from the pod's cgroup counter (`cpu.stat`) over the real load time. Peak memory is `memory.peak`, which only grows from container start.
+
+| Concurrent requests | Requests/s | p50 | CPU (cores) | Peak memory | Evidence |
+|---|---|---|---|---|---|
+| 1 | 2.07 | 0.49 s | 2.01 | 803 MiB | [L72-L80](evidence/phase-5/06-per-pod-load.txt#L72-L80) |
+| 2 | 1.83 | 0.98 s | 2.01 | 850 MiB | [L82-L90](evidence/phase-5/06-per-pod-load.txt#L82-L90) |
+| 4 | 2.07 | 1.91 s | 2.01 | 936 MiB | [L92-L100](evidence/phase-5/06-per-pod-load.txt#L92-L100) |
+| 8 | 2.13 | 3.49 s | 2.00 | 1116 MiB | [L102-L110](evidence/phase-5/06-per-pod-load.txt#L102-L110) |
+
+- **About twice the x86 laptop:** one request takes 0.49 s instead of 0.98 s, so a pod serves about 2 requests/s instead of 1. The CPU limit is the same, so this compares the two setups, not CPU families in general.
+- **Same shape as on x86:** throughput is the same at every level, and more concurrent requests only wait longer.
+- **Memory:** 1116 MiB at 8 concurrent requests, 73% of the 1536 MiB limit.
+- **Startup:** both pods are Ready 21 to 22 s after creation, model loading included ([L61-L64](evidence/phase-5/06-per-pod-load.txt#L61-L64)).
+- The client pod used 0.3 s of CPU per level ([L76](evidence/phase-5/06-per-pod-load.txt#L76)), so it did not limit the test.
+
+### Autoscaling through the ALB
+
+[Evidence 07](evidence/phase-5/07-hpa-alb.txt). A client pod sends `/search` to the ALB hostname from 4 threads for 300 s, like the kind test ([Autoscaling on one node](#autoscaling-on-one-node)).
+
+| Time (UTC) | What happened |
+|---|---|
+| 10:54:05 | Load running; 2 replicas, CPU 0% (metrics not yet updated) ([L75-L81](evidence/phase-5/07-hpa-alb.txt#L75-L81)) |
+| 10:54:30 | The HPA reads 108% and has added 2 pods, one on each node ([L82-L88](evidence/phase-5/07-hpa-alb.txt#L82-L88)) |
+| 10:54:54 | Both new pods Ready, 29 s after creation ([L330](evidence/phase-5/07-hpa-alb.txt#L330), [L332](evidence/phase-5/07-hpa-alb.txt#L332)) |
+
+- **No errors:** all 1456 requests returned 200 ([L201](evidence/phase-5/07-hpa-alb.txt#L201)).
+- **Throughput increased, unlike on kind:** from 3.77 requests/s with 2 pods to about 5 with 4, and p50 fell from 1.03 s to about 0.75 s ([L203-L212](evidence/phase-5/07-hpa-alb.txt#L203-L212)). Each node has its own CPUs.
+- **The client set the limit, not the cluster.** 4 threads that each wait about 0.75 s per reply can send at most 4 / 0.75 ≈ 5.3 requests/s (Little's law). Each pod used 1.3 to 1.6 cores, below its 2-core limit ([L146-L156](evidence/phase-5/07-hpa-alb.txt#L146-L156)). 4 pods should serve about 8 requests/s; that needs a client with more threads.
+
+### Rollout under load
+
+[Evidence 08](evidence/phase-5/08-rollout-under-load.txt). The same 4-thread client through the ALB. Once 4 replicas are Ready, `kubectl rollout restart`. The chart sets a 10 s `preStop` sleep, a 30 s termination grace period, a 30 s deregistration delay and the readiness gate. The `DELETING` column shows a pod's deadline: the deletion time plus 30 s.
+
+| Time (UTC) | What happened |
+|---|---|
+| 11:07:45 | `rollout restart` ([L129-L130](evidence/phase-5/08-rollout-under-load.txt#L129-L130)): one old pod is deleted and two new pods are created |
+| 11:07:47 | The old pod's target is `draining` while the pod is still in its `preStop` sleep ([L133-L144](evidence/phase-5/08-rollout-under-load.txt#L133-L144)) |
+| 11:07:58 | One new target is `initial`, the other already `healthy`; neither new pod is Ready yet ([L145-L157](evidence/phase-5/08-rollout-under-load.txt#L145-L157)) |
+| 11:08:15 | Both new pods Ready ([L526-L527](evidence/phase-5/08-rollout-under-load.txt#L526-L527)), and only then are the next two old pods deleted ([L177-L180](evidence/phase-5/08-rollout-under-load.txt#L177-L180)). The first old target is gone, about 30 s after its pod was deleted ([L171-L176](evidence/phase-5/08-rollout-under-load.txt#L171-L176)) |
+| 11:08:50 | Last new pod Ready ([L528](evidence/phase-5/08-rollout-under-load.txt#L528)): the rollout took about 65 s |
+| 11:09:14 | 4 new targets healthy, no old target left ([L234-L238](evidence/phase-5/08-rollout-under-load.txt#L234-L238)) |
+
+- **No errors:** all 1390 requests returned 200 ([L324](evidence/phase-5/08-rollout-under-load.txt#L324)), at 3.83 to 5.10 requests/s in each 30 s window ([L326-L335](evidence/phase-5/08-rollout-under-load.txt#L326-L335)).
+- **Old pods leave the ALB before they stop:** the target is `draining` within 2 s, so the ALB sends it no new requests. Meanwhile the `preStop` sleep keeps the app running for requests already in flight.
+- **New pods join the ALB before they count as Ready:** the readiness gate holds a pod until its target is healthy, and the rollout deletes the next old pod only after that.
+
+### Node drain under load
+
+[Evidence 09](evidence/phase-5/09-drain-under-load.txt). 2 replicas, one per node. One client thread through the ALB for 180 s, placed on the other node, because `kubectl drain` refuses to evict a pod without a controller. The app's PodDisruptionBudget allows 1 disruption ([L25-L29](evidence/phase-5/09-drain-under-load.txt#L25-L29)).
+
+- **Drain in 17 s:** the app pod, a controller pod, a CoreDNS pod and a metrics-server pod are evicted ([L70-L91](evidence/phase-5/09-drain-under-load.txt#L70-L91)).
+- **The ALB follows:** the evicted pod's target is `draining` in the next sample ([L79-L80](evidence/phase-5/09-drain-under-load.txt#L79-L80)). The replacement on the other node has a healthy target at 11:19:17 and is Ready by 11:19:28 ([L101-L113](evidence/phase-5/09-drain-under-load.txt#L101-L113)), 22 to 33 s after the eviction.
+- **No errors:** all 399 requests returned 200, p50 0.42 to 0.48 s ([L175-L182](evidence/phase-5/09-drain-under-load.txt#L175-L182)).
+- **Nothing moves back after `uncordon`:** all three app pods (the HPA added a third during the drain), both controller pods, both CoreDNS pods and both metrics-server pods stay on one node ([L268-L289](evidence/phase-5/09-drain-under-load.txt#L268-L289)). Topology spread applies only when a pod is scheduled.
+- **The controller has no PodDisruptionBudget** ([L25-L29](evidence/phase-5/09-drain-under-load.txt#L25-L29)), so with both its pods on one node, a drain evicts both at once.
+
 ## Issues met while building
 
-These were observed during setup and were not recorded again as evidence.
+Most of these were observed during setup and not recorded again as evidence.
 
 | Issue | What happened | Fix |
 |---|---|---|
@@ -177,11 +262,13 @@ These were observed during setup and were not recorded again as evidence.
 | Slow image downloads on a slow network | The kind node image took about 73 min, and kind shows no download progress. The metrics-server image took 13 min 47 s, past the Deployment's 600 s progress deadline, but the kubelet kept pulling and the pod started. | None needed. The progress deadline only marks the rollout as failed; it does not stop the pull. |
 | The Trivy vulnerability database could not be downloaded locally | The 142 MiB download failed three times: twice at the default 5 min timeout, and once with `connection reset by peer` after 7.5 min. Trivy does not resume a download. | The CVE scan runs only in CI, where the download took 8 s. The secret and config scans need no database and also run locally. |
 | Tool downloads failed on the home network | `mise lock` for Terraform, TFLint and the AWS CLI failed after 32 min. Long downloads from GitHub releases dropped after about 300 s. | Downloaded over a phone connection at about 730 KB/s: `mise lock` took 6 min 48 s and `mise install --locked` 212 s. |
+| CPU metrics trail the load | `kubectl top` and the HPA trail by 15 to 30 s: the HPA still read 0% CPU with the load already running ([07 L75-L76](evidence/phase-5/07-hpa-alb.txt#L75-L76)), so a 30 s load level can read as idle | CPU per load level is read from the pod's cgroup counter, divided by the real load time ([06 L72-L80](evidence/phase-5/06-per-pod-load.txt#L72-L80)) |
+| The Resource Groups Tagging API lists deleted resources | After `terraform destroy`, it still listed a NAT gateway, a security group, a subnet and two VPC endpoints that were already deleted ([10 L2342-L2347](evidence/phase-5/10-destroy.txt#L2342-L2347)). In an earlier session, it still listed them 21 min after deletion. | The destroy script checks for leftovers with the EKS, EC2 and ELB APIs, and prints the Tagging API list only as a report |
+| Account ID in raw Terraform output | `apply` and `destroy` print the account ID in refresh lines (data source IDs, IAM and KMS ARNs). The output of `terraform destroy` cannot be piped through a filter, because its `yes` prompt has no newline and would not show. | Only masked copies of the logs are kept and published; the raw logs are deleted |
 
-## Not proven on kind
+## Not proven yet
 
-These are checked on EKS:
+The three gaps left on kind (Graviton numbers, added capacity on separate nodes, and the ALB with draining) are covered in [EKS on Graviton](#eks-on-graviton). Still open:
 
-- CPU and memory numbers on Graviton (arm64).
-- Added capacity from more pods on separate nodes, and replicas spread over two nodes.
-- The ALB created from the Gateway: pod IP targets, health checks, and connection draining during a rollout.
+- **Full capacity of 4 pods**, about 8 requests/s through the ALB. The 4-thread client stopped at about 5 ([Autoscaling through the ALB](#autoscaling-through-the-alb)).
+- **Spreading pods again after a node comes back.** Nothing moves them; they spread only when they are recreated ([Node drain under load](#node-drain-under-load)).

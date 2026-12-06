@@ -1,0 +1,47 @@
+# Recorded 2026-12-06 10:42 UTC. EKS right after make app-eks, no load: readiness gates on the first pods, and the target group settings that come from the chart.
+# Helper functions used in this file:
+pods ()
+{
+    kubectl -n historical-qa-retrieval get pods -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,IP:.status.podIP,READY:.status.conditions[?(@.type=="Ready")].status,DELETING:.metadata.deletionTimestamp'
+}
+tg_config ()
+{
+    aws elbv2 describe-target-groups --target-group-arns "$TG" --query 'TargetGroups[0].{type:TargetType,protocol:Protocol,port:Port,path:HealthCheckPath,interval:HealthCheckIntervalSeconds,timeout:HealthCheckTimeoutSeconds,healthy:HealthyThresholdCount,unhealthy:UnhealthyThresholdCount,matcher:Matcher.HttpCode}' --output json;
+    aws elbv2 describe-target-group-attributes --target-group-arn "$TG" --query "Attributes[?Key=='deregistration_delay.timeout_seconds']" --output json
+}
+targets ()
+{
+    aws elbv2 describe-target-health --target-group-arn "$TG" --query 'TargetHealthDescriptions[].[Target.Id,Target.Port,TargetHealth.State,TargetHealth.Reason]' --output text | sort
+}
+
+$ kubectl -n historical-qa-retrieval get pods -o wide
+NAME                                       READY   STATUS    RESTARTS   AGE    IP            NODE                          NOMINATED NODE   READINESS GATES
+historical-qa-retrieval-56c8895c46-46kvw   1/1     Running   0          5m9s   10.0.22.193   ip-10-0-27-140.ec2.internal   <none>           <none>
+historical-qa-retrieval-56c8895c46-9gjpd   1/1     Running   0          5m9s   10.0.7.166    ip-10-0-5-86.ec2.internal     <none>           <none>
+
+$ kubectl -n historical-qa-retrieval get targetgroupbindings
+NAME                               SERVICE-NAME              SERVICE-PORT   TARGET-TYPE   AGE
+k8s-historic-historic-ec88cc454a   historical-qa-retrieval   80             ip            5m8s
+
+$ tg_config
+{
+    "type": "ip",
+    "protocol": "HTTP",
+    "port": 1,
+    "path": "/health",
+    "interval": 15,
+    "timeout": 5,
+    "healthy": 3,
+    "unhealthy": 3,
+    "matcher": "200-399"
+}
+[
+    {
+        "Key": "deregistration_delay.timeout_seconds",
+        "Value": "30"
+    }
+]
+
+$ targets
+10.0.22.193	7860	healthy	None
+10.0.7.166	7860	healthy	None

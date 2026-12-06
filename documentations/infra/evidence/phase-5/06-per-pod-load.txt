@@ -1,0 +1,120 @@
+# Recorded 2026-12-06 10:44 UTC. Per-pod numbers on Graviton (c7g.xlarge, arm64, CPU limit 2): a client pod sends /search straight to one app pod IP (no load balancer, no Service), 30 s per level.
+# App pod CPU: difference of usage_usec in the container cgroup (cpu.stat) divided by the real load time. memory.peak is cumulative since the container started, so it includes model loading.
+# Load client script (arguments: clients, seconds, URL):
+
+import collections, statistics, sys, threading, time, urllib.request, urllib.error
+n, secs, url = int(sys.argv[1]), float(sys.argv[2]), sys.argv[3]
+t0 = time.time(); end = t0 + secs; done = []; codes = collections.Counter(); lock = threading.Lock()
+def worker():
+    while time.time() < end:
+        t = time.time()
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                r.read()
+                code = r.status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        except OSError as e:
+            code = type(e).__name__
+        with lock:
+            codes[code] += 1
+            if code == 200:
+                done.append((time.time() - t0, time.time() - t))
+        if code != 200:
+            print(f"{time.time() - t0:.0f}s", code, flush=True)
+threads = [threading.Thread(target=worker) for _ in range(n)]
+[t.start() for t in threads]; [t.join() for t in threads]
+print("codes", dict(codes))
+print(f"client CPU {time.process_time():.1f} s over {time.time() - t0:.1f} s")
+for b in range(0, int(secs), 30):
+    lat = [l for (f, l) in done if b <= f < b + 30]
+    if lat:
+        print(f"{b:>3}-{b + 30:<3}s ok={len(lat):3d} rps={len(lat) / 30:.2f} p50={statistics.median(lat):.2f}s")
+
+# Helper functions used in this file:
+ready_times ()
+{
+    kubectl -n historical-qa-retrieval get pods -o custom-columns='POD:.metadata.name,CREATED:.metadata.creationTimestamp,READY_AT:.status.conditions[?(@.type=="Ready")].lastTransitionTime'
+}
+cpu_usec ()
+{
+    kubectl -n historical-qa-retrieval exec "$POD" -- cat /sys/fs/cgroup/cpu.stat | awk '$1 == "usage_usec" {print $2}'
+}
+peak ()
+{
+    kubectl -n historical-qa-retrieval exec "$POD" -- cat /sys/fs/cgroup/memory.peak
+}
+bench ()
+{
+    local before after out;
+    before=$(cpu_usec);
+    kubectl -n default run hqa-load --image="$IMG" --image-pull-policy="$PULL" --restart=Never --command -- python -c "$LOADC" "$1" 30 "http://$PIP:7860/search?q=Sumpah+Pemuda";
+    kubectl -n default wait --for=condition=Ready pod/hqa-load --timeout=60s;
+    out=$(kubectl -n default logs -f hqa-load);
+    printf '%s\n' "$out";
+    after=$(cpu_usec);
+    kubectl -n default delete pod hqa-load;
+    printf '%s\n' "$out" | awk -v a="$before" -v b="$after" '$1 == "client" && $2 == "CPU" { printf "app pod CPU: %.2f cores (%d us of CPU over %s s of load)\n", (b - a) / ($6 * 1e6), b - a, $6 }';
+    echo "memory.peak (cumulative since container start): $(peak)"
+}
+
+$ ready_times
+POD                                        CREATED                READY_AT
+historical-qa-retrieval-56c8895c46-46kvw   2026-12-06T10:37:39Z   2026-12-06T10:38:01Z
+historical-qa-retrieval-56c8895c46-9gjpd   2026-12-06T10:37:39Z   2026-12-06T10:38:00Z
+
+$ echo "$POD $PIP"
+historical-qa-retrieval-56c8895c46-46kvw 10.0.22.193
+
+$ peak
+807669760
+
+$ bench 1
+pod/hqa-load created
+pod/hqa-load condition met
+codes {200: 63}
+client CPU 0.3 s over 30.2 s
+  0-30 s ok= 62 rps=2.07 p50=0.49s
+pod "hqa-load" deleted from default namespace
+app pod CPU: 2.01 cores (60606082 us of CPU over 30.2 s of load)
+memory.peak (cumulative since container start): 842448896
+
+$ bench 2
+pod/hqa-load created
+pod/hqa-load condition met
+codes {200: 57}
+client CPU 0.3 s over 30.7 s
+  0-30 s ok= 55 rps=1.83 p50=0.98s
+pod "hqa-load" deleted from default namespace
+app pod CPU: 2.01 cores (61621596 us of CPU over 30.7 s of load)
+memory.peak (cumulative since container start): 891084800
+
+$ bench 4
+pod/hqa-load created
+pod/hqa-load condition met
+codes {200: 66}
+client CPU 0.3 s over 30.7 s
+  0-30 s ok= 62 rps=2.07 p50=1.91s
+pod "hqa-load" deleted from default namespace
+app pod CPU: 2.01 cores (61634398 us of CPU over 30.7 s of load)
+memory.peak (cumulative since container start): 981295104
+
+$ bench 8
+pod/hqa-load created
+pod/hqa-load condition met
+codes {200: 72}
+client CPU 0.3 s over 32.0 s
+  0-30 s ok= 64 rps=2.13 p50=3.49s
+pod "hqa-load" deleted from default namespace
+app pod CPU: 2.00 cores (64082935 us of CPU over 32.0 s of load)
+memory.peak (cumulative since container start): 1169829888
+
+$ kubectl -n historical-qa-retrieval get hpa
+NAME                      REFERENCE                            TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 66%/70%   2         4         3          10m
+
+$ kubectl -n historical-qa-retrieval get pods -o wide
+NAME                                       READY   STATUS    RESTARTS   AGE     IP            NODE                          NOMINATED NODE   READINESS GATES
+historical-qa-retrieval-56c8895c46-46kvw   1/1     Running   0          10m     10.0.22.193   ip-10-0-27-140.ec2.internal   <none>           <none>
+historical-qa-retrieval-56c8895c46-4dwbp   1/1     Running   0          2m41s   10.0.10.75    ip-10-0-5-86.ec2.internal     <none>           1/1
+historical-qa-retrieval-56c8895c46-9gjpd   1/1     Running   0          10m     10.0.7.166    ip-10-0-5-86.ec2.internal     <none>           <none>

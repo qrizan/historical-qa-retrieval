@@ -1,0 +1,339 @@
+# Recorded 2026-12-06 10:53 UTC. HPA through the ALB: a client pod sends /search to the ALB hostname from 4 threads for 300 s, like the phase 2 test on kind. Requests leave through the NAT gateway and come back in through the public ALB.
+# Load client script (arguments: clients, seconds, URL):
+
+import collections, statistics, sys, threading, time, urllib.request, urllib.error
+n, secs, url = int(sys.argv[1]), float(sys.argv[2]), sys.argv[3]
+t0 = time.time(); end = t0 + secs; done = []; codes = collections.Counter(); lock = threading.Lock()
+def worker():
+    while time.time() < end:
+        t = time.time()
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                r.read()
+                code = r.status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        except OSError as e:
+            code = type(e).__name__
+        with lock:
+            codes[code] += 1
+            if code == 200:
+                done.append((time.time() - t0, time.time() - t))
+        if code != 200:
+            print(f"{time.time() - t0:.0f}s", code, flush=True)
+threads = [threading.Thread(target=worker) for _ in range(n)]
+[t.start() for t in threads]; [t.join() for t in threads]
+print("codes", dict(codes))
+print(f"client CPU {time.process_time():.1f} s over {time.time() - t0:.1f} s")
+for b in range(0, int(secs), 30):
+    lat = [l for (f, l) in done if b <= f < b + 30]
+    if lat:
+        print(f"{b:>3}-{b + 30:<3}s ok={len(lat):3d} rps={len(lat) / 30:.2f} p50={statistics.median(lat):.2f}s")
+
+# Helper functions used in this file:
+pods ()
+{
+    kubectl -n historical-qa-retrieval get pods -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,IP:.status.podIP,READY:.status.conditions[?(@.type=="Ready")].status,DELETING:.metadata.deletionTimestamp'
+}
+watch_scale ()
+{
+    for _ in $(seq 1 "$1");
+    do
+        echo "--- $(date -u +%T)";
+        kubectl -n historical-qa-retrieval get hpa --no-headers;
+        pods;
+        kubectl -n historical-qa-retrieval top pod --no-headers;
+        sleep 15;
+    done
+}
+ready_times ()
+{
+    kubectl -n historical-qa-retrieval get pods -o custom-columns='POD:.metadata.name,CREATED:.metadata.creationTimestamp,READY_AT:.status.conditions[?(@.type=="Ready")].lastTransitionTime'
+}
+
+$ kubectl -n historical-qa-retrieval get hpa
+NAME                      REFERENCE                            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2         4         2          16m
+
+$ pods
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+
+$ kubectl -n default run hqa-load --image="$IMG" --image-pull-policy="$PULL" --restart=Never --command -- python -c "$LOADC" 4 300 "http://$ALB/search?q=Sumpah+Pemuda"
+pod/hqa-load created
+
+$ kubectl -n default wait --for=condition=Ready pod/hqa-load --timeout=60s
+pod/hqa-load condition met
+
+$ kubectl -n default get pod hqa-load -o wide
+NAME       READY   STATUS    RESTARTS   AGE   IP           NODE                        NOMINATED NODE   READINESS GATES
+hqa-load   1/1     Running   0          6s    10.0.5.148   ip-10-0-5-86.ec2.internal   <none>           <none>
+
+# In the background while the client runs: watch_scale 22 (HPA, pods and kubectl top about every 17 s).
+$ kubectl -n default logs -f hqa-load
+--- 10:54:05
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2     4     2     16m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   883m    1110Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1278m   888Mi
+--- 10:54:30
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 108%/70%   2     4     2     16m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    False   <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    False   <none>
+historical-qa-retrieval-56c8895c46-46kvw   1963m   1110Mi
+historical-qa-retrieval-56c8895c46-9gjpd   2002m   930Mi
+--- 10:54:55
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 195%/70%   2     4     4     17m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1841m   1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   704m    844Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1816m   930Mi
+historical-qa-retrieval-56c8895c46-d978m   1256m   844Mi
+--- 10:55:22
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 182%/70%   2     4     4     17m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1485m   1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1463m   928Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1620m   930Mi
+historical-qa-retrieval-56c8895c46-d978m   1499m   887Mi
+--- 10:55:47
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 151%/70%   2     4     4     18m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1391m   1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1425m   928Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1392m   930Mi
+historical-qa-retrieval-56c8895c46-d978m   1408m   889Mi
+--- 10:56:12
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 137%/70%   2     4     4     18m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1427m   1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1433m   928Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1397m   930Mi
+historical-qa-retrieval-56c8895c46-d978m   1362m   889Mi
+--- 10:56:37
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 140%/70%   2     4     4     19m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1436m   1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1491m   930Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1453m   930Mi
+historical-qa-retrieval-56c8895c46-d978m   1500m   889Mi
+--- 10:57:02
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 147%/70%   2     4     4     19m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1429m   1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1340m   930Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1415m   930Mi
+historical-qa-retrieval-56c8895c46-d978m   1562m   889Mi
+--- 10:57:27
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 147%/70%   2     4     4     19m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1473m   1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1481m   930Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1575m   930Mi
+historical-qa-retrieval-56c8895c46-d978m   1550m   930Mi
+--- 10:57:52
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 151%/70%   2     4     4     20m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1548m   1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1365m   930Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1274m   930Mi
+historical-qa-retrieval-56c8895c46-d978m   1376m   930Mi
+--- 10:58:17
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 140%/70%   2     4     4     20m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1368m   1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1497m   930Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1479m   930Mi
+historical-qa-retrieval-56c8895c46-d978m   1487m   930Mi
+--- 10:58:42
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 139%/70%   2     4     4     21m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1500m   1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1411m   930Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1496m   930Mi
+historical-qa-retrieval-56c8895c46-d978m   1425m   930Mi
+codes {200: 1456}
+client CPU 2.1 s over 300.4 s
+  0-30 s ok=113 rps=3.77 p50=1.03s
+ 30-60 s ok=136 rps=4.53 p50=0.83s
+ 60-90 s ok=149 rps=4.97 p50=0.75s
+ 90-120s ok=145 rps=4.83 p50=0.84s
+120-150s ok=151 rps=5.03 p50=0.76s
+150-180s ok=149 rps=4.97 p50=0.76s
+180-210s ok=157 rps=5.23 p50=0.71s
+210-240s ok=146 rps=4.87 p50=0.77s
+240-270s ok=151 rps=5.03 p50=0.72s
+270-300s ok=155 rps=5.17 p50=0.73s
+
+--- 10:59:07
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 145%/70%   2     4     4     21m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   351m    1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1212m   930Mi
+historical-qa-retrieval-56c8895c46-9gjpd   652m    930Mi
+historical-qa-retrieval-56c8895c46-d978m   1003m   929Mi
+--- 10:59:32
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 80%/70%   2     4     4     21m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1m    1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   2m    930Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1m    930Mi
+historical-qa-retrieval-56c8895c46-d978m   1m    930Mi
+--- 10:59:58
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2     4     4     22m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1m    1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1m    930Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1m    930Mi
+historical-qa-retrieval-56c8895c46-d978m   1m    930Mi
+--- 11:00:23
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2     4     4     22m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1m    1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1m    929Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1m    930Mi
+historical-qa-retrieval-56c8895c46-d978m   1m    930Mi
+--- 11:00:48
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2     4     4     23m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1m    1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   2m    930Mi
+historical-qa-retrieval-56c8895c46-9gjpd   2m    930Mi
+historical-qa-retrieval-56c8895c46-d978m   1m    929Mi
+--- 11:01:15
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2     4     4     23m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1m    1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1m    930Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1m    930Mi
+historical-qa-retrieval-56c8895c46-d978m   1m    930Mi
+--- 11:01:40
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2     4     4     24m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1m    1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1m    929Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1m    930Mi
+historical-qa-retrieval-56c8895c46-d978m   1m    930Mi
+--- 11:02:05
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2     4     4     24m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1m    1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1m    929Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1m    930Mi
+historical-qa-retrieval-56c8895c46-d978m   1m    929Mi
+--- 11:02:30
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2     4     4     24m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1m    1109Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1m    929Mi
+historical-qa-retrieval-56c8895c46-9gjpd   2m    930Mi
+historical-qa-retrieval-56c8895c46-d978m   1m    929Mi
+--- 11:02:55
+historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2     4     4     25m
+POD                                        NODE                          IP            READY   DELETING
+historical-qa-retrieval-56c8895c46-46kvw   ip-10-0-27-140.ec2.internal   10.0.22.193   True    <none>
+historical-qa-retrieval-56c8895c46-6n2r4   ip-10-0-27-140.ec2.internal   10.0.22.51    True    <none>
+historical-qa-retrieval-56c8895c46-9gjpd   ip-10-0-5-86.ec2.internal     10.0.7.166    True    <none>
+historical-qa-retrieval-56c8895c46-d978m   ip-10-0-5-86.ec2.internal     10.0.1.119    True    <none>
+historical-qa-retrieval-56c8895c46-46kvw   1m    1110Mi
+historical-qa-retrieval-56c8895c46-6n2r4   1m    929Mi
+historical-qa-retrieval-56c8895c46-9gjpd   1m    930Mi
+historical-qa-retrieval-56c8895c46-d978m   1m    930Mi
+$ kubectl -n default delete pod hqa-load
+pod "hqa-load" deleted from default namespace
+
+$ ready_times
+POD                                        CREATED                READY_AT
+historical-qa-retrieval-56c8895c46-46kvw   2026-12-06T10:37:39Z   2026-12-06T10:38:01Z
+historical-qa-retrieval-56c8895c46-6n2r4   2026-12-06T10:54:25Z   2026-12-06T10:54:54Z
+historical-qa-retrieval-56c8895c46-9gjpd   2026-12-06T10:37:39Z   2026-12-06T10:38:00Z
+historical-qa-retrieval-56c8895c46-d978m   2026-12-06T10:54:25Z   2026-12-06T10:54:54Z
+
+$ kubectl -n historical-qa-retrieval get pods -o wide
+NAME                                       READY   STATUS    RESTARTS   AGE    IP            NODE                          NOMINATED NODE   READINESS GATES
+historical-qa-retrieval-56c8895c46-46kvw   1/1     Running   0          25m    10.0.22.193   ip-10-0-27-140.ec2.internal   <none>           <none>
+historical-qa-retrieval-56c8895c46-6n2r4   1/1     Running   0          9m5s   10.0.22.51    ip-10-0-27-140.ec2.internal   <none>           1/1
+historical-qa-retrieval-56c8895c46-9gjpd   1/1     Running   0          25m    10.0.7.166    ip-10-0-5-86.ec2.internal     <none>           <none>
+historical-qa-retrieval-56c8895c46-d978m   1/1     Running   0          9m5s   10.0.1.119    ip-10-0-5-86.ec2.internal     <none>           1/1

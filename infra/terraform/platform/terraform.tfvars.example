@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (git-ignored) and fill in real values.
+# cluster_endpoint_allowed_cidrs: your public IPv4 address as /32.
+region                         = "us-east-1"
+account_id                     = "123456789012"
+availability_zone_ids          = ["use1-az6", "use1-az5"]
+cluster_endpoint_allowed_cidrs = ["203.0.113.10/32"]

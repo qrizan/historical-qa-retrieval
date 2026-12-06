@@ -16,6 +16,8 @@ spec:
     spec:
       serviceAccountName: {{ .Release.Name }}
       automountServiceAccountToken: false
+      # Covers the preStop sleep and the requests still in flight (see values.yaml).
+      terminationGracePeriodSeconds: {{ .Values.shutdown.terminationGracePeriodSeconds }}
       # Meets the Pod Security "restricted" profile.
       securityContext:
         runAsNonRoot: true
@@ -34,7 +36,7 @@ spec:
               {{- include "historical-qa-retrieval.selectorLabels" . | nindent 14 }}
       containers:
         - name: app
-          image: "{{ .Values.image.repository }}:{{ required "image.tag is required (full git commit SHA)" .Values.image.tag }}"
+          image: "{{ .Values.image.repository }}:{{ required "image.tag is required (full git commit SHA)" .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http
@@ -58,6 +60,12 @@ spec:
               path: /health
               port: http
             {{- toYaml .Values.probes.liveness | nindent 12 }}
+          # Keeps serving while the load balancer deregisters the pod, then SIGTERM.
+          # The kubelet runs the sleep, so the image needs no sleep binary.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ .Values.shutdown.preStopSleepSeconds }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           securityContext:
