@@ -34,6 +34,10 @@ jobs:
     if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # make targets run tools through `mise exec`, which would otherwise install
+    # the configured tools this job does not use (uv, aws-cli).
+    env:
+      MISE_AUTO_INSTALL: "false"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,16 +86,10 @@ jobs:
       - name: Create the kind cluster
         run: kind create cluster --config deploy/kind/cluster.yaml --wait 5m
 
-      # Release files are checked against known checksums before they are applied.
+      # The same target the operator runs: each release file is checked against
+      # its sha256 in versions.mk before it is applied.
       - name: Install the Gateway API and AWS Load Balancer Controller CRDs
-        run: |
-          fetch() { curl -fsSL -o "$2" "$1" && echo "$3  $2" | sha256sum --check; }
-          fetch https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.0/standard-install.yaml \
-            "$RUNNER_TEMP/gateway-api.yaml" a557172e8348f758479e9ee4000bbbb4b4aa48302a6b73461823ea5349bad56d
-          fetch https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v3.7.1/config/crd/gateway/gateway-crds.yaml \
-            "$RUNNER_TEMP/lbc-crds.yaml" e94736cb073d04622d91882626babc4c14acec4f114ec3ea22218c92a4b1515b
-          kubectl apply --server-side -f "$RUNNER_TEMP/gateway-api.yaml" -f "$RUNNER_TEMP/lbc-crds.yaml"
-          kubectl wait --for condition=Established crd --all --timeout=60s
+        run: make crds KUBE_CONTEXT=kind-historical-qa-retrieval
 
       - name: Pod Security rejects a plain pod in the app namespace
         run: |
