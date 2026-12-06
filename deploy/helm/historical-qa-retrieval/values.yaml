@@ -68,3 +68,12 @@ probes:
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 6
+
+# Graceful shutdown behind a load balancer. When a pod is deleted, it is taken
+# out of the load balancer and sent SIGTERM at the same time; the preStop sleep
+# keeps it serving until the load balancer has stopped sending new requests.
+# The grace period includes the sleep; the rest is for requests still in flight,
+# and the target group's deregistration delay is set to the same length.
+shutdown:
+  preStopSleepSeconds: 10
+  terminationGracePeriodSeconds: 30

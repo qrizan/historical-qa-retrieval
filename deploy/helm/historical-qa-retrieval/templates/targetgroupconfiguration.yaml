@@ -12,7 +12,20 @@ spec:
     # Register pod IPs directly instead of node ports: the Service stays ClusterIP
     # and the load balancer health-checks every pod.
     targetType: ip
-    # This block replaces every health check setting; unset fields use the ALB defaults.
+    # This block replaces the whole health check, and the controller's defaults for
+    # unset fields are not the documented AWS defaults, so every value is set here.
+    # They are the values the controller applied when only the path was set.
     healthCheckConfig:
       healthCheckPath: /health
+      healthCheckInterval: 15
+      healthCheckTimeout: 5
+      healthyThresholdCount: 3
+      unhealthyThresholdCount: 3
+      matcher:
+        httpCode: "200-399"
+    # A deleted pod is gone within its termination grace period, so draining for
+    # longer only keeps targets that no longer exist.
+    targetGroupAttributes:
+      - key: deregistration_delay.timeout_seconds
+        value: {{ .Values.shutdown.terminationGracePeriodSeconds | quote }}
 {{- end }}

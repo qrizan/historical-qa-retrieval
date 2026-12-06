@@ -2,6 +2,10 @@
 # Pod Security Admission applies the "restricted" profile in all three modes:
 # enforce rejects non-compliant pods, warn shows violations at install time,
 # audit records them. The profile version is pinned to the cluster's minor version.
+# On EKS, the AWS Load Balancer Controller adds a readiness gate to new pods here:
+# a pod counts as Ready only once its load balancer target is healthy, so a
+# rollout does not stop old pods first. Without the controller (kind) the label
+# has no effect.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -13,3 +17,4 @@ metadata:
     pod-security.kubernetes.io/warn-version: v1.37
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/audit-version: v1.37
+    elbv2.k8s.aws/pod-readiness-gate-inject: enabled
