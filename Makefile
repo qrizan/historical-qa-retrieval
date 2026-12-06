@@ -111,6 +111,29 @@ app:
 	  --wait=watcher \
 	  --timeout 10m
 
+# The app on EKS, after make addons. The image is pulled from ECR by digest: the
+# repository URL (bootstrap output) and the digest of IMAGE_TAG are looked up
+# here and kept in shell variables, because the URL contains the account ID and
+# make prints every command it runs. A tag that is not in ECR stops the target.
+# ECR is in the same region as the cluster; ${repo#*/} is the repository name.
+.PHONY: app-eks
+app-eks:
+	@test -n "$(IMAGE_TAG)" || { echo "IMAGE_TAG is required: full git commit SHA of an image in ECR"; exit 1; }
+	repo=$$($(TERRAFORM) -chdir=$(BOOTSTRAP_DIR) output -raw ecr_repository_url) && \
+	  region=$$($(TF_OUTPUT) region) && \
+	  digest=$$($(AWS) ecr describe-images --region "$$region" --repository-name "$${repo#*/}" \
+	    --image-ids imageTag=$(IMAGE_TAG) --query 'imageDetails[0].imageDigest' --output text) && \
+	  $(KUBECTL) --context $(EKS_CONTEXT) apply --server-side -f deploy/namespace.yaml && \
+	  $(HELM) upgrade --install $(APP_NAME) $(APP_CHART) \
+	    --kube-context $(EKS_CONTEXT) \
+	    --namespace $(APP_NAMESPACE) \
+	    --values deploy/eks/app-values.yaml \
+	    --set image.repository="$$repo" \
+	    --set image.tag=$(IMAGE_TAG) \
+	    --set image.digest="$$digest" \
+	    --wait=watcher \
+	    --timeout 10m
+
 # Removes the platform layer in a safe order (see scripts/destroy.sh): Kubernetes
 # objects that own AWS load balancers first, then terraform destroy, which shows
 # the plan and asks for confirmation, then a check for leftover tagged resources.

@@ -34,7 +34,7 @@ spec:
               {{- include "historical-qa-retrieval.selectorLabels" . | nindent 14 }}
       containers:
         - name: app
-          image: "{{ .Values.image.repository }}:{{ required "image.tag is required (full git commit SHA)" .Values.image.tag }}"
+          image: "{{ .Values.image.repository }}:{{ required "image.tag is required (full git commit SHA)" .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http

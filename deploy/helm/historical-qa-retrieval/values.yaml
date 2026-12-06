@@ -5,6 +5,9 @@ image:
   repository: historical-qa-retrieval
   # Full git commit SHA the image was built from. Required: there is no default tag.
   tag: ""
+  # Optional manifest digest (sha256:...) of that image in the registry. When set,
+  # the image is pulled by digest; the tag stays for the version label and for readers.
+  digest: ""
   pullPolicy: IfNotPresent
 
 service:
@@ -36,7 +39,7 @@ resources:
 autoscaling:
   # Two replicas at least, so a voluntary disruption never takes the app down.
   minReplicas: 2
-  # Sized for a single-node local cluster; real clusters override it to fit node capacity.
+  # Four pods fit both the local kind node and the two EKS nodes (three per node).
   maxReplicas: 4
   # Percent of the CPU request. A busy pod reaches about 200%, so 70% adds pods once
   # the pods are busy about a third of the time on average.
