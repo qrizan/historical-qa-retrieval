@@ -7,6 +7,9 @@ KUBECTL   := mise exec -- kubectl
 HELM      := mise exec -- helm
 AWS       := mise exec -- aws
 
+# Pinned versions of what is installed into the cluster.
+include versions.mk
+
 BOOTSTRAP_DIR := infra/terraform/bootstrap
 PLATFORM_DIR  := infra/terraform/platform
 
@@ -51,6 +54,24 @@ platform:
 	  --region "$$($(TERRAFORM) -chdir=$(PLATFORM_DIR) output -raw region)" \
 	  --alias $(EKS_CONTEXT) \
 	  --user-alias $(EKS_CONTEXT)
+
+# Gateway API CRDs and the controller's own gateway CRDs (versions.mk). Each
+# file is checked against its sha256 before it is applied; the files are
+# downloaded once, so the checked file is the one that is applied.
+# The Gateway API file also holds a ValidatingAdmissionPolicy and its binding,
+# which have no Established condition, so the wait selects CRDs only.
+GATEWAY_API_CRDS := https://github.com/kubernetes-sigs/gateway-api/releases/download/$(GATEWAY_API_VERSION)/standard-install.yaml
+LBC_CRDS         := https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/$(LBC_VERSION)/config/crd/gateway/gateway-crds.yaml
+
+.PHONY: crds
+crds:
+	tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+	  curl -fsSL -o "$$tmp/gateway-api.yaml" $(GATEWAY_API_CRDS) && \
+	  curl -fsSL -o "$$tmp/lbc-crds.yaml" $(LBC_CRDS) && \
+	  printf '%s  %s\n' $(GATEWAY_API_SHA256) "$$tmp/gateway-api.yaml" $(LBC_CRDS_SHA256) "$$tmp/lbc-crds.yaml" \
+	    | sha256sum --check && \
+	  $(KUBECTL) --context $(KUBE_CONTEXT) apply --server-side -f "$$tmp/gateway-api.yaml" -f "$$tmp/lbc-crds.yaml" && \
+	  $(KUBECTL) --context $(KUBE_CONTEXT) wait --for condition=Established --timeout=60s crd --all
 
 .PHONY: app
 app:
