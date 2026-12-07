@@ -39,8 +39,6 @@ module "aws_lb_controller_pod_identity" {
   }
 }
 
-
-
 # Role for the VPC CNI (aws-node), so its ENI and IP permissions are not on the
 # node role, where any process on the node could use them. The vpc-cni add-on
 # in cluster.tf creates the Pod Identity association.
