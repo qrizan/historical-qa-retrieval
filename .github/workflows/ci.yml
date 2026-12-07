@@ -120,11 +120,11 @@ jobs:
           fi
           grep 'Unsupported value: "pod"' "$RUNNER_TEMP/invalid.err"
 
-      # Report only: findings do not fail the job. The validate step above downloads
-      # the Terraform modules; their bundled examples are never deployed, so they are
-      # skipped. The module code itself is still scanned through the module calls.
+      # Any finding not listed in .trivyignore fails the job. The validate step above
+      # downloads the Terraform modules; their bundled examples are never deployed, so
+      # they are skipped. The module code itself is still scanned through the module calls.
       - name: Scan the Dockerfile, chart and Terraform
-        run: trivy config --skip-dirs artifacts --skip-dirs '**/.terraform/modules/*/examples' --helm-set image.tag="$GITHUB_SHA" .
+        run: trivy config --exit-code 1 --skip-dirs artifacts --skip-dirs '**/.terraform/modules/*/examples' --helm-set image.tag="$GITHUB_SHA" .
 
   image:
     name: Build, smoke test and scan the arm64 image, then push it from main
@@ -181,9 +181,10 @@ jobs:
             echo "::error::the app tried to reach Hugging Face"; exit 1
           fi
 
-      # Report only: findings do not fail the job.
+      # Fails on CRITICAL or HIGH vulnerabilities that have a fixed version, and on
+      # secrets, unless .trivyignore lists them. On main this also blocks the push to ECR.
       - name: Scan the image for vulnerabilities and secrets
-        run: trivy image --scanners vuln,secret "$IMAGE"
+        run: trivy image --scanners vuln,secret --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 "$IMAGE"
 
       # The role trusts only tokens from main, so this step works only on a push to main.
       - name: Get AWS credentials through GitHub OIDC

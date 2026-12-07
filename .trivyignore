@@ -1,0 +1,41 @@
+# Findings that Trivy skips. Each entry states why the risk is accepted.
+# Vulnerability exceptions carry an expiry date, after which they fail again.
+
+# --- trivy image ---
+
+# Fixed in Debian stable-security, but the pinned official python base image has not been rebuilt with the fix yet.
+# Bump the base image digest once it is.
+CVE-2026-107494 exp:2026-12-21
+CVE-2026-124851 exp:2026-12-21
+
+# msgpack vendored inside pip. pip never runs in the container at runtime.
+CVE-2026-114613 exp:2026-12-21
+
+# --- trivy config ---
+
+# No HEALTHCHECK in the Dockerfile: Kubernetes uses the startup, readiness and liveness probes defined in the chart.
+DS-0026
+
+# The chart sets no metadata.namespace; Helm installs it with --namespace.
+KSV-0110
+
+# The state bucket and the ECR repository use AWS managed encryption (SSE-S3, AES-256).
+# A customer managed KMS key is billed monthly in a layer that is never destroyed.
+AWS-0132
+AWS-0033
+
+# No server access logging for the state bucket: it needs a second bucket.
+# CloudTrail data events can audit access to state when needed.
+AWS-0089
+
+# No VPC Flow Logs and no EKS control plane logs: both are billed per GB and leave log groups behind after destroy.
+# The cluster is short-lived.
+AWS-0178
+AWS-0038
+
+# The public EKS API endpoint is limited to the operator's /32 and still needs IAM authentication.
+# Nodes use the private endpoint.
+AWS-0040
+
+# Node security group egress to any address (terraform-aws-modules/eks default): nodes reach the EKS API, ECR, S3, STS and public registries through the NAT gateway.
+AWS-0104
