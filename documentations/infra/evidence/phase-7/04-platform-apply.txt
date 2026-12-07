@@ -1,0 +1,2220 @@
+# Recorded 2026-12-07 13:40 UTC. Rebuild from zero, step 3: make platform in the fresh clone runs terraform init and apply of the platform layer (the plan is shown and answered yes), then writes the kubeconfig context. Same code and plan as phase 6. Account ID and operator IP (/32) masked, home directory shown as ~, terminal colours removed.
+$ time make platform
+mise exec -- terraform -chdir=infra/terraform/platform init -backend-config=backend.hcl
+Initializing the backend...
+
+Successfully configured the backend "s3"! Terraform will automatically
+use this backend unless the backend configuration changes.
+
+Initializing modules...
+Downloading registry.terraform.io/terraform-aws-modules/eks-pod-identity/aws 2.12.0 for vpc_cni_pod_identity...
+- vpc_cni_pod_identity in .terraform/modules/vpc_cni_pod_identity
+Downloading registry.terraform.io/terraform-aws-modules/eks-pod-identity/aws 2.12.0 for aws_lb_controller_pod_identity...
+- aws_lb_controller_pod_identity in .terraform/modules/aws_lb_controller_pod_identity
+Downloading registry.terraform.io/terraform-aws-modules/eks/aws 21.30.2 for eks...
+- eks in .terraform/modules/eks
+Downloading registry.terraform.io/terraform-aws-modules/vpc/aws 6.9.0 for vpc_endpoints...
+- vpc_endpoints in .terraform/modules/vpc_endpoints/modules/vpc-endpoints
+Downloading registry.terraform.io/terraform-aws-modules/vpc/aws 6.9.0 for vpc...
+- vpc in .terraform/modules/vpc
+- eks.fargate_profile in .terraform/modules/eks/modules/fargate-profile
+Downloading registry.terraform.io/terraform-aws-modules/kms/aws 4.0.0 for eks.kms...
+- eks.kms in .terraform/modules/eks.kms
+- eks.self_managed_node_group in .terraform/modules/eks/modules/self-managed-node-group
+- eks.eks_managed_node_group in .terraform/modules/eks/modules/eks-managed-node-group
+- eks.self_managed_node_group.user_data in .terraform/modules/eks/modules/_user_data
+- eks.eks_managed_node_group.user_data in .terraform/modules/eks/modules/_user_data
+
+Initializing provider plugins...
+- Reusing version 4.4.2 of hashicorp/tls from the dependency lock file
+- Reusing version 0.14.2 of hashicorp/time from the dependency lock file
+- Reusing version 2.4.1 of hashicorp/cloudinit from the dependency lock file
+- Reusing version 3.3.2 of hashicorp/null from the dependency lock file
+- Reusing version 6.75.0 of hashicorp/aws from the dependency lock file
+- Installing hashicorp/tls v4.4.2...
+- Installed hashicorp/tls v4.4.2 (signed by HashiCorp)
+- Installing hashicorp/time v0.14.2...
+- Installed hashicorp/time v0.14.2 (signed by HashiCorp)
+- Installing hashicorp/cloudinit v2.4.1...
+- Installed hashicorp/cloudinit v2.4.1 (signed by HashiCorp)
+- Installing hashicorp/null v3.3.2...
+- Installed hashicorp/null v3.3.2 (signed by HashiCorp)
+- Installing hashicorp/aws v6.75.0...
+- Installed hashicorp/aws v6.75.0 (signed by HashiCorp)
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+mise exec -- terraform -chdir=infra/terraform/platform apply
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.base[0]: Reading...
+module.eks.module.kms.data.aws_caller_identity.current[0]: Reading...
+module.eks.data.aws_partition.current[0]: Reading...
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.base[0]: Reading...
+module.vpc_cni_pod_identity.data.aws_partition.current[0]: Reading...
+module.aws_lb_controller_pod_identity.data.aws_partition.current[0]: Reading...
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.assume[0]: Reading...
+module.eks.module.eks_managed_node_group["default"].data.aws_iam_policy_document.assume_role_policy[0]: Reading...
+module.eks.data.aws_iam_policy_document.assume_role_policy[0]: Reading...
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.base[0]: Read complete after 0s [id=1132004489]
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.base[0]: Read complete after 0s [id=1132004489]
+module.aws_lb_controller_pod_identity.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.eks.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.eks.module.eks_managed_node_group["default"].data.aws_iam_policy_document.assume_role_policy[0]: Read complete after 0s [id=2560088296]
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.assume[0]: Read complete after 0s [id=1931967925]
+module.vpc_cni_pod_identity.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.eks.data.aws_iam_policy_document.assume_role_policy[0]: Read complete after 0s [id=2830595799]
+module.eks.module.kms.data.aws_partition.current[0]: Reading...
+module.eks.module.kms.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.eks.data.aws_caller_identity.current[0]: Reading...
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.assume[0]: Reading...
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.assume[0]: Read complete after 0s [id=867204717]
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.vpc_cni[0]: Reading...
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.lb_controller[0]: Reading...
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.vpc_cni[0]: Read complete after 0s [id=3890993859]
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.lb_controller[0]: Read complete after 1s [id=1690029969]
+module.vpc_endpoints.data.aws_vpc_endpoint_service.this["s3"]: Reading...
+module.eks.module.kms.data.aws_caller_identity.current[0]: Read complete after 1s [id=XXXXXXXXXXXX]
+module.eks.data.aws_caller_identity.current[0]: Read complete after 1s [id=XXXXXXXXXXXX]
+module.eks.data.aws_iam_session_context.current[0]: Reading...
+module.eks.data.aws_iam_session_context.current[0]: Read complete after 0s [id=arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin]
+module.vpc_endpoints.data.aws_vpc_endpoint_service.this["s3"]: Read complete after 1s [id=195798706]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # module.aws_lb_controller_pod_identity.aws_eks_pod_identity_association.this["controller"] will be created
+  + resource "aws_eks_pod_identity_association" "this" {
+      + association_arn      = (known after apply)
+      + association_id       = (known after apply)
+      + cluster_name         = "historical-qa-retrieval"
+      + disable_session_tags = false
+      + external_id          = (known after apply)
+      + id                   = (known after apply)
+      + namespace            = "kube-system"
+      + region               = "us-east-1"
+      + role_arn             = (known after apply)
+      + service_account      = "aws-load-balancer-controller"
+      + tags                 = {}
+      + tags_all             = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+    }
+
+  # module.aws_lb_controller_pod_identity.aws_iam_policy.lb_controller[0] will be created
+  + resource "aws_iam_policy" "lb_controller" {
+      + arn              = (known after apply)
+      + attachment_count = (known after apply)
+      + description      = "Permissions for AWS Load Balancer Controller"
+      + id               = (known after apply)
+      + name             = (known after apply)
+      + name_prefix      = "AmazonEKS_LoadBalancerController-"
+      + path             = "/"
+      + policy           = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "iam:CreateServiceLinkedRole"
+                      + Condition = {
+                          + StringEquals = {
+                              + "iam:AWSServiceName" = "elasticloadbalancing.amazonaws.com"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "*"
+                    },
+                  + {
+                      + Action   = [
+                          + "elasticloadbalancing:DescribeTrustStores",
+                          + "elasticloadbalancing:DescribeTargetHealth",
+                          + "elasticloadbalancing:DescribeTargetGroups",
+                          + "elasticloadbalancing:DescribeTargetGroupAttributes",
+                          + "elasticloadbalancing:DescribeTags",
+                          + "elasticloadbalancing:DescribeSSLPolicies",
+                          + "elasticloadbalancing:DescribeRules",
+                          + "elasticloadbalancing:DescribeLoadBalancers",
+                          + "elasticloadbalancing:DescribeLoadBalancerAttributes",
+                          + "elasticloadbalancing:DescribeListeners",
+                          + "elasticloadbalancing:DescribeListenerCertificates",
+                          + "elasticloadbalancing:DescribeListenerAttributes",
+                          + "elasticloadbalancing:DescribeCapacityReservation",
+                          + "ec2:ValidateSecurityGroupQuotasForInterface",
+                          + "ec2:GetSecurityGroupsForVpc",
+                          + "ec2:GetCoipPoolUsage",
+                          + "ec2:DescribeVpcs",
+                          + "ec2:DescribeVpcPeeringConnections",
+                          + "ec2:DescribeTags",
+                          + "ec2:DescribeSubnets",
+                          + "ec2:DescribeSecurityGroups",
+                          + "ec2:DescribeRouteTables",
+                          + "ec2:DescribeNetworkInterfaces",
+                          + "ec2:DescribeIpamPools",
+                          + "ec2:DescribeInternetGateways",
+                          + "ec2:DescribeInstances",
+                          + "ec2:DescribeCoipPools",
+                          + "ec2:DescribeAvailabilityZones",
+                          + "ec2:DescribeAddresses",
+                          + "ec2:DescribeAccountAttributes",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                  + {
+                      + Action   = [
+                          + "wafv2:ListWebACLs",
+                          + "wafv2:GetWebACLForResource",
+                          + "wafv2:GetWebACL",
+                          + "wafv2:DisassociateWebACL",
+                          + "wafv2:AssociateWebACL",
+                          + "waf-regional:GetWebACLForResource",
+                          + "waf-regional:GetWebACL",
+                          + "waf-regional:DisassociateWebACL",
+                          + "waf-regional:AssociateWebACL",
+                          + "shield:GetSubscriptionState",
+                          + "shield:DescribeProtection",
+                          + "shield:DeleteProtection",
+                          + "shield:CreateProtection",
+                          + "iam:ListServerCertificates",
+                          + "iam:GetServerCertificate",
+                          + "cognito-idp:DescribeUserPoolClient",
+                          + "acm:ListCertificates",
+                          + "acm:DescribeCertificate",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                  + {
+                      + Action   = [
+                          + "ec2:RevokeSecurityGroupIngress",
+                          + "ec2:AuthorizeSecurityGroupIngress",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                  + {
+                      + Action   = "ec2:CreateSecurityGroup"
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                  + {
+                      + Action    = "ec2:CreateTags"
+                      + Condition = {
+                          + Null         = {
+                              + "aws:RequestTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                          + StringEquals = {
+                              + "ec2:CreateAction" = "CreateSecurityGroup"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "arn:aws:ec2:*:*:security-group/*"
+                    },
+                  + {
+                      + Action    = [
+                          + "ec2:DeleteTags",
+                          + "ec2:CreateTags",
+                        ]
+                      + Condition = {
+                          + Null = {
+                              + "aws:RequestTag/elbv2.k8s.aws/cluster"  = "true"
+                              + "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "arn:aws:ec2:*:*:security-group/*"
+                    },
+                  + {
+                      + Action    = [
+                          + "ec2:RevokeSecurityGroupIngress",
+                          + "ec2:DeleteSecurityGroup",
+                          + "ec2:AuthorizeSecurityGroupIngress",
+                        ]
+                      + Condition = {
+                          + Null = {
+                              + "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "*"
+                    },
+                  + {
+                      + Action    = [
+                          + "elasticloadbalancing:CreateTargetGroup",
+                          + "elasticloadbalancing:CreateLoadBalancer",
+                        ]
+                      + Condition = {
+                          + Null = {
+                              + "aws:RequestTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "*"
+                    },
+                  + {
+                      + Action   = [
+                          + "elasticloadbalancing:DeleteRule",
+                          + "elasticloadbalancing:DeleteListener",
+                          + "elasticloadbalancing:CreateRule",
+                          + "elasticloadbalancing:CreateListener",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                  + {
+                      + Action    = [
+                          + "elasticloadbalancing:RemoveTags",
+                          + "elasticloadbalancing:AddTags",
+                        ]
+                      + Condition = {
+                          + Null = {
+                              + "aws:RequestTag/elbv2.k8s.aws/cluster"  = "true"
+                              + "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = [
+                          + "arn:aws:elasticloadbalancing:*:*:targetgroup/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:loadbalancer/net/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:loadbalancer/app/*/*",
+                        ]
+                    },
+                  + {
+                      + Action   = [
+                          + "elasticloadbalancing:RemoveTags",
+                          + "elasticloadbalancing:AddTags",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = [
+                          + "arn:aws:elasticloadbalancing:*:*:listener/net/*/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:listener/app/*/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:listener-rule/net/*/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:listener-rule/app/*/*/*",
+                        ]
+                    },
+                  + {
+                      + Action    = [
+                          + "elasticloadbalancing:SetSubnets",
+                          + "elasticloadbalancing:SetSecurityGroups",
+                          + "elasticloadbalancing:SetIpAddressType",
+                          + "elasticloadbalancing:ModifyTargetGroupAttributes",
+                          + "elasticloadbalancing:ModifyTargetGroup",
+                          + "elasticloadbalancing:ModifyLoadBalancerAttributes",
+                          + "elasticloadbalancing:ModifyListenerAttributes",
+                          + "elasticloadbalancing:ModifyIpPools",
+                          + "elasticloadbalancing:ModifyCapacityReservation",
+                          + "elasticloadbalancing:DeleteTargetGroup",
+                          + "elasticloadbalancing:DeleteLoadBalancer",
+                        ]
+                      + Condition = {
+                          + Null = {
+                              + "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = "*"
+                    },
+                  + {
+                      + Action    = "elasticloadbalancing:AddTags"
+                      + Condition = {
+                          + Null         = {
+                              + "aws:RequestTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                          + StringEquals = {
+                              + "elasticloadbalancing:CreateAction" = [
+                                  + "CreateTargetGroup",
+                                  + "CreateLoadBalancer",
+                                ]
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = [
+                          + "arn:aws:elasticloadbalancing:*:*:targetgroup/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:loadbalancer/net/*/*",
+                          + "arn:aws:elasticloadbalancing:*:*:loadbalancer/app/*/*",
+                        ]
+                    },
+                  + {
+                      + Action   = [
+                          + "elasticloadbalancing:RegisterTargets",
+                          + "elasticloadbalancing:DeregisterTargets",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:elasticloadbalancing:*:*:targetgroup/*/*"
+                    },
+                  + {
+                      + Action   = [
+                          + "elasticloadbalancing:SetWebAcl",
+                          + "elasticloadbalancing:SetRulePriorities",
+                          + "elasticloadbalancing:RemoveListenerCertificates",
+                          + "elasticloadbalancing:ModifyRule",
+                          + "elasticloadbalancing:ModifyListener",
+                          + "elasticloadbalancing:AddListenerCertificates",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + policy_id        = (known after apply)
+      + tags_all         = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+    }
+
+  # module.aws_lb_controller_pod_identity.aws_iam_role.this[0] will be created
+  + resource "aws_iam_role" "this" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = [
+                          + "sts:TagSession",
+                          + "sts:AssumeRole",
+                        ]
+                      + Condition = {
+                          + StringEquals = {
+                              + "aws:RequestTag/kubernetes-namespace"       = "kube-system"
+                              + "aws:RequestTag/kubernetes-service-account" = "aws-load-balancer-controller"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "pods.eks.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = true
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = (known after apply)
+      + name_prefix           = "historical-qa-retrieval-aws-lbc-"
+      + path                  = "/"
+      + tags_all              = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.aws_lb_controller_pod_identity.aws_iam_role_policy_attachment.lb_controller[0] will be created
+  + resource "aws_iam_role_policy_attachment" "lb_controller" {
+      + id         = (known after apply)
+      + policy_arn = (known after apply)
+      + role       = (known after apply)
+    }
+
+  # module.eks.data.aws_eks_addon_version.this["coredns"] will be read during apply
+  # (depends on a resource or a module with changes pending)
+ <= data "aws_eks_addon_version" "this" {
+      + addon_name         = "coredns"
+      + id                 = (known after apply)
+      + kubernetes_version = "1.37"
+      + most_recent        = true
+      + region             = (known after apply)
+      + version            = (known after apply)
+    }
+
+  # module.eks.data.aws_eks_addon_version.this["eks-pod-identity-agent"] will be read during apply
+  # (depends on a resource or a module with changes pending)
+ <= data "aws_eks_addon_version" "this" {
+      + addon_name         = "eks-pod-identity-agent"
+      + id                 = (known after apply)
+      + kubernetes_version = "1.37"
+      + most_recent        = true
+      + region             = (known after apply)
+      + version            = (known after apply)
+    }
+
+  # module.eks.data.aws_eks_addon_version.this["kube-proxy"] will be read during apply
+  # (depends on a resource or a module with changes pending)
+ <= data "aws_eks_addon_version" "this" {
+      + addon_name         = "kube-proxy"
+      + id                 = (known after apply)
+      + kubernetes_version = "1.37"
+      + most_recent        = true
+      + region             = (known after apply)
+      + version            = (known after apply)
+    }
+
+  # module.eks.data.aws_eks_addon_version.this["metrics-server"] will be read during apply
+  # (depends on a resource or a module with changes pending)
+ <= data "aws_eks_addon_version" "this" {
+      + addon_name         = "metrics-server"
+      + id                 = (known after apply)
+      + kubernetes_version = "1.37"
+      + most_recent        = true
+      + region             = (known after apply)
+      + version            = (known after apply)
+    }
+
+  # module.eks.data.aws_eks_addon_version.this["vpc-cni"] will be read during apply
+  # (depends on a resource or a module with changes pending)
+ <= data "aws_eks_addon_version" "this" {
+      + addon_name         = "vpc-cni"
+      + id                 = (known after apply)
+      + kubernetes_version = "1.37"
+      + most_recent        = true
+      + region             = (known after apply)
+      + version            = (known after apply)
+    }
+
+  # module.eks.aws_eks_access_entry.this["cluster_creator"] will be created
+  + resource "aws_eks_access_entry" "this" {
+      + access_entry_arn  = (known after apply)
+      + cluster_name      = (known after apply)
+      + created_at        = (known after apply)
+      + id                = (known after apply)
+      + kubernetes_groups = (known after apply)
+      + modified_at       = (known after apply)
+      + principal_arn     = "arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin"
+      + region            = "us-east-1"
+      + tags_all          = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + type              = "STANDARD"
+      + user_name         = (known after apply)
+    }
+
+  # module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"] will be created
+  + resource "aws_eks_access_policy_association" "this" {
+      + associated_at = (known after apply)
+      + cluster_name  = (known after apply)
+      + id            = (known after apply)
+      + modified_at   = (known after apply)
+      + policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+      + principal_arn = "arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin"
+      + region        = "us-east-1"
+
+      + access_scope {
+          + type = "cluster"
+        }
+    }
+
+  # module.eks.aws_eks_addon.before_compute["eks-pod-identity-agent"] will be created
+  + resource "aws_eks_addon" "before_compute" {
+      + addon_name                  = "eks-pod-identity-agent"
+      + addon_version               = "v1.5.0-eksbuild.3"
+      + arn                         = (known after apply)
+      + cluster_name                = (known after apply)
+      + configuration_values        = (known after apply)
+      + created_at                  = (known after apply)
+      + id                          = (known after apply)
+      + modified_at                 = (known after apply)
+      + preserve                    = true
+      + region                      = "us-east-1"
+      + resolve_conflicts_on_create = "NONE"
+      + resolve_conflicts_on_update = "OVERWRITE"
+      + tags_all                    = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+
+      + namespace_config (known after apply)
+
+      + timeouts {}
+    }
+
+  # module.eks.aws_eks_addon.before_compute["vpc-cni"] will be created
+  + resource "aws_eks_addon" "before_compute" {
+      + addon_name                  = "vpc-cni"
+      + addon_version               = "v1.23.2-eksbuild.12"
+      + arn                         = (known after apply)
+      + cluster_name                = (known after apply)
+      + configuration_values        = (known after apply)
+      + created_at                  = (known after apply)
+      + id                          = (known after apply)
+      + modified_at                 = (known after apply)
+      + preserve                    = true
+      + region                      = "us-east-1"
+      + resolve_conflicts_on_create = "NONE"
+      + resolve_conflicts_on_update = "OVERWRITE"
+      + tags_all                    = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+
+      + namespace_config (known after apply)
+
+      + pod_identity_association {
+          + role_arn        = (known after apply)
+          + service_account = "aws-node"
+        }
+
+      + timeouts {}
+    }
+
+  # module.eks.aws_eks_addon.this["coredns"] will be created
+  + resource "aws_eks_addon" "this" {
+      + addon_name                  = "coredns"
+      + addon_version               = "v1.14.7-eksbuild.35"
+      + arn                         = (known after apply)
+      + cluster_name                = (known after apply)
+      + configuration_values        = (known after apply)
+      + created_at                  = (known after apply)
+      + id                          = (known after apply)
+      + modified_at                 = (known after apply)
+      + preserve                    = true
+      + region                      = "us-east-1"
+      + resolve_conflicts_on_create = "NONE"
+      + resolve_conflicts_on_update = "OVERWRITE"
+      + tags_all                    = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+
+      + namespace_config (known after apply)
+
+      + timeouts {}
+    }
+
+  # module.eks.aws_eks_addon.this["kube-proxy"] will be created
+  + resource "aws_eks_addon" "this" {
+      + addon_name                  = "kube-proxy"
+      + addon_version               = "v1.37.0-eksbuild.39"
+      + arn                         = (known after apply)
+      + cluster_name                = (known after apply)
+      + configuration_values        = (known after apply)
+      + created_at                  = (known after apply)
+      + id                          = (known after apply)
+      + modified_at                 = (known after apply)
+      + preserve                    = true
+      + region                      = "us-east-1"
+      + resolve_conflicts_on_create = "NONE"
+      + resolve_conflicts_on_update = "OVERWRITE"
+      + tags_all                    = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+
+      + namespace_config (known after apply)
+
+      + timeouts {}
+    }
+
+  # module.eks.aws_eks_addon.this["metrics-server"] will be created
+  + resource "aws_eks_addon" "this" {
+      + addon_name                  = "metrics-server"
+      + addon_version               = "v0.9.1-eksbuild.2"
+      + arn                         = (known after apply)
+      + cluster_name                = (known after apply)
+      + configuration_values        = (known after apply)
+      + created_at                  = (known after apply)
+      + id                          = (known after apply)
+      + modified_at                 = (known after apply)
+      + preserve                    = true
+      + region                      = "us-east-1"
+      + resolve_conflicts_on_create = "NONE"
+      + resolve_conflicts_on_update = "OVERWRITE"
+      + tags_all                    = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+
+      + namespace_config (known after apply)
+
+      + timeouts {}
+    }
+
+  # module.eks.aws_eks_cluster.this[0] will be created
+  + resource "aws_eks_cluster" "this" {
+      + arn                           = (known after apply)
+      + bootstrap_self_managed_addons = false
+      + certificate_authority         = (known after apply)
+      + cluster_id                    = (known after apply)
+      + created_at                    = (known after apply)
+      + deletion_protection           = (known after apply)
+      + endpoint                      = (known after apply)
+      + id                            = (known after apply)
+      + identity                      = (known after apply)
+      + name                          = "historical-qa-retrieval"
+      + platform_version              = (known after apply)
+      + region                        = "us-east-1"
+      + role_arn                      = (known after apply)
+      + status                        = (known after apply)
+      + tags_all                      = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + version                       = "1.37"
+
+      + access_config {
+          + authentication_mode                         = "API"
+          + bootstrap_cluster_creator_admin_permissions = false
+        }
+
+      + compute_config (known after apply)
+
+      + control_plane_scaling_config (known after apply)
+
+      + encryption_config {
+          + resources = [
+              + "secrets",
+            ]
+
+          + provider {
+              + key_arn = (known after apply)
+            }
+        }
+
+      + kube_api_server_config (known after apply)
+
+      + kube_controller_manager_config (known after apply)
+
+      + kube_scheduler_config (known after apply)
+
+      + kubernetes_network_config {
+          + ip_family         = "ipv4"
+          + service_ipv4_cidr = (known after apply)
+          + service_ipv6_cidr = (known after apply)
+
+          + elastic_load_balancing (known after apply)
+        }
+
+      + storage_config (known after apply)
+
+      + upgrade_policy {
+          + support_type = "STANDARD"
+        }
+
+      + vpc_config {
+          + cluster_security_group_id = (known after apply)
+          + control_plane_egress_mode = (known after apply)
+          + endpoint_private_access   = true
+          + endpoint_public_access    = true
+          + public_access_cidrs       = [
+              + "x.x.x.x/32",
+            ]
+          + security_group_ids        = (known after apply)
+          + subnet_ids                = (known after apply)
+          + vpc_id                    = (known after apply)
+        }
+    }
+
+  # module.eks.aws_iam_policy.cluster_encryption[0] will be created
+  + resource "aws_iam_policy" "cluster_encryption" {
+      + arn              = (known after apply)
+      + attachment_count = (known after apply)
+      + description      = "Cluster encryption policy to allow cluster role to utilize CMK provided"
+      + id               = (known after apply)
+      + name             = (known after apply)
+      + name_prefix      = "historical-qa-retrieval-cluster-ClusterEncryption"
+      + path             = "/"
+      + policy           = (known after apply)
+      + policy_id        = (known after apply)
+      + tags_all         = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+    }
+
+  # module.eks.aws_iam_role.this[0] will be created
+  + resource "aws_iam_role" "this" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = [
+                          + "sts:TagSession",
+                          + "sts:AssumeRole",
+                        ]
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "eks.amazonaws.com"
+                        }
+                      + Sid       = "EKSClusterAssumeRole"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = true
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = (known after apply)
+      + name_prefix           = "historical-qa-retrieval-cluster-"
+      + path                  = "/"
+      + tags_all              = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.eks.aws_iam_role_policy_attachment.cluster_encryption[0] will be created
+  + resource "aws_iam_role_policy_attachment" "cluster_encryption" {
+      + id         = (known after apply)
+      + policy_arn = (known after apply)
+      + role       = (known after apply)
+    }
+
+  # module.eks.aws_iam_role_policy_attachment.this["AmazonEKSClusterPolicy"] will be created
+  + resource "aws_iam_role_policy_attachment" "this" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
+      + role       = (known after apply)
+    }
+
+  # module.eks.aws_security_group.cluster[0] will be created
+  + resource "aws_security_group" "cluster" {
+      + arn                    = (known after apply)
+      + description            = "EKS cluster security group"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = (known after apply)
+      + name_prefix            = "historical-qa-retrieval-cluster-"
+      + owner_id               = (known after apply)
+      + region                 = "us-east-1"
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name" = "historical-qa-retrieval-cluster"
+        }
+      + tags_all               = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "historical-qa-retrieval-cluster"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.eks.aws_security_group.node[0] will be created
+  + resource "aws_security_group" "node" {
+      + arn                    = (known after apply)
+      + description            = "EKS node shared security group"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = (known after apply)
+      + name_prefix            = "historical-qa-retrieval-node-"
+      + owner_id               = (known after apply)
+      + region                 = "us-east-1"
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name"                                          = "historical-qa-retrieval-node"
+          + "kubernetes.io/cluster/historical-qa-retrieval" = "owned"
+        }
+      + tags_all               = {
+          + "Layer"                                         = "platform"
+          + "ManagedBy"                                     = "terraform"
+          + "Name"                                          = "historical-qa-retrieval-node"
+          + "Project"                                       = "historical-qa-retrieval"
+          + "kubernetes.io/cluster/historical-qa-retrieval" = "owned"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.eks.aws_security_group_rule.cluster["ingress_nodes_443"] will be created
+  + resource "aws_security_group_rule" "cluster" {
+      + description              = "Node groups to cluster API"
+      + from_port                = 443
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 443
+      + type                     = "ingress"
+    }
+
+  # module.eks.aws_security_group_rule.node["egress_all"] will be created
+  + resource "aws_security_group_rule" "node" {
+      + cidr_blocks              = [
+          + "0.0.0.0/0",
+        ]
+      + description              = "Allow all egress"
+      + from_port                = 0
+      + id                       = (known after apply)
+      + protocol                 = "-1"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 0
+      + type                     = "egress"
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_10251_webhook"] will be created
+  + resource "aws_security_group_rule" "node" {
+      + description              = "Cluster API to node 10251/tcp webhook"
+      + from_port                = 10251
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 10251
+      + type                     = "ingress"
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_443"] will be created
+  + resource "aws_security_group_rule" "node" {
+      + description              = "Cluster API to node groups"
+      + from_port                = 443
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 443
+      + type                     = "ingress"
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_4443_webhook"] will be created
+  + resource "aws_security_group_rule" "node" {
+      + description              = "Cluster API to node 4443/tcp webhook"
+      + from_port                = 4443
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 4443
+      + type                     = "ingress"
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_6443_webhook"] will be created
+  + resource "aws_security_group_rule" "node" {
+      + description              = "Cluster API to node 6443/tcp webhook"
+      + from_port                = 6443
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 6443
+      + type                     = "ingress"
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_8443_webhook"] will be created
+  + resource "aws_security_group_rule" "node" {
+      + description              = "Cluster API to node 8443/tcp webhook"
+      + from_port                = 8443
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 8443
+      + type                     = "ingress"
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_9443_webhook"] will be created
+  + resource "aws_security_group_rule" "node" {
+      + description              = "Cluster API to node 9443/tcp webhook"
+      + from_port                = 9443
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 9443
+      + type                     = "ingress"
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_kubelet"] will be created
+  + resource "aws_security_group_rule" "node" {
+      + description              = "Cluster API to node kubelets"
+      + from_port                = 10250
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 10250
+      + type                     = "ingress"
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_nodes_ephemeral"] will be created
+  + resource "aws_security_group_rule" "node" {
+      + description              = "Node to node ingress on ephemeral ports"
+      + from_port                = 1025
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = true
+      + source_security_group_id = (known after apply)
+      + to_port                  = 65535
+      + type                     = "ingress"
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_self_coredns_tcp"] will be created
+  + resource "aws_security_group_rule" "node" {
+      + description              = "Node to node CoreDNS"
+      + from_port                = 53
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = true
+      + source_security_group_id = (known after apply)
+      + to_port                  = 53
+      + type                     = "ingress"
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_self_coredns_udp"] will be created
+  + resource "aws_security_group_rule" "node" {
+      + description              = "Node to node CoreDNS UDP"
+      + from_port                = 53
+      + id                       = (known after apply)
+      + protocol                 = "udp"
+      + region                   = "us-east-1"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = true
+      + source_security_group_id = (known after apply)
+      + to_port                  = 53
+      + type                     = "ingress"
+    }
+
+  # module.eks.time_sleep.this[0] will be created
+  + resource "time_sleep" "this" {
+      + create_duration = "30s"
+      + id              = (known after apply)
+      + triggers        = {
+          + "certificate_authority_data" = (known after apply)
+          + "endpoint"                   = (known after apply)
+          + "kubernetes_version"         = "1.37"
+          + "name"                       = (known after apply)
+          + "service_cidr"               = (known after apply)
+        }
+    }
+
+  # module.vpc.aws_default_network_acl.this[0] will be created
+  + resource "aws_default_network_acl" "this" {
+      + arn                    = (known after apply)
+      + default_network_acl_id = (known after apply)
+      + id                     = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "us-east-1"
+      + tags                   = {
+          + "Name" = "historical-qa-retrieval-default"
+        }
+      + tags_all               = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "historical-qa-retrieval-default"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + vpc_id                 = (known after apply)
+
+      + egress {
+          + action          = "allow"
+          + from_port       = 0
+          + ipv6_cidr_block = "::/0"
+          + protocol        = "-1"
+          + rule_no         = 101
+          + to_port         = 0
+            # (1 unchanged attribute hidden)
+        }
+      + egress {
+          + action          = "allow"
+          + cidr_block      = "0.0.0.0/0"
+          + from_port       = 0
+          + protocol        = "-1"
+          + rule_no         = 100
+          + to_port         = 0
+            # (1 unchanged attribute hidden)
+        }
+
+      + ingress {
+          + action          = "allow"
+          + from_port       = 0
+          + ipv6_cidr_block = "::/0"
+          + protocol        = "-1"
+          + rule_no         = 101
+          + to_port         = 0
+            # (1 unchanged attribute hidden)
+        }
+      + ingress {
+          + action          = "allow"
+          + cidr_block      = "0.0.0.0/0"
+          + from_port       = 0
+          + protocol        = "-1"
+          + rule_no         = 100
+          + to_port         = 0
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.vpc.aws_default_route_table.default[0] will be created
+  + resource "aws_default_route_table" "default" {
+      + arn                    = (known after apply)
+      + default_route_table_id = (known after apply)
+      + id                     = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "us-east-1"
+      + route                  = (known after apply)
+      + tags                   = {
+          + "Name" = "historical-qa-retrieval-default"
+        }
+      + tags_all               = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "historical-qa-retrieval-default"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + vpc_id                 = (known after apply)
+
+      + timeouts {
+          + create = "5m"
+          + update = "5m"
+        }
+    }
+
+  # module.vpc.aws_default_security_group.this[0] will be created
+  + resource "aws_default_security_group" "this" {
+      + arn                    = (known after apply)
+      + description            = (known after apply)
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = (known after apply)
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "us-east-1"
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Name" = "historical-qa-retrieval-default"
+        }
+      + tags_all               = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "historical-qa-retrieval-default"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.vpc.aws_eip.nat[0] will be created
+  + resource "aws_eip" "nat" {
+      + allocation_id        = (known after apply)
+      + arn                  = (known after apply)
+      + association_id       = (known after apply)
+      + carrier_ip           = (known after apply)
+      + customer_owned_ip    = (known after apply)
+      + domain               = "vpc"
+      + id                   = (known after apply)
+      + instance             = (known after apply)
+      + ipam_pool_id         = (known after apply)
+      + network_border_group = (known after apply)
+      + network_interface    = (known after apply)
+      + private_dns          = (known after apply)
+      + private_ip           = (known after apply)
+      + ptr_record           = (known after apply)
+      + public_dns           = (known after apply)
+      + public_ip            = (known after apply)
+      + public_ipv4_pool     = (known after apply)
+      + region               = "us-east-1"
+      + tags                 = {
+          + "Name" = "historical-qa-retrieval-use1-az6"
+        }
+      + tags_all             = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "historical-qa-retrieval-use1-az6"
+          + "Project"   = "historical-qa-retrieval"
+        }
+    }
+
+  # module.vpc.aws_internet_gateway.this[0] will be created
+  + resource "aws_internet_gateway" "this" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + owner_id = (known after apply)
+      + region   = "us-east-1"
+      + tags     = {
+          + "Name" = "historical-qa-retrieval"
+        }
+      + tags_all = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "historical-qa-retrieval"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + vpc_id   = (known after apply)
+    }
+
+  # module.vpc.aws_nat_gateway.this[0] will be created
+  + resource "aws_nat_gateway" "this" {
+      + allocation_id                      = (known after apply)
+      + association_id                     = (known after apply)
+      + auto_provision_zones               = (known after apply)
+      + auto_scaling_ips                   = (known after apply)
+      + availability_mode                  = (known after apply)
+      + connectivity_type                  = "public"
+      + id                                 = (known after apply)
+      + network_interface_id               = (known after apply)
+      + private_ip                         = (known after apply)
+      + public_ip                          = (known after apply)
+      + region                             = "us-east-1"
+      + regional_nat_gateway_address       = (known after apply)
+      + regional_nat_gateway_auto_mode     = (known after apply)
+      + route_table_id                     = (known after apply)
+      + secondary_allocation_ids           = (known after apply)
+      + secondary_private_ip_address_count = (known after apply)
+      + secondary_private_ip_addresses     = (known after apply)
+      + subnet_id                          = (known after apply)
+      + tags                               = {
+          + "Name" = "historical-qa-retrieval-use1-az6"
+        }
+      + tags_all                           = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "historical-qa-retrieval-use1-az6"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + vpc_id                             = (known after apply)
+    }
+
+  # module.vpc.aws_route.private_nat_gateway[0] will be created
+  + resource "aws_route" "private_nat_gateway" {
+      + destination_cidr_block = "0.0.0.0/0"
+      + id                     = (known after apply)
+      + igw_firewall           = (known after apply)
+      + instance_id            = (known after apply)
+      + instance_owner_id      = (known after apply)
+      + nat_gateway_id         = (known after apply)
+      + network_interface_id   = (known after apply)
+      + origin                 = (known after apply)
+      + region                 = "us-east-1"
+      + route_table_id         = (known after apply)
+      + state                  = (known after apply)
+
+      + timeouts {
+          + create = "5m"
+        }
+    }
+
+  # module.vpc.aws_route.public_internet_gateway[0] will be created
+  + resource "aws_route" "public_internet_gateway" {
+      + destination_cidr_block = "0.0.0.0/0"
+      + gateway_id             = (known after apply)
+      + id                     = (known after apply)
+      + igw_firewall           = (known after apply)
+      + instance_id            = (known after apply)
+      + instance_owner_id      = (known after apply)
+      + network_interface_id   = (known after apply)
+      + origin                 = (known after apply)
+      + region                 = "us-east-1"
+      + route_table_id         = (known after apply)
+      + state                  = (known after apply)
+
+      + timeouts {
+          + create = "5m"
+        }
+    }
+
+  # module.vpc.aws_route_table.private[0] will be created
+  + resource "aws_route_table" "private" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "us-east-1"
+      + route            = (known after apply)
+      + tags             = {
+          + "Name" = "historical-qa-retrieval-private"
+        }
+      + tags_all         = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "historical-qa-retrieval-private"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.vpc.aws_route_table.public[0] will be created
+  + resource "aws_route_table" "public" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "us-east-1"
+      + route            = (known after apply)
+      + tags             = {
+          + "Name" = "historical-qa-retrieval-public"
+        }
+      + tags_all         = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "historical-qa-retrieval-public"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.vpc.aws_route_table_association.private[0] will be created
+  + resource "aws_route_table_association" "private" {
+      + id             = (known after apply)
+      + region         = "us-east-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.vpc.aws_route_table_association.private[1] will be created
+  + resource "aws_route_table_association" "private" {
+      + id             = (known after apply)
+      + region         = "us-east-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.vpc.aws_route_table_association.public[0] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + region         = "us-east-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.vpc.aws_route_table_association.public[1] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + region         = "us-east-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.vpc.aws_subnet.private[0] will be created
+  + resource "aws_subnet" "private" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = (known after apply)
+      + availability_zone_id                           = "use1-az6"
+      + cidr_block                                     = "10.0.0.0/20"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "us-east-1"
+      + tags                                           = {
+          + "Name"                            = "historical-qa-retrieval-private-use1-az6"
+          + "kubernetes.io/role/internal-elb" = "1"
+        }
+      + tags_all                                       = {
+          + "Layer"                           = "platform"
+          + "ManagedBy"                       = "terraform"
+          + "Name"                            = "historical-qa-retrieval-private-use1-az6"
+          + "Project"                         = "historical-qa-retrieval"
+          + "kubernetes.io/role/internal-elb" = "1"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.vpc.aws_subnet.private[1] will be created
+  + resource "aws_subnet" "private" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = (known after apply)
+      + availability_zone_id                           = "use1-az5"
+      + cidr_block                                     = "10.0.16.0/20"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "us-east-1"
+      + tags                                           = {
+          + "Name"                            = "historical-qa-retrieval-private-use1-az5"
+          + "kubernetes.io/role/internal-elb" = "1"
+        }
+      + tags_all                                       = {
+          + "Layer"                           = "platform"
+          + "ManagedBy"                       = "terraform"
+          + "Name"                            = "historical-qa-retrieval-private-use1-az5"
+          + "Project"                         = "historical-qa-retrieval"
+          + "kubernetes.io/role/internal-elb" = "1"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.vpc.aws_subnet.public[0] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = (known after apply)
+      + availability_zone_id                           = "use1-az6"
+      + cidr_block                                     = "10.0.48.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "us-east-1"
+      + tags                                           = {
+          + "Name"                   = "historical-qa-retrieval-public-use1-az6"
+          + "kubernetes.io/role/elb" = "1"
+        }
+      + tags_all                                       = {
+          + "Layer"                  = "platform"
+          + "ManagedBy"              = "terraform"
+          + "Name"                   = "historical-qa-retrieval-public-use1-az6"
+          + "Project"                = "historical-qa-retrieval"
+          + "kubernetes.io/role/elb" = "1"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.vpc.aws_subnet.public[1] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = (known after apply)
+      + availability_zone_id                           = "use1-az5"
+      + cidr_block                                     = "10.0.49.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "us-east-1"
+      + tags                                           = {
+          + "Name"                   = "historical-qa-retrieval-public-use1-az5"
+          + "kubernetes.io/role/elb" = "1"
+        }
+      + tags_all                                       = {
+          + "Layer"                  = "platform"
+          + "ManagedBy"              = "terraform"
+          + "Name"                   = "historical-qa-retrieval-public-use1-az5"
+          + "Project"                = "historical-qa-retrieval"
+          + "kubernetes.io/role/elb" = "1"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.vpc.aws_vpc.this[0] will be created
+  + resource "aws_vpc" "this" {
+      + arn                                  = (known after apply)
+      + cidr_block                           = "10.0.0.0/16"
+      + default_network_acl_id               = (known after apply)
+      + default_route_table_id               = (known after apply)
+      + default_security_group_id            = (known after apply)
+      + dhcp_options_id                      = (known after apply)
+      + enable_dns_hostnames                 = true
+      + enable_dns_support                   = true
+      + enable_network_address_usage_metrics = (known after apply)
+      + id                                   = (known after apply)
+      + instance_tenancy                     = "default"
+      + ipv6_association_id                  = (known after apply)
+      + ipv6_cidr_block                      = (known after apply)
+      + ipv6_cidr_block_network_border_group = (known after apply)
+      + main_route_table_id                  = (known after apply)
+      + network_firewall_association         = (known after apply)
+      + owner_id                             = (known after apply)
+      + region                               = "us-east-1"
+      + tags                                 = {
+          + "Name" = "historical-qa-retrieval"
+        }
+      + tags_all                             = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "historical-qa-retrieval"
+          + "Project"   = "historical-qa-retrieval"
+        }
+    }
+
+  # module.vpc_cni_pod_identity.aws_iam_policy.vpc_cni[0] will be created
+  + resource "aws_iam_policy" "vpc_cni" {
+      + arn              = (known after apply)
+      + attachment_count = (known after apply)
+      + description      = "Permissions for Amazon VPC CNI"
+      + id               = (known after apply)
+      + name             = (known after apply)
+      + name_prefix      = "AmazonEKS_VPC_CNI-"
+      + path             = "/"
+      + policy           = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action   = "ec2:CreateTags"
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:ec2:*:*:network-interface/*"
+                    },
+                  + {
+                      + Action   = [
+                          + "ec2:UnassignPrivateIpAddresses",
+                          + "ec2:ModifyNetworkInterfaceAttribute",
+                          + "ec2:DetachNetworkInterface",
+                          + "ec2:DescribeTags",
+                          + "ec2:DescribeSubnets",
+                          + "ec2:DescribeSecurityGroups",
+                          + "ec2:DescribeNetworkInterfaces",
+                          + "ec2:DescribeInstances",
+                          + "ec2:DescribeInstanceTypes",
+                          + "ec2:DeleteNetworkInterface",
+                          + "ec2:CreateNetworkInterface",
+                          + "ec2:AttachNetworkInterface",
+                          + "ec2:AssignPrivateIpAddresses",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + policy_id        = (known after apply)
+      + tags_all         = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+    }
+
+  # module.vpc_cni_pod_identity.aws_iam_role.this[0] will be created
+  + resource "aws_iam_role" "this" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = [
+                          + "sts:TagSession",
+                          + "sts:AssumeRole",
+                        ]
+                      + Condition = {
+                          + StringEquals = {
+                              + "aws:RequestTag/kubernetes-namespace"       = "kube-system"
+                              + "aws:RequestTag/kubernetes-service-account" = "aws-node"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "pods.eks.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = true
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = (known after apply)
+      + name_prefix           = "historical-qa-retrieval-vpc-cni-"
+      + path                  = "/"
+      + tags_all              = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.vpc_cni_pod_identity.aws_iam_role_policy_attachment.vpc_cni[0] will be created
+  + resource "aws_iam_role_policy_attachment" "vpc_cni" {
+      + id         = (known after apply)
+      + policy_arn = (known after apply)
+      + role       = (known after apply)
+    }
+
+  # module.vpc_endpoints.aws_vpc_endpoint.this["s3"] will be created
+  + resource "aws_vpc_endpoint" "this" {
+      + arn                   = (known after apply)
+      + cidr_blocks           = (known after apply)
+      + dns_entry             = (known after apply)
+      + id                    = (known after apply)
+      + ip_address_type       = (known after apply)
+      + network_interface_ids = (known after apply)
+      + owner_id              = (known after apply)
+      + policy                = (known after apply)
+      + prefix_list_id        = (known after apply)
+      + private_dns_enabled   = (known after apply)
+      + region                = "us-east-1"
+      + requester_managed     = (known after apply)
+      + route_table_ids       = (known after apply)
+      + security_group_ids    = (known after apply)
+      + service_name          = "com.amazonaws.us-east-1.s3"
+      + service_region        = (known after apply)
+      + state                 = (known after apply)
+      + subnet_ids            = (known after apply)
+      + tags                  = {
+          + "Name" = "historical-qa-retrieval-s3"
+        }
+      + tags_all              = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "historical-qa-retrieval-s3"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + vpc_endpoint_type     = "Gateway"
+      + vpc_id                = (known after apply)
+
+      + dns_options (known after apply)
+
+      + subnet_configuration (known after apply)
+
+      + timeouts {
+          + create = "10m"
+          + delete = "10m"
+          + update = "10m"
+        }
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0] will be created
+  + resource "aws_eks_node_group" "this" {
+      + ami_type               = "AL2023_ARM_64_STANDARD"
+      + arn                    = (known after apply)
+      + capacity_type          = "SPOT"
+      + cluster_name           = (known after apply)
+      + disk_size              = (known after apply)
+      + id                     = (known after apply)
+      + instance_types         = [
+          + "c7g.xlarge",
+          + "c8g.xlarge",
+        ]
+      + node_group_name        = (known after apply)
+      + node_group_name_prefix = "default-"
+      + node_role_arn          = (known after apply)
+      + region                 = "us-east-1"
+      + release_version        = "1.37.1-20261119"
+      + resources              = (known after apply)
+      + status                 = (known after apply)
+      + subnet_ids             = (known after apply)
+      + tags                   = {
+          + "Name" = "default"
+        }
+      + tags_all               = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Name"      = "default"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + version                = "1.37"
+
+      + launch_template {
+          + id      = (known after apply)
+          + name    = (known after apply)
+          + version = (known after apply)
+        }
+
+      + node_repair_config (known after apply)
+
+      + scaling_config {
+          + desired_size = 2
+          + max_size     = 2
+          + min_size     = 2
+        }
+
+      + update_config {
+          + max_unavailable_percentage = 33
+        }
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].aws_iam_role.this[0] will be created
+  + resource "aws_iam_role" "this" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ec2.amazonaws.com"
+                        }
+                      + Sid       = "EKSNodeAssumeRole"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + description           = "EKS managed node group IAM role"
+      + force_detach_policies = true
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = (known after apply)
+      + name_prefix           = "default-eks-node-group-"
+      + path                  = "/"
+      + tags_all              = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEC2ContainerRegistryReadOnly"] will be created
+  + resource "aws_iam_role_policy_attachment" "this" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+      + role       = (known after apply)
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEKSWorkerNodePolicy"] will be created
+  + resource "aws_iam_role_policy_attachment" "this" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
+      + role       = (known after apply)
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].aws_launch_template.this[0] will be created
+  + resource "aws_launch_template" "this" {
+      + arn                    = (known after apply)
+      + default_version        = (known after apply)
+      + description            = "Custom launch template for default EKS managed node group"
+      + id                     = (known after apply)
+      + latest_version         = (known after apply)
+      + name                   = (known after apply)
+      + name_prefix            = "default-"
+      + region                 = "us-east-1"
+      + tags_all               = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+      + update_default_version = true
+      + vpc_security_group_ids = (known after apply)
+        # (2 unchanged attributes hidden)
+
+      + block_device_mappings {
+          + device_name = "/dev/xvda"
+
+          + ebs {
+              + delete_on_termination      = "true"
+              + encrypted                  = "true"
+              + iops                       = 3000
+              + throughput                 = 125
+              + volume_initialization_rate = (known after apply)
+              + volume_size                = 20
+              + volume_type                = "gp3"
+            }
+        }
+
+      + metadata_options {
+          + http_endpoint               = "enabled"
+          + http_protocol_ipv6          = (known after apply)
+          + http_put_response_hop_limit = 1
+          + http_tokens                 = "required"
+          + instance_metadata_tags      = (known after apply)
+        }
+
+      + tag_specifications {
+          + resource_type = "instance"
+          + tags          = {
+              + "Name" = "default"
+            }
+        }
+      + tag_specifications {
+          + resource_type = "network-interface"
+          + tags          = {
+              + "Name" = "default"
+            }
+        }
+      + tag_specifications {
+          + resource_type = "volume"
+          + tags          = {
+              + "Name" = "default"
+            }
+        }
+    }
+
+  # module.eks.module.kms.data.aws_iam_policy_document.this[0] will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "this" {
+      + id                        = (known after apply)
+      + json                      = (known after apply)
+      + minified_json             = (known after apply)
+      + override_policy_documents = []
+      + source_policy_documents   = []
+
+      + statement {
+          + actions   = [
+              + "kms:*",
+            ]
+          + resources = [
+              + "*",
+            ]
+          + sid       = "Default"
+
+          + principals {
+              + identifiers = [
+                  + "arn:aws:iam::XXXXXXXXXXXX:root",
+                ]
+              + type        = "AWS"
+            }
+        }
+      + statement {
+          + actions   = [
+              + "kms:CancelKeyDeletion",
+              + "kms:Create*",
+              + "kms:Delete*",
+              + "kms:Describe*",
+              + "kms:Disable*",
+              + "kms:Enable*",
+              + "kms:Get*",
+              + "kms:ImportKeyMaterial",
+              + "kms:List*",
+              + "kms:Put*",
+              + "kms:ReplicateKey",
+              + "kms:Revoke*",
+              + "kms:ScheduleKeyDeletion",
+              + "kms:TagResource",
+              + "kms:UntagResource",
+              + "kms:Update*",
+            ]
+          + resources = [
+              + "*",
+            ]
+          + sid       = "KeyAdministration"
+
+          + principals {
+              + identifiers = [
+                  + "arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin",
+                ]
+              + type        = "AWS"
+            }
+        }
+      + statement {
+          + actions   = [
+              + "kms:Decrypt",
+              + "kms:DescribeKey",
+              + "kms:Encrypt",
+              + "kms:GenerateDataKey*",
+              + "kms:ReEncrypt*",
+            ]
+          + resources = [
+              + "*",
+            ]
+          + sid       = "KeyUsage"
+
+          + principals {
+              + identifiers = [
+                  + (known after apply),
+                ]
+              + type        = "AWS"
+            }
+        }
+    }
+
+  # module.eks.module.kms.aws_kms_alias.this["cluster"] will be created
+  + resource "aws_kms_alias" "this" {
+      + arn            = (known after apply)
+      + id             = (known after apply)
+      + name           = "alias/eks/historical-qa-retrieval"
+      + name_prefix    = (known after apply)
+      + region         = "us-east-1"
+      + target_key_arn = (known after apply)
+      + target_key_id  = (known after apply)
+    }
+
+  # module.eks.module.kms.aws_kms_key.this[0] will be created
+  + resource "aws_kms_key" "this" {
+      + arn                                = (known after apply)
+      + bypass_policy_lockout_safety_check = false
+      + customer_master_key_spec           = "SYMMETRIC_DEFAULT"
+      + description                        = "historical-qa-retrieval cluster encryption key"
+      + enable_key_rotation                = true
+      + id                                 = (known after apply)
+      + is_enabled                         = true
+      + key_id                             = (known after apply)
+      + key_usage                          = "ENCRYPT_DECRYPT"
+      + multi_region                       = false
+      + policy                             = (known after apply)
+      + region                             = "us-east-1"
+      + rotation_period_in_days            = (known after apply)
+      + tags_all                           = {
+          + "Layer"     = "platform"
+          + "ManagedBy" = "terraform"
+          + "Project"   = "historical-qa-retrieval"
+        }
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].module.user_data.null_resource.validate_cluster_service_cidr will be created
+  + resource "null_resource" "validate_cluster_service_cidr" {
+      + id = (known after apply)
+    }
+
+Plan: 62 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + cluster_name        = "historical-qa-retrieval"
+  + lbc_namespace       = "kube-system"
+  + lbc_service_account = "aws-load-balancer-controller"
+  + project             = "historical-qa-retrieval"
+  + region              = "us-east-1"
+  + vpc_id              = (known after apply)
+
+Do you want to perform these actions?
+  Terraform will perform the actions described above.
+  Only 'yes' will be accepted to approve.
+
+  Enter a value:
+module.vpc_cni_pod_identity.aws_iam_role.this[0]: Creating...
+module.eks.aws_iam_role.this[0]: Creating...
+module.vpc.aws_vpc.this[0]: Creating...
+module.aws_lb_controller_pod_identity.aws_iam_role.this[0]: Creating...
+module.eks.module.eks_managed_node_group["default"].aws_iam_role.this[0]: Creating...
+module.vpc_cni_pod_identity.aws_iam_policy.vpc_cni[0]: Creating...
+module.aws_lb_controller_pod_identity.aws_iam_policy.lb_controller[0]: Creating...
+module.vpc_cni_pod_identity.aws_iam_role.this[0]: Creation complete after 3s [id=historical-qa-retrieval-vpc-cni-a6b73112d73f9a0cf813dcbba4]
+module.vpc_cni_pod_identity.aws_iam_policy.vpc_cni[0]: Creation complete after 3s [id=arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-13edb557371040eeb2499ff5d8]
+module.eks.aws_iam_role.this[0]: Creation complete after 3s [id=historical-qa-retrieval-cluster-fd7969332b16f8d41547ef69a4]
+module.vpc_cni_pod_identity.aws_iam_role_policy_attachment.vpc_cni[0]: Creating...
+module.eks.aws_iam_role_policy_attachment.this["AmazonEKSClusterPolicy"]: Creating...
+module.eks.module.eks_managed_node_group["default"].aws_iam_role.this[0]: Creation complete after 3s [id=default-eks-node-group-883310c4506c68c434813d0db0]
+module.eks.module.kms.data.aws_iam_policy_document.this[0]: Reading...
+module.eks.module.kms.data.aws_iam_policy_document.this[0]: Read complete after 0s [id=57348975]
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEC2ContainerRegistryReadOnly"]: Creating...
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEKSWorkerNodePolicy"]: Creating...
+module.eks.module.kms.aws_kms_key.this[0]: Creating...
+module.aws_lb_controller_pod_identity.aws_iam_policy.lb_controller[0]: Creation complete after 3s [id=arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-026c63dcdeeec3872d17f8f4b9]
+module.aws_lb_controller_pod_identity.aws_iam_role.this[0]: Creation complete after 3s [id=historical-qa-retrieval-aws-lbc-577382a9d1c02e67305b98d994]
+module.aws_lb_controller_pod_identity.aws_iam_role_policy_attachment.lb_controller[0]: Creating...
+module.vpc_cni_pod_identity.aws_iam_role_policy_attachment.vpc_cni[0]: Creation complete after 0s [id=historical-qa-retrieval-vpc-cni-a6b73112d73f9a0cf813dcbba4/arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-13edb557371040eeb2499ff5d8]
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEKSWorkerNodePolicy"]: Creation complete after 0s [id=default-eks-node-group-883310c4506c68c434813d0db0/arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy]
+module.eks.aws_iam_role_policy_attachment.this["AmazonEKSClusterPolicy"]: Creation complete after 0s [id=historical-qa-retrieval-cluster-fd7969332b16f8d41547ef69a4/arn:aws:iam::aws:policy/AmazonEKSClusterPolicy]
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEC2ContainerRegistryReadOnly"]: Creation complete after 0s [id=default-eks-node-group-883310c4506c68c434813d0db0/arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly]
+module.aws_lb_controller_pod_identity.aws_iam_role_policy_attachment.lb_controller[0]: Creation complete after 1s [id=historical-qa-retrieval-aws-lbc-577382a9d1c02e67305b98d994/arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-026c63dcdeeec3872d17f8f4b9]
+module.vpc.aws_vpc.this[0]: Creation complete after 6s [id=vpc-0b2be5eb92778365a]
+module.vpc.aws_default_route_table.default[0]: Creating...
+module.vpc.aws_route_table.private[0]: Creating...
+module.vpc.aws_internet_gateway.this[0]: Creating...
+module.vpc.aws_default_security_group.this[0]: Creating...
+module.vpc.aws_subnet.private[0]: Creating...
+module.vpc.aws_subnet.private[1]: Creating...
+module.vpc.aws_route_table.public[0]: Creating...
+module.vpc.aws_default_network_acl.this[0]: Creating...
+module.vpc.aws_subnet.public[1]: Creating...
+module.vpc.aws_default_route_table.default[0]: Creation complete after 2s [id=rtb-0243a22a91e69c0be]
+module.vpc.aws_subnet.public[0]: Creating...
+module.vpc.aws_internet_gateway.this[0]: Creation complete after 2s [id=igw-06aab59f5bcc853b3]
+module.eks.aws_security_group.node[0]: Creating...
+module.vpc.aws_route_table.public[0]: Creation complete after 3s [id=rtb-0adfb9ab251af108b]
+module.vpc.aws_route_table.private[0]: Creation complete after 3s [id=rtb-0d638070f55a0b9fa]
+module.eks.aws_security_group.cluster[0]: Creating...
+module.vpc.aws_subnet.public[1]: Creation complete after 3s [id=subnet-0ac4e06603cba54df]
+module.vpc.aws_eip.nat[0]: Creating...
+module.vpc.aws_subnet.private[0]: Creation complete after 3s [id=subnet-0e18eb7d829c2e498]
+module.vpc.aws_route.public_internet_gateway[0]: Creating...
+module.vpc_endpoints.aws_vpc_endpoint.this["s3"]: Creating...
+module.vpc.aws_subnet.public[0]: Creation complete after 2s [id=subnet-00f5a8a612ae493d1]
+module.vpc.aws_route_table_association.public[1]: Creating...
+module.vpc.aws_default_security_group.this[0]: Creation complete after 5s [id=sg-0d646bf0cba9936b9]
+module.vpc.aws_route_table_association.public[0]: Creating...
+module.vpc.aws_default_network_acl.this[0]: Creation complete after 5s [id=acl-0823a85df76c34655]
+module.vpc.aws_route_table_association.public[1]: Creation complete after 1s [id=rtbassoc-052a7a1bf0bca1508]
+module.vpc.aws_route.public_internet_gateway[0]: Creation complete after 2s [id=r-rtb-0adfb9ab251af108b1080289494]
+module.vpc.aws_route_table_association.public[0]: Creation complete after 1s [id=rtbassoc-02f32dee4c98c3df7]
+module.vpc.aws_subnet.private[1]: Creation complete after 6s [id=subnet-00985e0816b00634d]
+module.vpc.aws_route_table_association.private[1]: Creating...
+module.vpc.aws_route_table_association.private[0]: Creating...
+module.vpc.aws_eip.nat[0]: Creation complete after 3s [id=eipalloc-0c61433b3f3606efa]
+module.vpc.aws_nat_gateway.this[0]: Creating...
+module.eks.aws_security_group.node[0]: Creation complete after 4s [id=sg-01165bd288c0e8ea8]
+module.eks.module.kms.aws_kms_key.this[0]: Still creating... [00m10s elapsed]
+module.vpc.aws_route_table_association.private[0]: Creation complete after 1s [id=rtbassoc-0d9a255d3bb7797c2]
+module.eks.aws_security_group.cluster[0]: Creation complete after 4s [id=sg-0fc3758b27bd00224]
+module.eks.aws_security_group_rule.cluster["ingress_nodes_443"]: Creating...
+module.eks.aws_security_group_rule.node["ingress_cluster_6443_webhook"]: Creating...
+module.eks.aws_security_group_rule.node["ingress_cluster_kubelet"]: Creating...
+module.eks.aws_security_group_rule.node["ingress_cluster_8443_webhook"]: Creating...
+module.eks.aws_security_group_rule.node["ingress_self_coredns_udp"]: Creating...
+module.eks.aws_security_group_rule.node["ingress_cluster_10251_webhook"]: Creating...
+module.vpc.aws_route_table_association.private[1]: Creation complete after 1s [id=rtbassoc-034ccea7747615115]
+module.eks.aws_security_group_rule.node["ingress_cluster_9443_webhook"]: Creating...
+module.eks.aws_security_group_rule.cluster["ingress_nodes_443"]: Creation complete after 2s [id=sgrule-2051666502]
+module.eks.aws_security_group_rule.node["ingress_cluster_6443_webhook"]: Creation complete after 2s [id=sgrule-1320791135]
+module.eks.aws_security_group_rule.node["ingress_cluster_4443_webhook"]: Creating...
+module.eks.aws_security_group_rule.node["ingress_cluster_443"]: Creating...
+module.eks.aws_security_group_rule.node["ingress_self_coredns_udp"]: Creation complete after 3s [id=sgrule-226368345]
+module.eks.aws_security_group_rule.node["ingress_nodes_ephemeral"]: Creating...
+module.vpc_endpoints.aws_vpc_endpoint.this["s3"]: Creation complete after 8s [id=vpce-05a77805ab5aa18ef]
+module.eks.aws_security_group_rule.node["ingress_self_coredns_tcp"]: Creating...
+module.eks.aws_security_group_rule.node["ingress_cluster_kubelet"]: Creation complete after 4s [id=sgrule-3120397117]
+module.eks.aws_security_group_rule.node["egress_all"]: Creating...
+module.eks.aws_security_group_rule.node["ingress_cluster_10251_webhook"]: Creation complete after 6s [id=sgrule-2377395014]
+module.eks.aws_security_group_rule.node["ingress_cluster_8443_webhook"]: Creation complete after 7s [id=sgrule-1575325822]
+module.eks.aws_security_group_rule.node["ingress_cluster_9443_webhook"]: Creation complete after 9s [id=sgrule-960799669]
+module.vpc.aws_nat_gateway.this[0]: Still creating... [00m10s elapsed]
+module.eks.module.kms.aws_kms_key.this[0]: Still creating... [00m20s elapsed]
+module.eks.aws_security_group_rule.node["ingress_cluster_443"]: Creation complete after 8s [id=sgrule-3490613774]
+module.eks.aws_security_group_rule.node["ingress_cluster_4443_webhook"]: Still creating... [00m10s elapsed]
+module.eks.aws_security_group_rule.node["ingress_cluster_4443_webhook"]: Creation complete after 11s [id=sgrule-2281425865]
+module.eks.aws_security_group_rule.node["ingress_nodes_ephemeral"]: Still creating... [00m10s elapsed]
+module.eks.aws_security_group_rule.node["ingress_nodes_ephemeral"]: Creation complete after 10s [id=sgrule-457976878]
+module.eks.aws_security_group_rule.node["ingress_self_coredns_tcp"]: Still creating... [00m10s elapsed]
+module.eks.aws_security_group_rule.node["egress_all"]: Still creating... [00m10s elapsed]
+module.eks.aws_security_group_rule.node["ingress_self_coredns_tcp"]: Creation complete after 11s [id=sgrule-2837559478]
+module.eks.aws_security_group_rule.node["egress_all"]: Creation complete after 12s [id=sgrule-2561736227]
+module.eks.module.kms.aws_kms_key.this[0]: Creation complete after 27s [id=ccfec3f1-6a44-4e73-920d-2a5a778bec18]
+module.eks.module.kms.aws_kms_alias.this["cluster"]: Creating...
+module.eks.aws_iam_policy.cluster_encryption[0]: Creating...
+module.eks.aws_eks_cluster.this[0]: Creating...
+module.eks.module.kms.aws_kms_alias.this["cluster"]: Creation complete after 1s [id=alias/eks/historical-qa-retrieval]
+module.eks.aws_iam_policy.cluster_encryption[0]: Creation complete after 1s [id=arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption59ac9044c43e919257ddbd438c]
+module.eks.aws_iam_role_policy_attachment.cluster_encryption[0]: Creating...
+module.eks.aws_iam_role_policy_attachment.cluster_encryption[0]: Creation complete after 1s [id=historical-qa-retrieval-cluster-fd7969332b16f8d41547ef69a4/arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption59ac9044c43e919257ddbd438c]
+module.vpc.aws_nat_gateway.this[0]: Still creating... [00m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [00m10s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Still creating... [00m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [00m20s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Still creating... [00m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [00m30s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Still creating... [00m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [00m40s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Still creating... [01m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [00m50s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Still creating... [01m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [01m00s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Still creating... [01m20s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Creation complete after 1m28s [id=nat-0f14f681db1dc95d6]
+module.eks.aws_eks_cluster.this[0]: Still creating... [01m10s elapsed]
+module.vpc.aws_route.private_nat_gateway[0]: Creating...
+module.vpc.aws_route.private_nat_gateway[0]: Creation complete after 1s [id=r-rtb-0d638070f55a0b9fa1080289494]
+module.eks.aws_eks_cluster.this[0]: Still creating... [01m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [01m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [01m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [01m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [02m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [02m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [02m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [02m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [02m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [02m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [03m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [03m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [03m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [03m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [03m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [03m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [04m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [04m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [04m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [04m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [04m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [04m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [05m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [05m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [05m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [05m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [05m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [05m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [06m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [06m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [06m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [06m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [06m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [06m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [07m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [07m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [07m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [07m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [07m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [07m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [08m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [08m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [08m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [08m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [08m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [08m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [09m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [09m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [09m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [09m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [09m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [09m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [10m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [10m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [10m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [10m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [10m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [10m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [11m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [11m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [11m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [11m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [11m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [11m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [12m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [12m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [12m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [12m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [12m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [12m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [13m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [13m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [13m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [13m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [13m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [13m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [14m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [14m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [14m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [14m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [14m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [14m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still creating... [15m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Creation complete after 15m6s [id=historical-qa-retrieval]
+module.eks.aws_eks_access_entry.this["cluster_creator"]: Creating...
+module.eks.data.aws_eks_addon_version.this["vpc-cni"]: Reading...
+module.eks.data.aws_eks_addon_version.this["coredns"]: Reading...
+module.eks.data.aws_eks_addon_version.this["eks-pod-identity-agent"]: Reading...
+module.eks.data.aws_eks_addon_version.this["kube-proxy"]: Reading...
+module.eks.data.aws_eks_addon_version.this["metrics-server"]: Reading...
+module.eks.time_sleep.this[0]: Creating...
+module.eks.data.aws_eks_addon_version.this["eks-pod-identity-agent"]: Read complete after 0s [id=eks-pod-identity-agent]
+module.eks.data.aws_eks_addon_version.this["metrics-server"]: Read complete after 0s [id=metrics-server]
+module.eks.data.aws_eks_addon_version.this["vpc-cni"]: Read complete after 1s [id=vpc-cni]
+module.eks.data.aws_eks_addon_version.this["coredns"]: Read complete after 1s [id=coredns]
+module.eks.data.aws_eks_addon_version.this["kube-proxy"]: Read complete after 1s [id=kube-proxy]
+module.eks.aws_eks_addon.before_compute["eks-pod-identity-agent"]: Creating...
+module.eks.aws_eks_addon.before_compute["vpc-cni"]: Creating...
+module.eks.aws_eks_access_entry.this["cluster_creator"]: Creation complete after 2s [id=historical-qa-retrieval:arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin]
+module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Creating...
+module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Creation complete after 1s [id=historical-qa-retrieval#arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy]
+module.aws_lb_controller_pod_identity.aws_eks_pod_identity_association.this["controller"]: Creating...
+module.aws_lb_controller_pod_identity.aws_eks_pod_identity_association.this["controller"]: Creation complete after 0s [id=a-xqevqvabld0azhzkv]
+module.eks.time_sleep.this[0]: Still creating... [00m10s elapsed]
+module.eks.aws_eks_addon.before_compute["eks-pod-identity-agent"]: Still creating... [00m10s elapsed]
+module.eks.aws_eks_addon.before_compute["vpc-cni"]: Still creating... [00m10s elapsed]
+module.eks.aws_eks_addon.before_compute["vpc-cni"]: Creation complete after 17s [id=historical-qa-retrieval:vpc-cni]
+module.eks.time_sleep.this[0]: Still creating... [00m20s elapsed]
+module.eks.aws_eks_addon.before_compute["eks-pod-identity-agent"]: Still creating... [00m20s elapsed]
+module.eks.aws_eks_addon.before_compute["eks-pod-identity-agent"]: Creation complete after 27s [id=historical-qa-retrieval:eks-pod-identity-agent]
+module.eks.time_sleep.this[0]: Still creating... [00m30s elapsed]
+module.eks.time_sleep.this[0]: Creation complete after 30s [id=2026-12-07T13:58:14Z]
+module.eks.module.eks_managed_node_group["default"].module.user_data.null_resource.validate_cluster_service_cidr: Creating...
+module.eks.module.eks_managed_node_group["default"].module.user_data.null_resource.validate_cluster_service_cidr: Creation complete after 0s [id=6000988187272386575]
+module.eks.module.eks_managed_node_group["default"].aws_launch_template.this[0]: Creating...
+module.eks.module.eks_managed_node_group["default"].aws_launch_template.this[0]: Creation complete after 9s [id=lt-0029dadf8eed7e171]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Creating...
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still creating... [00m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still creating... [00m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still creating... [00m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still creating... [00m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still creating... [00m50s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still creating... [01m00s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still creating... [01m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still creating... [01m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still creating... [01m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still creating... [01m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Creation complete after 1m41s [id=historical-qa-retrieval:default-2587c0edcafa36c944aab3eae9]
+module.eks.aws_eks_addon.this["metrics-server"]: Creating...
+module.eks.aws_eks_addon.this["kube-proxy"]: Creating...
+module.eks.aws_eks_addon.this["coredns"]: Creating...
+module.eks.aws_eks_addon.this["kube-proxy"]: Still creating... [00m10s elapsed]
+module.eks.aws_eks_addon.this["coredns"]: Still creating... [00m10s elapsed]
+module.eks.aws_eks_addon.this["metrics-server"]: Still creating... [00m10s elapsed]
+module.eks.aws_eks_addon.this["coredns"]: Creation complete after 16s [id=historical-qa-retrieval:coredns]
+module.eks.aws_eks_addon.this["kube-proxy"]: Still creating... [00m20s elapsed]
+module.eks.aws_eks_addon.this["metrics-server"]: Still creating... [00m20s elapsed]
+module.eks.aws_eks_addon.this["kube-proxy"]: Creation complete after 27s [id=historical-qa-retrieval:kube-proxy]
+module.eks.aws_eks_addon.this["metrics-server"]: Still creating... [00m30s elapsed]
+module.eks.aws_eks_addon.this["metrics-server"]: Creation complete after 38s [id=historical-qa-retrieval:metrics-server]
+Releasing state lock. This may take a few moments...
+
+Apply complete! Resources: 62 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+cluster_name = "historical-qa-retrieval"
+lbc_namespace = "kube-system"
+lbc_service_account = "aws-load-balancer-controller"
+project = "historical-qa-retrieval"
+region = "us-east-1"
+vpc_id = "vpc-0b2be5eb92778365a"
+mise exec -- aws eks update-kubeconfig \
+  --name "$(mise exec -- terraform -chdir=infra/terraform/platform output -raw cluster_name)" \
+  --region "$(mise exec -- terraform -chdir=infra/terraform/platform output -raw region)" \
+  --alias eks-historical-qa-retrieval \
+  --user-alias eks-historical-qa-retrieval
+Updated context eks-historical-qa-retrieval in ~/.kube/config
+
+real	20m33.542s
+user	1m14.535s
+sys	0m9.369s

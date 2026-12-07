@@ -1,0 +1,54 @@
+# Recorded 2026-12-07 14:27 UTC. Rebuild from zero, step 8: the rebuilt cluster compared with phase 6. Nodes (kubelet, OS image, kernel, container runtime) against phase-6/02-cluster-state.txt, add-on and AMI versions against the pins in the code, Helm chart versions, and the app image digest against phase-6/03-startup-probe.txt. Spot may pick either allowed instance type, so the type per node can differ. Variables hold the cluster and node group names; account ID masked.
+$ kubectl get nodes -o custom-columns="NAME:.metadata.name,TYPE:.metadata.labels.node\.kubernetes\.io/instance-type,CAPACITY:.metadata.labels.eks\.amazonaws\.com/capacityType,ZONE:.metadata.labels.topology\.kubernetes\.io/zone,KUBELET:.status.nodeInfo.kubeletVersion,OS:.status.nodeInfo.osImage,KERNEL:.status.nodeInfo.kernelVersion,RUNTIME:.status.nodeInfo.containerRuntimeVersion"
+NAME                          TYPE         CAPACITY   ZONE         KUBELET               OS                              KERNEL                             RUNTIME
+ip-10-0-21-199.ec2.internal   c7g.xlarge   SPOT       us-east-1f   v1.37.1-eks-9adbfea   Amazon Linux 2023.12.20261118   6.18.62-127.179.amzn2023.aarch64   containerd://2.3.7+unknown
+ip-10-0-9-248.ec2.internal    c7g.xlarge   SPOT       us-east-1a   v1.37.1-eks-9adbfea   Amazon Linux 2023.12.20261118   6.18.62-127.179.amzn2023.aarch64   containerd://2.3.7+unknown
+
+$ grep "^node/" "$EVD/02-cluster-state.txt"
+node/ip-10-0-24-237.ec2.internal   Ready    <none>   13m   v1.37.1-eks-9adbfea   10.0.24.237   <none>        Amazon Linux 2023.12.20261118   6.18.62-127.179.amzn2023.aarch64 (arm64)   containerd://2.3.7+unknown
+node/ip-10-0-4-154.ec2.internal    Ready    <none>   13m   v1.37.1-eks-9adbfea   10.0.4.154    <none>        Amazon Linux 2023.12.20261118   6.18.62-127.179.amzn2023.aarch64 (arm64)   containerd://2.3.7+unknown
+
+$ grep -E "addon_version|ami_release_version|instance_types|capacity_type" infra/terraform/platform/cluster.tf
+      addon_version  = "v1.23.2-eksbuild.12"
+      addon_version  = "v1.5.0-eksbuild.3"
+      addon_version = "v1.37.0-eksbuild.39"
+      addon_version = "v1.14.7-eksbuild.35"
+      addon_version = "v0.9.1-eksbuild.2"
+      use_latest_ami_release_version = false
+      ami_release_version            = "1.37.1-20261119"
+      capacity_type  = "SPOT"
+      instance_types = ["c7g.xlarge", "c8g.xlarge"]
+
+$ aws eks describe-nodegroup --cluster-name "$CL" --nodegroup-name "$NG" --query "nodegroup.{release:releaseVersion,amiType:amiType,capacity:capacityType,types:instanceTypes,scaling:scalingConfig}" --output json
+{
+    "release": "1.37.1-20261119",
+    "amiType": "AL2023_ARM_64_STANDARD",
+    "capacity": "SPOT",
+    "types": [
+        "c7g.xlarge",
+        "c8g.xlarge"
+    ],
+    "scaling": {
+        "minSize": 2,
+        "maxSize": 2,
+        "desiredSize": 2
+    }
+}
+
+$ for a in vpc-cni eks-pod-identity-agent kube-proxy coredns metrics-server; do aws eks describe-addon --cluster-name "$CL" --addon-name "$a" --query "addon.[addonName,addonVersion,status]" --output text; done
+vpc-cni	v1.23.2-eksbuild.12	ACTIVE
+eks-pod-identity-agent	v1.5.0-eksbuild.3	ACTIVE
+kube-proxy	v1.37.0-eksbuild.39	ACTIVE
+coredns	v1.14.7-eksbuild.35	ACTIVE
+metrics-server	v0.9.1-eksbuild.2	ACTIVE
+
+$ helm list -A
+NAME                        	NAMESPACE              	REVISION	UPDATED                                	STATUS  	CHART                             	APP VERSION
+aws-load-balancer-controller	kube-system            	1       	2026-12-07 21:20:14.519170767 +0700 WIB	deployed	aws-load-balancer-controller-3.7.1	v3.7.1
+historical-qa-retrieval     	historical-qa-retrieval	1       	2026-12-07 21:21:48.426053788 +0700 WIB	deployed	historical-qa-retrieval-0.1.0
+
+$ kubectl -n historical-qa-retrieval get pods -o jsonpath="{range .items[*]}{.status.containerStatuses[0].imageID}{\"\n\"}{end}" | sed "s/.*@//" | sort | uniq -c
+      2 sha256:61941c4e0e3ced7dcc32a1f85707f56e0a293e1d428d7d76b5c71dfeb0f3b6c3
+
+$ grep -oE "sha256:[0-9a-f]{64}" "$EVD/03-startup-probe.txt" | sort | uniq -c
+      4 sha256:61941c4e0e3ced7dcc32a1f85707f56e0a293e1d428d7d76b5c71dfeb0f3b6c3

@@ -1,0 +1,83 @@
+# Recorded 2026-12-07 13:36 UTC. Rebuild from zero, step 1: a fresh clone of main with no .terraform directories and no local files (backend.hcl and terraform.tfvars are git-ignored and absent). Tools come from mise.lock; they are already in the laptop's mise cache, so this is a fresh checkout, not a clean machine. The local files are written from the committed example files; the account ID and the operator IP are held in shell variables and never printed. Home directory shown as ~. The mask also hides the placeholders of the example files in the sed commands below (the example account ID and the documentation IP 203.0.113.10), so those commands print X and x where the example values are.
+$ git clone git@github.com:qrizan/historical-qa-retrieval.git "$W7" && cd "$W7"
+Cloning into '~/hqa-run/p7'...
+
+$ git log --oneline -1
+fb44f64 Merge pull request #7 from qrizan/infra/security
+
+$ git status --short --ignored; echo "status exit=$?"
+status exit=0
+
+$ ls -a infra/terraform/bootstrap infra/terraform/platform
+infra/terraform/bootstrap:
+.
+..
+backend.hcl.example
+backend.tf
+ecr.tf
+github-oidc.tf
+outputs.tf
+providers.tf
+state.tf
+.terraform.lock.hcl
+terraform.tfvars.example
+variables.tf
+versions.tf
+
+infra/terraform/platform:
+.
+..
+backend.hcl.example
+backend.tf
+cluster.tf
+network.tf
+outputs.tf
+pod-identity.tf
+providers.tf
+.terraform.lock.hcl
+terraform.tfvars.example
+variables.tf
+versions.tf
+
+$ mise trust && mise install --locked
+mise trusted ~/hqa-run/p7/mise.toml
+mise by @jdx – installing 11 tools
+mise ⇢ uv@0.13.10          5ms · already installed
+mise ⇢ kind@0.33.0         1ms · already installed
+mise ⇢ kubectl@1.37.3      0ms · already installed
+mise ⇢ helm@4.3.2          0ms · already installed
+mise ⇢ ruff@0.17.6         0ms · already installed
+mise ⇢ trivy@0.77.0        1ms · already installed
+mise ⇢ trufflehog@3.100.1  0ms · already installed
+mise ⇢ cosign@3.1.6        1ms · already installed
+mise ⇢ terraform@1.17.3    0ms · already installed
+mise ⇢ tflint@0.66.0       1ms · already installed
+mise ⇢ aws-cli@2.43.2      0ms · already installed
+mise ████████████████ 11/11 · installed 0 tools · 11 already installed in 17ms
+mise all tools are installed
+
+$ mise exec -- terraform version; mise exec -- kubectl version --client; mise exec -- helm version --short; mise exec -- aws --version
+Terraform v1.17.3
+on linux_amd64
+
+Client Version: v1.37.3
+Kustomize Version: v5.8.1
+v4.3.2+g8346aaa
+aws-cli/2.43.2 Python/3.14.10 Linux/7.0.0-44-generic exe/x86_64.ubuntu.24
+
+$ for l in bootstrap platform; do sed "s/XXXXXXXXXXXX/$ACCOUNT_ID/" "infra/terraform/$l/backend.hcl.example" > "infra/terraform/$l/backend.hcl"; done
+
+$ sed "s/XXXXXXXXXXXX/$ACCOUNT_ID/" infra/terraform/bootstrap/terraform.tfvars.example > infra/terraform/bootstrap/terraform.tfvars
+
+$ sed -e "s/XXXXXXXXXXXX/$ACCOUNT_ID/" -e "s#x.x.x.x/32#$IP/32#" infra/terraform/platform/terraform.tfvars.example > infra/terraform/platform/terraform.tfvars
+
+$ grep -c "\"$IP/32\"" infra/terraform/platform/terraform.tfvars
+1
+
+$ for f in bootstrap/backend.hcl bootstrap/terraform.tfvars platform/backend.hcl platform/terraform.tfvars; do diff -q "infra/terraform/$f" ~/hqa-run/p6/"infra/terraform/$f" > /dev/null && echo "same as phase 6: $f" || echo "DIFF: $f"; done
+same as phase 6: bootstrap/backend.hcl
+same as phase 6: bootstrap/terraform.tfvars
+same as phase 6: platform/backend.hcl
+DIFF: platform/terraform.tfvars
+
+# The platform terraform.tfvars differs from the phase 6 clone only in cluster_endpoint_allowed_cidrs: the operator's public IP changed between the two clones.

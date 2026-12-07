@@ -1,0 +1,2484 @@
+# Recorded 2026-12-07 13:15 UTC. Phase 7 starts by removing the phase 6 cluster: make destroy from the phase 6 clone removes the app release (its Gateway owns the ALB) and the controller first, then runs terraform destroy (the plan is shown and answered yes) and checks for leftovers. The bootstrap layer stays. Account ID and operator IP (/32) masked, home directory shown as ~, terminal colours removed.
+$ time make destroy
+PLATFORM_DIR=infra/terraform/platform EKS_CONTEXT=eks-historical-qa-retrieval LBC_RELEASE=aws-load-balancer-controller \
+  APP_NAME=historical-qa-retrieval APP_NAMESPACE=historical-qa-retrieval \
+  mise exec -- scripts/destroy.sh
+
+==> AWS identity
+arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin
+
+==> Terraform init
+Initializing the backend...
+
+Initializing modules...
+
+Initializing provider plugins...
+- Reusing version 3.3.2 of hashicorp/null from the dependency lock file
+- Reusing version 6.75.0 of hashicorp/aws from the dependency lock file
+- Reusing version 4.4.2 of hashicorp/tls from the dependency lock file
+- Reusing version 0.14.2 of hashicorp/time from the dependency lock file
+- Reusing version 2.4.1 of hashicorp/cloudinit from the dependency lock file
+- Using previously-installed hashicorp/aws v6.75.0
+- Using previously-installed hashicorp/tls v4.4.2
+- Using previously-installed hashicorp/time v0.14.2
+- Using previously-installed hashicorp/cloudinit v2.4.1
+- Using previously-installed hashicorp/null v3.3.2
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+region=us-east-1 project=historical-qa-retrieval cluster=historical-qa-retrieval exists=true
+
+==> Check kubectl access to historical-qa-retrieval
+
+==> Uninstall historical-qa-retrieval (its Gateway owns the load balancer)
+release "historical-qa-retrieval" uninstalled
+
+==> Wait until the controller has deleted its AWS resources in vpc-0f9c4f41281616643
+none left: load balancers, target groups and controller security groups
+
+==> Uninstall aws-load-balancer-controller
+release "aws-load-balancer-controller" uninstalled
+
+==> terraform destroy
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.assume[0]: Reading...
+module.eks.data.aws_partition.current[0]: Reading...
+module.eks.module.kms.data.aws_partition.current[0]: Reading...
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.base[0]: Reading...
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.assume[0]: Reading...
+module.eks.data.aws_iam_policy_document.assume_role_policy[0]: Reading...
+module.eks.data.aws_caller_identity.current[0]: Reading...
+module.eks.module.kms.data.aws_caller_identity.current[0]: Reading...
+module.aws_lb_controller_pod_identity.data.aws_partition.current[0]: Reading...
+module.vpc_cni_pod_identity.data.aws_partition.current[0]: Reading...
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.assume[0]: Read complete after 0s [id=867204717]
+module.eks.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.assume[0]: Read complete after 0s [id=1931967925]
+module.eks.module.kms.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.base[0]: Read complete after 0s [id=1132004489]
+module.eks.data.aws_iam_policy_document.assume_role_policy[0]: Read complete after 0s [id=2830595799]
+module.vpc_cni_pod_identity.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.aws_lb_controller_pod_identity.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.vpc.aws_vpc.this[0]: Refreshing state... [id=vpc-0f9c4f41281616643]
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.base[0]: Reading...
+module.eks.aws_iam_role.this[0]: Refreshing state... [id=historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a]
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.base[0]: Read complete after 0s [id=1132004489]
+module.eks.module.eks_managed_node_group["default"].data.aws_iam_policy_document.assume_role_policy[0]: Reading...
+module.aws_lb_controller_pod_identity.aws_iam_role.this[0]: Refreshing state... [id=historical-qa-retrieval-aws-lbc-432ceed6f01b311d0f2c83cf91]
+module.vpc_cni_pod_identity.aws_iam_role.this[0]: Refreshing state... [id=historical-qa-retrieval-vpc-cni-b0a5f79b124b44617b629c7d97]
+module.eks.module.eks_managed_node_group["default"].data.aws_iam_policy_document.assume_role_policy[0]: Read complete after 0s [id=2560088296]
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.vpc_cni[0]: Reading...
+module.eks.module.eks_managed_node_group["default"].aws_iam_role.this[0]: Refreshing state... [id=default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27]
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.vpc_cni[0]: Read complete after 0s [id=3890993859]
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.lb_controller[0]: Reading...
+module.vpc_cni_pod_identity.aws_iam_policy.vpc_cni[0]: Refreshing state... [id=arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-cf7c8aa3247f781d598036b1d0]
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.lb_controller[0]: Read complete after 0s [id=1690029969]
+module.aws_lb_controller_pod_identity.aws_iam_policy.lb_controller[0]: Refreshing state... [id=arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-cb57ad6775e23f681217d08aba]
+module.eks.data.aws_caller_identity.current[0]: Read complete after 0s [id=XXXXXXXXXXXX]
+module.eks.data.aws_iam_session_context.current[0]: Reading...
+module.eks.data.aws_iam_session_context.current[0]: Read complete after 0s [id=arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin]
+module.eks.module.kms.data.aws_caller_identity.current[0]: Read complete after 0s [id=XXXXXXXXXXXX]
+module.aws_lb_controller_pod_identity.aws_iam_role_policy_attachment.lb_controller[0]: Refreshing state... [id=historical-qa-retrieval-aws-lbc-432ceed6f01b311d0f2c83cf91/arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-cb57ad6775e23f681217d08aba]
+module.vpc_cni_pod_identity.aws_iam_role_policy_attachment.vpc_cni[0]: Refreshing state... [id=historical-qa-retrieval-vpc-cni-b0a5f79b124b44617b629c7d97/arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-cf7c8aa3247f781d598036b1d0]
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEC2ContainerRegistryReadOnly"]: Refreshing state... [id=default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27/arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly]
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEKSWorkerNodePolicy"]: Refreshing state... [id=default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27/arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy]
+module.eks.aws_iam_role_policy_attachment.this["AmazonEKSClusterPolicy"]: Refreshing state... [id=historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a/arn:aws:iam::aws:policy/AmazonEKSClusterPolicy]
+module.eks.module.kms.data.aws_iam_policy_document.this[0]: Reading...
+module.eks.module.kms.data.aws_iam_policy_document.this[0]: Read complete after 0s [id=1926631285]
+module.eks.module.kms.aws_kms_key.this[0]: Refreshing state... [id=92cb3f44-9aac-427a-b03f-39d2d813dbbe]
+module.vpc.aws_default_security_group.this[0]: Refreshing state... [id=sg-08aa6c3923c55c2e7]
+module.vpc.aws_default_route_table.default[0]: Refreshing state... [id=rtb-05298ec42c17845c8]
+module.vpc.aws_internet_gateway.this[0]: Refreshing state... [id=igw-096daf7796d9dd460]
+module.eks.aws_security_group.node[0]: Refreshing state... [id=sg-034826d485278cb07]
+module.vpc.aws_default_network_acl.this[0]: Refreshing state... [id=acl-082871f01fa91c7e1]
+module.eks.aws_security_group.cluster[0]: Refreshing state... [id=sg-06691e7b5d38de665]
+module.vpc.aws_subnet.public[0]: Refreshing state... [id=subnet-03ed41c3225ae35fd]
+module.vpc.aws_subnet.private[1]: Refreshing state... [id=subnet-0baa310117e5f449e]
+module.vpc.aws_subnet.public[1]: Refreshing state... [id=subnet-020494ba1839fa468]
+module.vpc.aws_subnet.private[0]: Refreshing state... [id=subnet-09efbb35525ecd9b5]
+module.vpc.aws_route_table.private[0]: Refreshing state... [id=rtb-0ecdb2e2abb1afafb]
+module.vpc.aws_route_table.public[0]: Refreshing state... [id=rtb-0210abd09bbf036eb]
+module.vpc.aws_eip.nat[0]: Refreshing state... [id=eipalloc-0b6a653cc5e413bb2]
+module.vpc_endpoints.data.aws_vpc_endpoint_service.this["s3"]: Reading...
+module.vpc.aws_route_table_association.private[0]: Refreshing state... [id=rtbassoc-02a136818c694b09e]
+module.vpc.aws_route_table_association.private[1]: Refreshing state... [id=rtbassoc-08edd04080b904db5]
+module.vpc.aws_route_table_association.public[1]: Refreshing state... [id=rtbassoc-0918d3c68f88c6d43]
+module.vpc.aws_route_table_association.public[0]: Refreshing state... [id=rtbassoc-081d3f3f5af73e5c6]
+module.vpc.aws_route.public_internet_gateway[0]: Refreshing state... [id=r-rtb-0210abd09bbf036eb1080289494]
+module.eks.aws_security_group_rule.cluster["ingress_nodes_443"]: Refreshing state... [id=sgrule-950195369]
+module.eks.aws_security_group_rule.node["ingress_cluster_10251_webhook"]: Refreshing state... [id=sgrule-1701103660]
+module.eks.aws_security_group_rule.node["ingress_cluster_8443_webhook"]: Refreshing state... [id=sgrule-1811527284]
+module.vpc_endpoints.data.aws_vpc_endpoint_service.this["s3"]: Read complete after 1s [id=195798706]
+module.eks.aws_security_group_rule.node["ingress_cluster_kubelet"]: Refreshing state... [id=sgrule-1361942615]
+module.eks.aws_security_group_rule.node["ingress_self_coredns_udp"]: Refreshing state... [id=sgrule-1355891376]
+module.eks.aws_security_group_rule.node["egress_all"]: Refreshing state... [id=sgrule-2731259750]
+module.eks.aws_security_group_rule.node["ingress_cluster_4443_webhook"]: Refreshing state... [id=sgrule-2984766915]
+module.eks.aws_security_group_rule.node["ingress_self_coredns_tcp"]: Refreshing state... [id=sgrule-4103004511]
+module.eks.aws_security_group_rule.node["ingress_cluster_9443_webhook"]: Refreshing state... [id=sgrule-257459647]
+module.eks.aws_security_group_rule.node["ingress_nodes_ephemeral"]: Refreshing state... [id=sgrule-2720979742]
+module.eks.aws_security_group_rule.node["ingress_cluster_443"]: Refreshing state... [id=sgrule-3129464581]
+module.eks.aws_security_group_rule.node["ingress_cluster_6443_webhook"]: Refreshing state... [id=sgrule-2024114773]
+module.eks.module.kms.aws_kms_alias.this["cluster"]: Refreshing state... [id=alias/eks/historical-qa-retrieval]
+module.vpc_endpoints.aws_vpc_endpoint.this["s3"]: Refreshing state... [id=vpce-01a803c5a924e08f2]
+module.eks.aws_iam_policy.cluster_encryption[0]: Refreshing state... [id=arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption654fa52fb25a143da585e26067]
+module.vpc.aws_nat_gateway.this[0]: Refreshing state... [id=nat-09b99d109cef25fff]
+module.vpc.aws_route.private_nat_gateway[0]: Refreshing state... [id=r-rtb-0ecdb2e2abb1afafb1080289494]
+module.eks.aws_eks_cluster.this[0]: Refreshing state... [id=historical-qa-retrieval]
+module.eks.aws_iam_role_policy_attachment.cluster_encryption[0]: Refreshing state... [id=historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a/arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption654fa52fb25a143da585e26067]
+module.eks.data.aws_eks_addon_version.this["vpc-cni"]: Reading...
+module.eks.time_sleep.this[0]: Refreshing state... [id=2026-12-07T12:29:16Z]
+module.eks.aws_eks_access_entry.this["cluster_creator"]: Refreshing state... [id=historical-qa-retrieval:arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin]
+module.eks.data.aws_eks_addon_version.this["coredns"]: Reading...
+module.eks.data.aws_eks_addon_version.this["kube-proxy"]: Reading...
+module.eks.data.aws_eks_addon_version.this["eks-pod-identity-agent"]: Reading...
+module.eks.data.aws_eks_addon_version.this["metrics-server"]: Reading...
+module.eks.module.eks_managed_node_group["default"].module.user_data.null_resource.validate_cluster_service_cidr: Refreshing state... [id=1268549866817844762]
+module.eks.module.eks_managed_node_group["default"].aws_launch_template.this[0]: Refreshing state... [id=lt-0b2c9ce4461d42d00]
+module.eks.data.aws_eks_addon_version.this["vpc-cni"]: Read complete after 0s [id=vpc-cni]
+module.eks.data.aws_eks_addon_version.this["kube-proxy"]: Read complete after 1s [id=kube-proxy]
+module.eks.data.aws_eks_addon_version.this["eks-pod-identity-agent"]: Read complete after 1s [id=eks-pod-identity-agent]
+module.eks.data.aws_eks_addon_version.this["metrics-server"]: Read complete after 1s [id=metrics-server]
+module.eks.data.aws_eks_addon_version.this["coredns"]: Read complete after 1s [id=coredns]
+module.eks.aws_eks_addon.before_compute["eks-pod-identity-agent"]: Refreshing state... [id=historical-qa-retrieval:eks-pod-identity-agent]
+module.eks.aws_eks_addon.before_compute["vpc-cni"]: Refreshing state... [id=historical-qa-retrieval:vpc-cni]
+module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Refreshing state... [id=historical-qa-retrieval#arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Refreshing state... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5]
+module.aws_lb_controller_pod_identity.aws_eks_pod_identity_association.this["controller"]: Refreshing state... [id=a-ihgmk2vckujen6dsu]
+module.eks.aws_eks_addon.this["metrics-server"]: Refreshing state... [id=historical-qa-retrieval:metrics-server]
+module.eks.aws_eks_addon.this["kube-proxy"]: Refreshing state... [id=historical-qa-retrieval:kube-proxy]
+module.eks.aws_eks_addon.this["coredns"]: Refreshing state... [id=historical-qa-retrieval:coredns]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # module.aws_lb_controller_pod_identity.aws_eks_pod_identity_association.this["controller"] will be destroyed
+  - resource "aws_eks_pod_identity_association" "this" {
+      - association_arn      = "arn:aws:eks:us-east-1:XXXXXXXXXXXX:podidentityassociation/historical-qa-retrieval/a-ihgmk2vckujen6dsu" -> null
+      - association_id       = "a-ihgmk2vckujen6dsu" -> null
+      - cluster_name         = "historical-qa-retrieval" -> null
+      - disable_session_tags = false -> null
+      - id                   = "a-ihgmk2vckujen6dsu" -> null
+      - namespace            = "kube-system" -> null
+      - region               = "us-east-1" -> null
+      - role_arn             = "arn:aws:iam::XXXXXXXXXXXX:role/historical-qa-retrieval-aws-lbc-432ceed6f01b311d0f2c83cf91" -> null
+      - service_account      = "aws-load-balancer-controller" -> null
+      - tags                 = {} -> null
+      - tags_all             = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+    }
+
+  # module.aws_lb_controller_pod_identity.aws_iam_policy.lb_controller[0] will be destroyed
+  - resource "aws_iam_policy" "lb_controller" {
+      - arn              = "arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-cb57ad6775e23f681217d08aba" -> null
+      - attachment_count = 1 -> null
+      - description      = "Permissions for AWS Load Balancer Controller" -> null
+      - id               = "arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-cb57ad6775e23f681217d08aba" -> null
+      - name             = "AmazonEKS_LoadBalancerController-cb57ad6775e23f681217d08aba" -> null
+      - name_prefix      = "AmazonEKS_LoadBalancerController-" -> null
+      - path             = "/" -> null
+      - policy           = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "iam:CreateServiceLinkedRole"
+                      - Condition = {
+                          - StringEquals = {
+                              - "iam:AWSServiceName" = "elasticloadbalancing.amazonaws.com"
+                            }
+                        }
+                      - Effect    = "Allow"
+                      - Resource  = "*"
+                    },
+                  - {
+                      - Action   = [
+                          - "elasticloadbalancing:DescribeTrustStores",
+                          - "elasticloadbalancing:DescribeTargetHealth",
+                          - "elasticloadbalancing:DescribeTargetGroups",
+                          - "elasticloadbalancing:DescribeTargetGroupAttributes",
+                          - "elasticloadbalancing:DescribeTags",
+                          - "elasticloadbalancing:DescribeSSLPolicies",
+                          - "elasticloadbalancing:DescribeRules",
+                          - "elasticloadbalancing:DescribeLoadBalancers",
+                          - "elasticloadbalancing:DescribeLoadBalancerAttributes",
+                          - "elasticloadbalancing:DescribeListeners",
+                          - "elasticloadbalancing:DescribeListenerCertificates",
+                          - "elasticloadbalancing:DescribeListenerAttributes",
+                          - "elasticloadbalancing:DescribeCapacityReservation",
+                          - "ec2:ValidateSecurityGroupQuotasForInterface",
+                          - "ec2:GetSecurityGroupsForVpc",
+                          - "ec2:GetCoipPoolUsage",
+                          - "ec2:DescribeVpcs",
+                          - "ec2:DescribeVpcPeeringConnections",
+                          - "ec2:DescribeTags",
+                          - "ec2:DescribeSubnets",
+                          - "ec2:DescribeSecurityGroups",
+                          - "ec2:DescribeRouteTables",
+                          - "ec2:DescribeNetworkInterfaces",
+                          - "ec2:DescribeIpamPools",
+                          - "ec2:DescribeInternetGateways",
+                          - "ec2:DescribeInstances",
+                          - "ec2:DescribeCoipPools",
+                          - "ec2:DescribeAvailabilityZones",
+                          - "ec2:DescribeAddresses",
+                          - "ec2:DescribeAccountAttributes",
+                        ]
+                      - Effect   = "Allow"
+                      - Resource = "*"
+                    },
+                  - {
+                      - Action   = [
+                          - "wafv2:ListWebACLs",
+                          - "wafv2:GetWebACLForResource",
+                          - "wafv2:GetWebACL",
+                          - "wafv2:DisassociateWebACL",
+                          - "wafv2:AssociateWebACL",
+                          - "waf-regional:GetWebACLForResource",
+                          - "waf-regional:GetWebACL",
+                          - "waf-regional:DisassociateWebACL",
+                          - "waf-regional:AssociateWebACL",
+                          - "shield:GetSubscriptionState",
+                          - "shield:DescribeProtection",
+                          - "shield:DeleteProtection",
+                          - "shield:CreateProtection",
+                          - "iam:ListServerCertificates",
+                          - "iam:GetServerCertificate",
+                          - "cognito-idp:DescribeUserPoolClient",
+                          - "acm:ListCertificates",
+                          - "acm:DescribeCertificate",
+                        ]
+                      - Effect   = "Allow"
+                      - Resource = "*"
+                    },
+                  - {
+                      - Action   = [
+                          - "ec2:RevokeSecurityGroupIngress",
+                          - "ec2:AuthorizeSecurityGroupIngress",
+                        ]
+                      - Effect   = "Allow"
+                      - Resource = "*"
+                    },
+                  - {
+                      - Action   = "ec2:CreateSecurityGroup"
+                      - Effect   = "Allow"
+                      - Resource = "*"
+                    },
+                  - {
+                      - Action    = "ec2:CreateTags"
+                      - Condition = {
+                          - Null         = {
+                              - "aws:RequestTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                          - StringEquals = {
+                              - "ec2:CreateAction" = "CreateSecurityGroup"
+                            }
+                        }
+                      - Effect    = "Allow"
+                      - Resource  = "arn:aws:ec2:*:*:security-group/*"
+                    },
+                  - {
+                      - Action    = [
+                          - "ec2:DeleteTags",
+                          - "ec2:CreateTags",
+                        ]
+                      - Condition = {
+                          - Null = {
+                              - "aws:RequestTag/elbv2.k8s.aws/cluster"  = "true"
+                              - "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      - Effect    = "Allow"
+                      - Resource  = "arn:aws:ec2:*:*:security-group/*"
+                    },
+                  - {
+                      - Action    = [
+                          - "ec2:RevokeSecurityGroupIngress",
+                          - "ec2:DeleteSecurityGroup",
+                          - "ec2:AuthorizeSecurityGroupIngress",
+                        ]
+                      - Condition = {
+                          - Null = {
+                              - "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      - Effect    = "Allow"
+                      - Resource  = "*"
+                    },
+                  - {
+                      - Action    = [
+                          - "elasticloadbalancing:CreateTargetGroup",
+                          - "elasticloadbalancing:CreateLoadBalancer",
+                        ]
+                      - Condition = {
+                          - Null = {
+                              - "aws:RequestTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      - Effect    = "Allow"
+                      - Resource  = "*"
+                    },
+                  - {
+                      - Action   = [
+                          - "elasticloadbalancing:DeleteRule",
+                          - "elasticloadbalancing:DeleteListener",
+                          - "elasticloadbalancing:CreateRule",
+                          - "elasticloadbalancing:CreateListener",
+                        ]
+                      - Effect   = "Allow"
+                      - Resource = "*"
+                    },
+                  - {
+                      - Action    = [
+                          - "elasticloadbalancing:RemoveTags",
+                          - "elasticloadbalancing:AddTags",
+                        ]
+                      - Condition = {
+                          - Null = {
+                              - "aws:RequestTag/elbv2.k8s.aws/cluster"  = "true"
+                              - "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      - Effect    = "Allow"
+                      - Resource  = [
+                          - "arn:aws:elasticloadbalancing:*:*:targetgroup/*/*",
+                          - "arn:aws:elasticloadbalancing:*:*:loadbalancer/net/*/*",
+                          - "arn:aws:elasticloadbalancing:*:*:loadbalancer/app/*/*",
+                        ]
+                    },
+                  - {
+                      - Action   = [
+                          - "elasticloadbalancing:RemoveTags",
+                          - "elasticloadbalancing:AddTags",
+                        ]
+                      - Effect   = "Allow"
+                      - Resource = [
+                          - "arn:aws:elasticloadbalancing:*:*:listener/net/*/*/*",
+                          - "arn:aws:elasticloadbalancing:*:*:listener/app/*/*/*",
+                          - "arn:aws:elasticloadbalancing:*:*:listener-rule/net/*/*/*",
+                          - "arn:aws:elasticloadbalancing:*:*:listener-rule/app/*/*/*",
+                        ]
+                    },
+                  - {
+                      - Action    = [
+                          - "elasticloadbalancing:SetSubnets",
+                          - "elasticloadbalancing:SetSecurityGroups",
+                          - "elasticloadbalancing:SetIpAddressType",
+                          - "elasticloadbalancing:ModifyTargetGroupAttributes",
+                          - "elasticloadbalancing:ModifyTargetGroup",
+                          - "elasticloadbalancing:ModifyLoadBalancerAttributes",
+                          - "elasticloadbalancing:ModifyListenerAttributes",
+                          - "elasticloadbalancing:ModifyIpPools",
+                          - "elasticloadbalancing:ModifyCapacityReservation",
+                          - "elasticloadbalancing:DeleteTargetGroup",
+                          - "elasticloadbalancing:DeleteLoadBalancer",
+                        ]
+                      - Condition = {
+                          - Null = {
+                              - "aws:ResourceTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                        }
+                      - Effect    = "Allow"
+                      - Resource  = "*"
+                    },
+                  - {
+                      - Action    = "elasticloadbalancing:AddTags"
+                      - Condition = {
+                          - Null         = {
+                              - "aws:RequestTag/elbv2.k8s.aws/cluster" = "false"
+                            }
+                          - StringEquals = {
+                              - "elasticloadbalancing:CreateAction" = [
+                                  - "CreateTargetGroup",
+                                  - "CreateLoadBalancer",
+                                ]
+                            }
+                        }
+                      - Effect    = "Allow"
+                      - Resource  = [
+                          - "arn:aws:elasticloadbalancing:*:*:targetgroup/*/*",
+                          - "arn:aws:elasticloadbalancing:*:*:loadbalancer/net/*/*",
+                          - "arn:aws:elasticloadbalancing:*:*:loadbalancer/app/*/*",
+                        ]
+                    },
+                  - {
+                      - Action   = [
+                          - "elasticloadbalancing:RegisterTargets",
+                          - "elasticloadbalancing:DeregisterTargets",
+                        ]
+                      - Effect   = "Allow"
+                      - Resource = "arn:aws:elasticloadbalancing:*:*:targetgroup/*/*"
+                    },
+                  - {
+                      - Action   = [
+                          - "elasticloadbalancing:SetWebAcl",
+                          - "elasticloadbalancing:SetRulePriorities",
+                          - "elasticloadbalancing:RemoveListenerCertificates",
+                          - "elasticloadbalancing:ModifyRule",
+                          - "elasticloadbalancing:ModifyListener",
+                          - "elasticloadbalancing:AddListenerCertificates",
+                        ]
+                      - Effect   = "Allow"
+                      - Resource = "*"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - policy_id        = "ANPA6PJW26P7QKOMMABSR" -> null
+      - tags             = {} -> null
+      - tags_all         = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+    }
+
+  # module.aws_lb_controller_pod_identity.aws_iam_role.this[0] will be destroyed
+  - resource "aws_iam_role" "this" {
+      - arn                   = "arn:aws:iam::XXXXXXXXXXXX:role/historical-qa-retrieval-aws-lbc-432ceed6f01b311d0f2c83cf91" -> null
+      - assume_role_policy    = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = [
+                          - "sts:TagSession",
+                          - "sts:AssumeRole",
+                        ]
+                      - Condition = {
+                          - StringEquals = {
+                              - "aws:RequestTag/kubernetes-namespace"       = "kube-system"
+                              - "aws:RequestTag/kubernetes-service-account" = "aws-load-balancer-controller"
+                            }
+                        }
+                      - Effect    = "Allow"
+                      - Principal = {
+                          - Service = "pods.eks.amazonaws.com"
+                        }
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - create_date           = "2026-12-07T12:18:33Z" -> null
+      - force_detach_policies = true -> null
+      - id                    = "historical-qa-retrieval-aws-lbc-432ceed6f01b311d0f2c83cf91" -> null
+      - managed_policy_arns   = [
+          - "arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-cb57ad6775e23f681217d08aba",
+        ] -> null
+      - max_session_duration  = 3600 -> null
+      - name                  = "historical-qa-retrieval-aws-lbc-432ceed6f01b311d0f2c83cf91" -> null
+      - name_prefix           = "historical-qa-retrieval-aws-lbc-" -> null
+      - path                  = "/" -> null
+      - tags                  = {} -> null
+      - tags_all              = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - unique_id             = "AROA6PJW26P7WSK42EUBT" -> null
+        # (2 unchanged attributes hidden)
+    }
+
+  # module.aws_lb_controller_pod_identity.aws_iam_role_policy_attachment.lb_controller[0] will be destroyed
+  - resource "aws_iam_role_policy_attachment" "lb_controller" {
+      - id         = "historical-qa-retrieval-aws-lbc-432ceed6f01b311d0f2c83cf91/arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-cb57ad6775e23f681217d08aba" -> null
+      - policy_arn = "arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-cb57ad6775e23f681217d08aba" -> null
+      - role       = "historical-qa-retrieval-aws-lbc-432ceed6f01b311d0f2c83cf91" -> null
+    }
+
+  # module.eks.aws_eks_access_entry.this["cluster_creator"] will be destroyed
+  - resource "aws_eks_access_entry" "this" {
+      - access_entry_arn  = "arn:aws:eks:us-east-1:XXXXXXXXXXXX:access-entry/historical-qa-retrieval/user/XXXXXXXXXXXX/rizan-admin/10d1283d-2ec9-60eb-18c8-0104d75d2631" -> null
+      - cluster_name      = "historical-qa-retrieval" -> null
+      - created_at        = "2026-12-07T12:28:46Z" -> null
+      - id                = "historical-qa-retrieval:arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin" -> null
+      - kubernetes_groups = [] -> null
+      - modified_at       = "2026-12-07T12:28:46Z" -> null
+      - principal_arn     = "arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin" -> null
+      - region            = "us-east-1" -> null
+      - tags              = {} -> null
+      - tags_all          = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - type              = "STANDARD" -> null
+      - user_name         = "arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin" -> null
+    }
+
+  # module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"] will be destroyed
+  - resource "aws_eks_access_policy_association" "this" {
+      - associated_at = "2026-12-07 12:28:48.297 +0000 UTC" -> null
+      - cluster_name  = "historical-qa-retrieval" -> null
+      - id            = "historical-qa-retrieval#arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy" -> null
+      - modified_at   = "2026-12-07 12:28:48.297 +0000 UTC" -> null
+      - policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy" -> null
+      - principal_arn = "arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin" -> null
+      - region        = "us-east-1" -> null
+
+      - access_scope {
+          - namespaces = [] -> null
+          - type       = "cluster" -> null
+        }
+    }
+
+  # module.eks.aws_eks_addon.before_compute["eks-pod-identity-agent"] will be destroyed
+  - resource "aws_eks_addon" "before_compute" {
+      - addon_name                  = "eks-pod-identity-agent" -> null
+      - addon_version               = "v1.5.0-eksbuild.3" -> null
+      - arn                         = "arn:aws:eks:us-east-1:XXXXXXXXXXXX:addon/historical-qa-retrieval/eks-pod-identity-agent/fed1283d-30e7-1884-90a0-9671e13a540c" -> null
+      - cluster_name                = "historical-qa-retrieval" -> null
+      - created_at                  = "2026-12-07T12:28:47Z" -> null
+      - id                          = "historical-qa-retrieval:eks-pod-identity-agent" -> null
+      - modified_at                 = "2026-12-07T12:28:53Z" -> null
+      - preserve                    = true -> null
+      - region                      = "us-east-1" -> null
+      - resolve_conflicts_on_create = "NONE" -> null
+      - resolve_conflicts_on_update = "OVERWRITE" -> null
+      - tags                        = {} -> null
+      - tags_all                    = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+        # (2 unchanged attributes hidden)
+
+      - namespace_config {
+          - namespace = "kube-system" -> null
+        }
+
+      - timeouts {}
+    }
+
+  # module.eks.aws_eks_addon.before_compute["vpc-cni"] will be destroyed
+  - resource "aws_eks_addon" "before_compute" {
+      - addon_name                  = "vpc-cni" -> null
+      - addon_version               = "v1.23.2-eksbuild.12" -> null
+      - arn                         = "arn:aws:eks:us-east-1:XXXXXXXXXXXX:addon/historical-qa-retrieval/vpc-cni/fad1283d-30e2-dcdb-296d-2b0e84c178a8" -> null
+      - cluster_name                = "historical-qa-retrieval" -> null
+      - created_at                  = "2026-12-07T12:28:48Z" -> null
+      - id                          = "historical-qa-retrieval:vpc-cni" -> null
+      - modified_at                 = "2026-12-07T12:29:01Z" -> null
+      - preserve                    = true -> null
+      - region                      = "us-east-1" -> null
+      - resolve_conflicts_on_create = "NONE" -> null
+      - resolve_conflicts_on_update = "OVERWRITE" -> null
+      - tags                        = {} -> null
+      - tags_all                    = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+        # (2 unchanged attributes hidden)
+
+      - namespace_config {
+          - namespace = "kube-system" -> null
+        }
+
+      - pod_identity_association {
+          - role_arn        = "arn:aws:iam::XXXXXXXXXXXX:role/historical-qa-retrieval-vpc-cni-b0a5f79b124b44617b629c7d97" -> null
+          - service_account = "aws-node" -> null
+        }
+
+      - timeouts {}
+    }
+
+  # module.eks.aws_eks_addon.this["coredns"] will be destroyed
+  - resource "aws_eks_addon" "this" {
+      - addon_name                  = "coredns" -> null
+      - addon_version               = "v1.14.7-eksbuild.35" -> null
+      - arn                         = "arn:aws:eks:us-east-1:XXXXXXXXXXXX:addon/historical-qa-retrieval/coredns/c6d1283e-13f9-8607-98c4-e926c92dbe94" -> null
+      - cluster_name                = "historical-qa-retrieval" -> null
+      - created_at                  = "2026-12-07T12:30:43Z" -> null
+      - id                          = "historical-qa-retrieval:coredns" -> null
+      - modified_at                 = "2026-12-07T12:30:57Z" -> null
+      - preserve                    = true -> null
+      - region                      = "us-east-1" -> null
+      - resolve_conflicts_on_create = "NONE" -> null
+      - resolve_conflicts_on_update = "OVERWRITE" -> null
+      - tags                        = {} -> null
+      - tags_all                    = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+        # (2 unchanged attributes hidden)
+
+      - namespace_config {
+          - namespace = "kube-system" -> null
+        }
+
+      - timeouts {}
+    }
+
+  # module.eks.aws_eks_addon.this["kube-proxy"] will be destroyed
+  - resource "aws_eks_addon" "this" {
+      - addon_name                  = "kube-proxy" -> null
+      - addon_version               = "v1.37.0-eksbuild.39" -> null
+      - arn                         = "arn:aws:eks:us-east-1:XXXXXXXXXXXX:addon/historical-qa-retrieval/kube-proxy/8cd1283e-13f9-e73c-6d5b-1959a9ec4036" -> null
+      - cluster_name                = "historical-qa-retrieval" -> null
+      - created_at                  = "2026-12-07T12:30:43Z" -> null
+      - id                          = "historical-qa-retrieval:kube-proxy" -> null
+      - modified_at                 = "2026-12-07T12:31:00Z" -> null
+      - preserve                    = true -> null
+      - region                      = "us-east-1" -> null
+      - resolve_conflicts_on_create = "NONE" -> null
+      - resolve_conflicts_on_update = "OVERWRITE" -> null
+      - tags                        = {} -> null
+      - tags_all                    = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+        # (2 unchanged attributes hidden)
+
+      - namespace_config {
+          - namespace = "kube-system" -> null
+        }
+
+      - timeouts {}
+    }
+
+  # module.eks.aws_eks_addon.this["metrics-server"] will be destroyed
+  - resource "aws_eks_addon" "this" {
+      - addon_name                  = "metrics-server" -> null
+      - addon_version               = "v0.9.1-eksbuild.2" -> null
+      - arn                         = "arn:aws:eks:us-east-1:XXXXXXXXXXXX:addon/historical-qa-retrieval/metrics-server/0cd1283e-13fb-2243-85a2-2a7cb2111647" -> null
+      - cluster_name                = "historical-qa-retrieval" -> null
+      - created_at                  = "2026-12-07T12:30:43Z" -> null
+      - id                          = "historical-qa-retrieval:metrics-server" -> null
+      - modified_at                 = "2026-12-07T12:31:19Z" -> null
+      - preserve                    = true -> null
+      - region                      = "us-east-1" -> null
+      - resolve_conflicts_on_create = "NONE" -> null
+      - resolve_conflicts_on_update = "OVERWRITE" -> null
+      - tags                        = {} -> null
+      - tags_all                    = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+        # (2 unchanged attributes hidden)
+
+      - namespace_config {
+          - namespace = "kube-system" -> null
+        }
+
+      - timeouts {}
+    }
+
+  # module.eks.aws_eks_cluster.this[0] will be destroyed
+  - resource "aws_eks_cluster" "this" {
+      - arn                           = "arn:aws:eks:us-east-1:XXXXXXXXXXXX:cluster/historical-qa-retrieval" -> null
+      - bootstrap_self_managed_addons = false -> null
+      - certificate_authority         = [
+          - {
+              - data = "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURNakNDQWhxZ0F3SUJBZ0lSQUlzMi9XY0lpdmlqV1h3eGIyZWMwN1V3RFFZSktvWklodmNOQVFFTEJRQXcKSnpFUU1BNEdBMVVFQ2hNSFFWZFRJRVZMVXpFVE1CRUdBMVVFQXhNS2EzVmlaWEp1WlhSbGN6QWVGdzB5TmpFeQpNRGN4TWpFNU1UZGFGdzB6TVRFeU1EWXhNakU1TVRkYU1DY3hFREFPQmdOVkJBb1RCMEZYVXlCRlMxTXhFekFSCkJnTlZCQU1UQ210MVltVnlibVYwWlhNd2dnRWlNQTBHQ1NxR1NJYjNEUUVCQVFVQUE0SUJEd0F3Z2dFS0FvSUIKQVFERTljNHFJSk1CRzg3VVFKMGl0eko5bG8yRXJ5WktKZDVIMitJYTN3T0JDSVdFd0ZhYnFNL1EyWC9NMFdwMwo3YVR2d0JVR3JOTFE5Q0lUVlFSSmtaM0x6U0JsTUxCQUN0OGE3a21UdktHRmZGN3Q1dEhKRENoK0FyejRmcjhDCkN6aVF3UGhGeFVtUVdqWlpueXpOY3pCc1NldXk4MU1BZGFtNTdQaG1wcVlnZkp6Q1ZSSGlPSzdiTGF4MkxBWEgKV1l6Y3hGQUxsV2pXalgveGdaTVRXa3lZK2VoUDkwY2hDNTJIUTlyRTZRZTZBOS8vc2htajhNOGdPVXhvSGE0NgpEWjBIUzQrZ3hSZ004OFpGR3REMXoyc2lrZU84VHkyckEzRmttbWRKU0wzQnVHbktUN3pZS09vQW55bFVHMUtTClhZcEtPZHdES0lMVEtkczE2SGRHbk03QkFnTUJBQUdqV1RCWE1BNEdBMVVkRHdFQi93UUVBd0lDcERBUEJnTlYKSFJNQkFmOEVCVEFEQVFIL01CMEdBMVVkRGdRV0JCUU5JUlZWSEg4UjFjdTJ3aXQvREdwZVVYRzJOVEFWQmdOVgpIUkVFRGpBTWdncHJkV0psY201bGRHVnpNQTBHQ1NxR1NJYjNEUUVCQ3dVQUE0SUJBUUFrbWNtVnZZTzh3NDJ3ClVkZ3RDWFlKWkI4R0RMWGtpUWIyU2NTT3UydG02cllhY1ZnUmE2S1E4Y1plajhlck1icnFSTWhtSXQ3cHl0NlgKSXV6MzFjaExsc1dIaUVtNEovQ2svRytkQ2RCTzBBUi9uMHBXcCs4SDdBdnlGeTlYUHZjSXhSRmRQREE5UUpiTgpXSXdaVUFweSt4SUtPUElVQzZYTVFsNFgzK0MvNXZhdWlZRGlHZjNKWmhPakJSWWtUVUw1TkRMREJzc1RqS3lNCk9NWmJPVE5HOWpMc0tsSWgxTmVwam1rMGo1Vm5RUytWUlZPRWY5bWdSWmo5UnRMVWdFR2hkc09XYjB1bFRrbk4KUTdEU0FmbllGZ1hzMGZ4Sk50TVFCYTBvQ3RXQlJ0YWNvYTVXMFFpSnNVL1BUbjJnbGRVMmxveGZwbzYveE9xcAp2VkNCMVpHcQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="
+            },
+        ] -> null
+      - created_at                    = "2026-12-07T12:19:04Z" -> null
+      - deletion_protection           = false -> null
+      - enabled_cluster_log_types     = [] -> null
+      - endpoint                      = "https://91F06364EE1571165652BCA336212085.gr7.us-east-1.eks.amazonaws.com" -> null
+      - id                            = "historical-qa-retrieval" -> null
+      - identity                      = [
+          - {
+              - oidc = [
+                  - {
+                      - issuer = "https://oidc.eks.us-east-1.amazonaws.com/id/91F06364EE1571165652BCA336212085"
+                    },
+                ]
+            },
+        ] -> null
+      - name                          = "historical-qa-retrieval" -> null
+      - platform_version              = "eks.9" -> null
+      - region                        = "us-east-1" -> null
+      - role_arn                      = "arn:aws:iam::XXXXXXXXXXXX:role/historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a" -> null
+      - status                        = "ACTIVE" -> null
+      - tags                          = {} -> null
+      - tags_all                      = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - version                       = "1.37" -> null
+
+      - access_config {
+          - authentication_mode                         = "API" -> null
+          - bootstrap_cluster_creator_admin_permissions = false -> null
+        }
+
+      - compute_config {
+          - enabled       = false -> null
+          - node_pools    = [] -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - control_plane_scaling_config {
+          - tier = "standard" -> null
+        }
+
+      - encryption_config {
+          - resources = [
+              - "secrets",
+            ] -> null
+
+          - provider {
+              - key_arn = "arn:aws:kms:us-east-1:XXXXXXXXXXXX:key/92cb3f44-9aac-427a-b03f-39d2d813dbbe" -> null
+            }
+        }
+
+      - kube_api_server_config {
+          - event_ttl = "60m" -> null
+
+          - service_node_port_range {
+              - max_port = 32767 -> null
+              - min_port = 30000 -> null
+            }
+        }
+
+      - kube_controller_manager_config {
+          - horizontal_pod_autoscaler_controller_config {
+              - horizontal_pod_autoscaler_sync_period = "15s" -> null
+            }
+          - pod_gc_controller_config {
+              - terminated_pod_gc_threshold = 12500 -> null
+            }
+        }
+
+      - kube_scheduler_config {
+          - node_resources_fit {
+              - scoring_strategy {
+                  - type = "LeastAllocated" -> null
+
+                  - resource {
+                      - name   = "cpu" -> null
+                      - weight = 1 -> null
+                    }
+                  - resource {
+                      - name   = "memory" -> null
+                      - weight = 1 -> null
+                    }
+                }
+            }
+        }
+
+      - kubernetes_network_config {
+          - ip_family         = "ipv4" -> null
+          - service_ipv4_cidr = "172.20.0.0/16" -> null
+            # (1 unchanged attribute hidden)
+
+          - elastic_load_balancing {
+              - enabled = false -> null
+            }
+        }
+
+      - storage_config {
+          - block_storage {
+              - enabled = false -> null
+            }
+        }
+
+      - upgrade_policy {
+          - support_type = "STANDARD" -> null
+        }
+
+      - vpc_config {
+          - cluster_security_group_id = "sg-0fa9a0c7ef51c51b1" -> null
+          - control_plane_egress_mode = "AWS_MANAGED" -> null
+          - endpoint_private_access   = true -> null
+          - endpoint_public_access    = true -> null
+          - public_access_cidrs       = [
+              - "x.x.x.x/32",
+            ] -> null
+          - security_group_ids        = [
+              - "sg-06691e7b5d38de665",
+            ] -> null
+          - subnet_ids                = [
+              - "subnet-09efbb35525ecd9b5",
+              - "subnet-0baa310117e5f449e",
+            ] -> null
+          - vpc_id                    = "vpc-0f9c4f41281616643" -> null
+        }
+    }
+
+  # module.eks.aws_iam_policy.cluster_encryption[0] will be destroyed
+  - resource "aws_iam_policy" "cluster_encryption" {
+      - arn              = "arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption654fa52fb25a143da585e26067" -> null
+      - attachment_count = 1 -> null
+      - description      = "Cluster encryption policy to allow cluster role to utilize CMK provided" -> null
+      - id               = "arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption654fa52fb25a143da585e26067" -> null
+      - name             = "historical-qa-retrieval-cluster-ClusterEncryption654fa52fb25a143da585e26067" -> null
+      - name_prefix      = "historical-qa-retrieval-cluster-ClusterEncryption" -> null
+      - path             = "/" -> null
+      - policy           = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action   = [
+                          - "kms:Encrypt",
+                          - "kms:Decrypt",
+                          - "kms:ListGrants",
+                          - "kms:DescribeKey",
+                        ]
+                      - Effect   = "Allow"
+                      - Resource = "arn:aws:kms:us-east-1:XXXXXXXXXXXX:key/92cb3f44-9aac-427a-b03f-39d2d813dbbe"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - policy_id        = "ANPA6PJW26P77LPC2YUBZ" -> null
+      - tags             = {} -> null
+      - tags_all         = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+    }
+
+  # module.eks.aws_iam_role.this[0] will be destroyed
+  - resource "aws_iam_role" "this" {
+      - arn                   = "arn:aws:iam::XXXXXXXXXXXX:role/historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a" -> null
+      - assume_role_policy    = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = [
+                          - "sts:TagSession",
+                          - "sts:AssumeRole",
+                        ]
+                      - Effect    = "Allow"
+                      - Principal = {
+                          - Service = "eks.amazonaws.com"
+                        }
+                      - Sid       = "EKSClusterAssumeRole"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - create_date           = "2026-12-07T12:18:33Z" -> null
+      - force_detach_policies = true -> null
+      - id                    = "historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a" -> null
+      - managed_policy_arns   = [
+          - "arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption654fa52fb25a143da585e26067",
+          - "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",
+        ] -> null
+      - max_session_duration  = 3600 -> null
+      - name                  = "historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a" -> null
+      - name_prefix           = "historical-qa-retrieval-cluster-" -> null
+      - path                  = "/" -> null
+      - tags                  = {} -> null
+      - tags_all              = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - unique_id             = "AROA6PJW26P77L4ORWSKL" -> null
+        # (2 unchanged attributes hidden)
+    }
+
+  # module.eks.aws_iam_role_policy_attachment.cluster_encryption[0] will be destroyed
+  - resource "aws_iam_role_policy_attachment" "cluster_encryption" {
+      - id         = "historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a/arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption654fa52fb25a143da585e26067" -> null
+      - policy_arn = "arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption654fa52fb25a143da585e26067" -> null
+      - role       = "historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a" -> null
+    }
+
+  # module.eks.aws_iam_role_policy_attachment.this["AmazonEKSClusterPolicy"] will be destroyed
+  - resource "aws_iam_role_policy_attachment" "this" {
+      - id         = "historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a/arn:aws:iam::aws:policy/AmazonEKSClusterPolicy" -> null
+      - policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy" -> null
+      - role       = "historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a" -> null
+    }
+
+  # module.eks.aws_security_group.cluster[0] will be destroyed
+  - resource "aws_security_group" "cluster" {
+      - arn                    = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:security-group/sg-06691e7b5d38de665" -> null
+      - description            = "EKS cluster security group" -> null
+      - egress                 = [] -> null
+      - id                     = "sg-06691e7b5d38de665" -> null
+      - ingress                = [
+          - {
+              - cidr_blocks      = []
+              - description      = "Node groups to cluster API"
+              - from_port        = 443
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-034826d485278cb07",
+                ]
+              - self             = false
+              - to_port          = 443
+            },
+        ] -> null
+      - name                   = "historical-qa-retrieval-cluster-5e42c2d4d757d82de6e4a0d7fb" -> null
+      - name_prefix            = "historical-qa-retrieval-cluster-" -> null
+      - owner_id               = "XXXXXXXXXXXX" -> null
+      - region                 = "us-east-1" -> null
+      - revoke_rules_on_delete = false -> null
+      - tags                   = {
+          - "Name" = "historical-qa-retrieval-cluster"
+        } -> null
+      - tags_all               = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "historical-qa-retrieval-cluster"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - vpc_id                 = "vpc-0f9c4f41281616643" -> null
+    }
+
+  # module.eks.aws_security_group.node[0] will be destroyed
+  - resource "aws_security_group" "node" {
+      - arn                    = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:security-group/sg-034826d485278cb07" -> null
+      - description            = "EKS node shared security group" -> null
+      - egress                 = [
+          - {
+              - cidr_blocks      = [
+                  - "0.0.0.0/0",
+                ]
+              - description      = "Allow all egress"
+              - from_port        = 0
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "-1"
+              - security_groups  = []
+              - self             = false
+              - to_port          = 0
+            },
+        ] -> null
+      - id                     = "sg-034826d485278cb07" -> null
+      - ingress                = [
+          - {
+              - cidr_blocks      = []
+              - description      = "Cluster API to node 10251/tcp webhook"
+              - from_port        = 10251
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-06691e7b5d38de665",
+                ]
+              - self             = false
+              - to_port          = 10251
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "Cluster API to node 4443/tcp webhook"
+              - from_port        = 4443
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-06691e7b5d38de665",
+                ]
+              - self             = false
+              - to_port          = 4443
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "Cluster API to node 6443/tcp webhook"
+              - from_port        = 6443
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-06691e7b5d38de665",
+                ]
+              - self             = false
+              - to_port          = 6443
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "Cluster API to node 8443/tcp webhook"
+              - from_port        = 8443
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-06691e7b5d38de665",
+                ]
+              - self             = false
+              - to_port          = 8443
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "Cluster API to node 9443/tcp webhook"
+              - from_port        = 9443
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-06691e7b5d38de665",
+                ]
+              - self             = false
+              - to_port          = 9443
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "Cluster API to node groups"
+              - from_port        = 443
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-06691e7b5d38de665",
+                ]
+              - self             = false
+              - to_port          = 443
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "Cluster API to node kubelets"
+              - from_port        = 10250
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-06691e7b5d38de665",
+                ]
+              - self             = false
+              - to_port          = 10250
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "Node to node CoreDNS UDP"
+              - from_port        = 53
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "udp"
+              - security_groups  = []
+              - self             = true
+              - to_port          = 53
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "Node to node CoreDNS"
+              - from_port        = 53
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = []
+              - self             = true
+              - to_port          = 53
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "Node to node ingress on ephemeral ports"
+              - from_port        = 1025
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = []
+              - self             = true
+              - to_port          = 65535
+            },
+        ] -> null
+      - name                   = "historical-qa-retrieval-node-711579e0f532b2a3c1f21bb3d9" -> null
+      - name_prefix            = "historical-qa-retrieval-node-" -> null
+      - owner_id               = "XXXXXXXXXXXX" -> null
+      - region                 = "us-east-1" -> null
+      - revoke_rules_on_delete = false -> null
+      - tags                   = {
+          - "Name"                                          = "historical-qa-retrieval-node"
+          - "kubernetes.io/cluster/historical-qa-retrieval" = "owned"
+        } -> null
+      - tags_all               = {
+          - "Layer"                                         = "platform"
+          - "ManagedBy"                                     = "terraform"
+          - "Name"                                          = "historical-qa-retrieval-node"
+          - "Project"                                       = "historical-qa-retrieval"
+          - "kubernetes.io/cluster/historical-qa-retrieval" = "owned"
+        } -> null
+      - vpc_id                 = "vpc-0f9c4f41281616643" -> null
+    }
+
+  # module.eks.aws_security_group_rule.cluster["ingress_nodes_443"] will be destroyed
+  - resource "aws_security_group_rule" "cluster" {
+      - description              = "Node groups to cluster API" -> null
+      - from_port                = 443 -> null
+      - id                       = "sgrule-950195369" -> null
+      - protocol                 = "tcp" -> null
+      - region                   = "us-east-1" -> null
+      - security_group_id        = "sg-06691e7b5d38de665" -> null
+      - security_group_rule_id   = "sgr-03900aba5186ab447" -> null
+      - self                     = false -> null
+      - source_security_group_id = "sg-034826d485278cb07" -> null
+      - to_port                  = 443 -> null
+      - type                     = "ingress" -> null
+    }
+
+  # module.eks.aws_security_group_rule.node["egress_all"] will be destroyed
+  - resource "aws_security_group_rule" "node" {
+      - cidr_blocks            = [
+          - "0.0.0.0/0",
+        ] -> null
+      - description            = "Allow all egress" -> null
+      - from_port              = 0 -> null
+      - id                     = "sgrule-2731259750" -> null
+      - protocol               = "-1" -> null
+      - region                 = "us-east-1" -> null
+      - security_group_id      = "sg-034826d485278cb07" -> null
+      - security_group_rule_id = "sgr-0ebeed1fb1a991673" -> null
+      - self                   = false -> null
+      - to_port                = 0 -> null
+      - type                   = "egress" -> null
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_10251_webhook"] will be destroyed
+  - resource "aws_security_group_rule" "node" {
+      - description              = "Cluster API to node 10251/tcp webhook" -> null
+      - from_port                = 10251 -> null
+      - id                       = "sgrule-1701103660" -> null
+      - protocol                 = "tcp" -> null
+      - region                   = "us-east-1" -> null
+      - security_group_id        = "sg-034826d485278cb07" -> null
+      - security_group_rule_id   = "sgr-06ae8e28dc073ebec" -> null
+      - self                     = false -> null
+      - source_security_group_id = "sg-06691e7b5d38de665" -> null
+      - to_port                  = 10251 -> null
+      - type                     = "ingress" -> null
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_443"] will be destroyed
+  - resource "aws_security_group_rule" "node" {
+      - description              = "Cluster API to node groups" -> null
+      - from_port                = 443 -> null
+      - id                       = "sgrule-3129464581" -> null
+      - protocol                 = "tcp" -> null
+      - region                   = "us-east-1" -> null
+      - security_group_id        = "sg-034826d485278cb07" -> null
+      - security_group_rule_id   = "sgr-0d5d599ba2d61015f" -> null
+      - self                     = false -> null
+      - source_security_group_id = "sg-06691e7b5d38de665" -> null
+      - to_port                  = 443 -> null
+      - type                     = "ingress" -> null
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_4443_webhook"] will be destroyed
+  - resource "aws_security_group_rule" "node" {
+      - description              = "Cluster API to node 4443/tcp webhook" -> null
+      - from_port                = 4443 -> null
+      - id                       = "sgrule-2984766915" -> null
+      - protocol                 = "tcp" -> null
+      - region                   = "us-east-1" -> null
+      - security_group_id        = "sg-034826d485278cb07" -> null
+      - security_group_rule_id   = "sgr-04d61fbfd0195fff4" -> null
+      - self                     = false -> null
+      - source_security_group_id = "sg-06691e7b5d38de665" -> null
+      - to_port                  = 4443 -> null
+      - type                     = "ingress" -> null
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_6443_webhook"] will be destroyed
+  - resource "aws_security_group_rule" "node" {
+      - description              = "Cluster API to node 6443/tcp webhook" -> null
+      - from_port                = 6443 -> null
+      - id                       = "sgrule-2024114773" -> null
+      - protocol                 = "tcp" -> null
+      - region                   = "us-east-1" -> null
+      - security_group_id        = "sg-034826d485278cb07" -> null
+      - security_group_rule_id   = "sgr-0cda3b044c952bfb2" -> null
+      - self                     = false -> null
+      - source_security_group_id = "sg-06691e7b5d38de665" -> null
+      - to_port                  = 6443 -> null
+      - type                     = "ingress" -> null
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_8443_webhook"] will be destroyed
+  - resource "aws_security_group_rule" "node" {
+      - description              = "Cluster API to node 8443/tcp webhook" -> null
+      - from_port                = 8443 -> null
+      - id                       = "sgrule-1811527284" -> null
+      - protocol                 = "tcp" -> null
+      - region                   = "us-east-1" -> null
+      - security_group_id        = "sg-034826d485278cb07" -> null
+      - security_group_rule_id   = "sgr-01ed5ccff94451d2c" -> null
+      - self                     = false -> null
+      - source_security_group_id = "sg-06691e7b5d38de665" -> null
+      - to_port                  = 8443 -> null
+      - type                     = "ingress" -> null
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_9443_webhook"] will be destroyed
+  - resource "aws_security_group_rule" "node" {
+      - description              = "Cluster API to node 9443/tcp webhook" -> null
+      - from_port                = 9443 -> null
+      - id                       = "sgrule-257459647" -> null
+      - protocol                 = "tcp" -> null
+      - region                   = "us-east-1" -> null
+      - security_group_id        = "sg-034826d485278cb07" -> null
+      - security_group_rule_id   = "sgr-0becee2222553e4f2" -> null
+      - self                     = false -> null
+      - source_security_group_id = "sg-06691e7b5d38de665" -> null
+      - to_port                  = 9443 -> null
+      - type                     = "ingress" -> null
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_cluster_kubelet"] will be destroyed
+  - resource "aws_security_group_rule" "node" {
+      - description              = "Cluster API to node kubelets" -> null
+      - from_port                = 10250 -> null
+      - id                       = "sgrule-1361942615" -> null
+      - protocol                 = "tcp" -> null
+      - region                   = "us-east-1" -> null
+      - security_group_id        = "sg-034826d485278cb07" -> null
+      - security_group_rule_id   = "sgr-0909f209168348ff1" -> null
+      - self                     = false -> null
+      - source_security_group_id = "sg-06691e7b5d38de665" -> null
+      - to_port                  = 10250 -> null
+      - type                     = "ingress" -> null
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_nodes_ephemeral"] will be destroyed
+  - resource "aws_security_group_rule" "node" {
+      - description            = "Node to node ingress on ephemeral ports" -> null
+      - from_port              = 1025 -> null
+      - id                     = "sgrule-2720979742" -> null
+      - protocol               = "tcp" -> null
+      - region                 = "us-east-1" -> null
+      - security_group_id      = "sg-034826d485278cb07" -> null
+      - security_group_rule_id = "sgr-063cbb9cc1cbe2666" -> null
+      - self                   = true -> null
+      - to_port                = 65535 -> null
+      - type                   = "ingress" -> null
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_self_coredns_tcp"] will be destroyed
+  - resource "aws_security_group_rule" "node" {
+      - description            = "Node to node CoreDNS" -> null
+      - from_port              = 53 -> null
+      - id                     = "sgrule-4103004511" -> null
+      - protocol               = "tcp" -> null
+      - region                 = "us-east-1" -> null
+      - security_group_id      = "sg-034826d485278cb07" -> null
+      - security_group_rule_id = "sgr-0e3aeb61950ec6e42" -> null
+      - self                   = true -> null
+      - to_port                = 53 -> null
+      - type                   = "ingress" -> null
+    }
+
+  # module.eks.aws_security_group_rule.node["ingress_self_coredns_udp"] will be destroyed
+  - resource "aws_security_group_rule" "node" {
+      - description            = "Node to node CoreDNS UDP" -> null
+      - from_port              = 53 -> null
+      - id                     = "sgrule-1355891376" -> null
+      - protocol               = "udp" -> null
+      - region                 = "us-east-1" -> null
+      - security_group_id      = "sg-034826d485278cb07" -> null
+      - security_group_rule_id = "sgr-06ac6087668864b95" -> null
+      - self                   = true -> null
+      - to_port                = 53 -> null
+      - type                   = "ingress" -> null
+    }
+
+  # module.eks.time_sleep.this[0] will be destroyed
+  - resource "time_sleep" "this" {
+      - create_duration = "30s" -> null
+      - id              = "2026-12-07T12:29:16Z" -> null
+      - triggers        = {
+          - "certificate_authority_data" = "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURNakNDQWhxZ0F3SUJBZ0lSQUlzMi9XY0lpdmlqV1h3eGIyZWMwN1V3RFFZSktvWklodmNOQVFFTEJRQXcKSnpFUU1BNEdBMVVFQ2hNSFFWZFRJRVZMVXpFVE1CRUdBMVVFQXhNS2EzVmlaWEp1WlhSbGN6QWVGdzB5TmpFeQpNRGN4TWpFNU1UZGFGdzB6TVRFeU1EWXhNakU1TVRkYU1DY3hFREFPQmdOVkJBb1RCMEZYVXlCRlMxTXhFekFSCkJnTlZCQU1UQ210MVltVnlibVYwWlhNd2dnRWlNQTBHQ1NxR1NJYjNEUUVCQVFVQUE0SUJEd0F3Z2dFS0FvSUIKQVFERTljNHFJSk1CRzg3VVFKMGl0eko5bG8yRXJ5WktKZDVIMitJYTN3T0JDSVdFd0ZhYnFNL1EyWC9NMFdwMwo3YVR2d0JVR3JOTFE5Q0lUVlFSSmtaM0x6U0JsTUxCQUN0OGE3a21UdktHRmZGN3Q1dEhKRENoK0FyejRmcjhDCkN6aVF3UGhGeFVtUVdqWlpueXpOY3pCc1NldXk4MU1BZGFtNTdQaG1wcVlnZkp6Q1ZSSGlPSzdiTGF4MkxBWEgKV1l6Y3hGQUxsV2pXalgveGdaTVRXa3lZK2VoUDkwY2hDNTJIUTlyRTZRZTZBOS8vc2htajhNOGdPVXhvSGE0NgpEWjBIUzQrZ3hSZ004OFpGR3REMXoyc2lrZU84VHkyckEzRmttbWRKU0wzQnVHbktUN3pZS09vQW55bFVHMUtTClhZcEtPZHdES0lMVEtkczE2SGRHbk03QkFnTUJBQUdqV1RCWE1BNEdBMVVkRHdFQi93UUVBd0lDcERBUEJnTlYKSFJNQkFmOEVCVEFEQVFIL01CMEdBMVVkRGdRV0JCUU5JUlZWSEg4UjFjdTJ3aXQvREdwZVVYRzJOVEFWQmdOVgpIUkVFRGpBTWdncHJkV0psY201bGRHVnpNQTBHQ1NxR1NJYjNEUUVCQ3dVQUE0SUJBUUFrbWNtVnZZTzh3NDJ3ClVkZ3RDWFlKWkI4R0RMWGtpUWIyU2NTT3UydG02cllhY1ZnUmE2S1E4Y1plajhlck1icnFSTWhtSXQ3cHl0NlgKSXV6MzFjaExsc1dIaUVtNEovQ2svRytkQ2RCTzBBUi9uMHBXcCs4SDdBdnlGeTlYUHZjSXhSRmRQREE5UUpiTgpXSXdaVUFweSt4SUtPUElVQzZYTVFsNFgzK0MvNXZhdWlZRGlHZjNKWmhPakJSWWtUVUw1TkRMREJzc1RqS3lNCk9NWmJPVE5HOWpMc0tsSWgxTmVwam1rMGo1Vm5RUytWUlZPRWY5bWdSWmo5UnRMVWdFR2hkc09XYjB1bFRrbk4KUTdEU0FmbllGZ1hzMGZ4Sk50TVFCYTBvQ3RXQlJ0YWNvYTVXMFFpSnNVL1BUbjJnbGRVMmxveGZwbzYveE9xcAp2VkNCMVpHcQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="
+          - "endpoint"                   = "https://91F06364EE1571165652BCA336212085.gr7.us-east-1.eks.amazonaws.com"
+          - "kubernetes_version"         = "1.37"
+          - "name"                       = "historical-qa-retrieval"
+          - "service_cidr"               = "172.20.0.0/16"
+        } -> null
+    }
+
+  # module.vpc.aws_default_network_acl.this[0] will be destroyed
+  - resource "aws_default_network_acl" "this" {
+      - arn                    = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:network-acl/acl-082871f01fa91c7e1" -> null
+      - default_network_acl_id = "acl-082871f01fa91c7e1" -> null
+      - id                     = "acl-082871f01fa91c7e1" -> null
+      - owner_id               = "XXXXXXXXXXXX" -> null
+      - region                 = "us-east-1" -> null
+      - subnet_ids             = [
+          - "subnet-020494ba1839fa468",
+          - "subnet-03ed41c3225ae35fd",
+          - "subnet-09efbb35525ecd9b5",
+          - "subnet-0baa310117e5f449e",
+        ] -> null
+      - tags                   = {
+          - "Name" = "historical-qa-retrieval-default"
+        } -> null
+      - tags_all               = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "historical-qa-retrieval-default"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - vpc_id                 = "vpc-0f9c4f41281616643" -> null
+
+      - egress {
+          - action          = "allow" -> null
+          - from_port       = 0 -> null
+          - icmp_code       = 0 -> null
+          - icmp_type       = 0 -> null
+          - ipv6_cidr_block = "::/0" -> null
+          - protocol        = "-1" -> null
+          - rule_no         = 101 -> null
+          - to_port         = 0 -> null
+            # (1 unchanged attribute hidden)
+        }
+      - egress {
+          - action          = "allow" -> null
+          - cidr_block      = "0.0.0.0/0" -> null
+          - from_port       = 0 -> null
+          - icmp_code       = 0 -> null
+          - icmp_type       = 0 -> null
+          - protocol        = "-1" -> null
+          - rule_no         = 100 -> null
+          - to_port         = 0 -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - ingress {
+          - action          = "allow" -> null
+          - from_port       = 0 -> null
+          - icmp_code       = 0 -> null
+          - icmp_type       = 0 -> null
+          - ipv6_cidr_block = "::/0" -> null
+          - protocol        = "-1" -> null
+          - rule_no         = 101 -> null
+          - to_port         = 0 -> null
+            # (1 unchanged attribute hidden)
+        }
+      - ingress {
+          - action          = "allow" -> null
+          - cidr_block      = "0.0.0.0/0" -> null
+          - from_port       = 0 -> null
+          - icmp_code       = 0 -> null
+          - icmp_type       = 0 -> null
+          - protocol        = "-1" -> null
+          - rule_no         = 100 -> null
+          - to_port         = 0 -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.vpc.aws_default_route_table.default[0] will be destroyed
+  - resource "aws_default_route_table" "default" {
+      - arn                    = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:route-table/rtb-05298ec42c17845c8" -> null
+      - default_route_table_id = "rtb-05298ec42c17845c8" -> null
+      - id                     = "rtb-05298ec42c17845c8" -> null
+      - owner_id               = "XXXXXXXXXXXX" -> null
+      - propagating_vgws       = [] -> null
+      - region                 = "us-east-1" -> null
+      - route                  = [] -> null
+      - tags                   = {
+          - "Name" = "historical-qa-retrieval-default"
+        } -> null
+      - tags_all               = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "historical-qa-retrieval-default"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - vpc_id                 = "vpc-0f9c4f41281616643" -> null
+
+      - timeouts {
+          - create = "5m" -> null
+          - update = "5m" -> null
+        }
+    }
+
+  # module.vpc.aws_default_security_group.this[0] will be destroyed
+  - resource "aws_default_security_group" "this" {
+      - arn                    = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:security-group/sg-08aa6c3923c55c2e7" -> null
+      - description            = "default VPC security group" -> null
+      - egress                 = [] -> null
+      - id                     = "sg-08aa6c3923c55c2e7" -> null
+      - ingress                = [] -> null
+      - name                   = "default" -> null
+      - owner_id               = "XXXXXXXXXXXX" -> null
+      - region                 = "us-east-1" -> null
+      - revoke_rules_on_delete = false -> null
+      - tags                   = {
+          - "Name" = "historical-qa-retrieval-default"
+        } -> null
+      - tags_all               = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "historical-qa-retrieval-default"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - vpc_id                 = "vpc-0f9c4f41281616643" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.vpc.aws_eip.nat[0] will be destroyed
+  - resource "aws_eip" "nat" {
+      - allocation_id            = "eipalloc-0b6a653cc5e413bb2" -> null
+      - arn                      = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:elastic-ip/eipalloc-0b6a653cc5e413bb2" -> null
+      - association_id           = "eipassoc-08548439bced08a84" -> null
+      - domain                   = "vpc" -> null
+      - id                       = "eipalloc-0b6a653cc5e413bb2" -> null
+      - network_border_group     = "us-east-1" -> null
+      - network_interface        = "eni-02013a0f986746869" -> null
+      - private_dns              = "ip-10-0-48-29.ec2.internal" -> null
+      - private_ip               = "10.0.48.29" -> null
+      - public_dns               = "ec2-3-94-177-249.compute-1.amazonaws.com" -> null
+      - public_ip                = "3.94.177.249" -> null
+      - public_ipv4_pool         = "amazon" -> null
+      - region                   = "us-east-1" -> null
+      - tags                     = {
+          - "Name" = "historical-qa-retrieval-use1-az6"
+        } -> null
+      - tags_all                 = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "historical-qa-retrieval-use1-az6"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+        # (6 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_internet_gateway.this[0] will be destroyed
+  - resource "aws_internet_gateway" "this" {
+      - arn      = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:internet-gateway/igw-096daf7796d9dd460" -> null
+      - id       = "igw-096daf7796d9dd460" -> null
+      - owner_id = "XXXXXXXXXXXX" -> null
+      - region   = "us-east-1" -> null
+      - tags     = {
+          - "Name" = "historical-qa-retrieval"
+        } -> null
+      - tags_all = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "historical-qa-retrieval"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - vpc_id   = "vpc-0f9c4f41281616643" -> null
+    }
+
+  # module.vpc.aws_nat_gateway.this[0] will be destroyed
+  - resource "aws_nat_gateway" "this" {
+      - allocation_id                      = "eipalloc-0b6a653cc5e413bb2" -> null
+      - association_id                     = "eipassoc-08548439bced08a84" -> null
+      - availability_mode                  = "zonal" -> null
+      - connectivity_type                  = "public" -> null
+      - id                                 = "nat-09b99d109cef25fff" -> null
+      - network_interface_id               = "eni-02013a0f986746869" -> null
+      - private_ip                         = "10.0.48.29" -> null
+      - public_ip                          = "3.94.177.249" -> null
+      - region                             = "us-east-1" -> null
+      - regional_nat_gateway_address       = [] -> null
+      - secondary_allocation_ids           = [] -> null
+      - secondary_private_ip_address_count = 0 -> null
+      - secondary_private_ip_addresses     = [] -> null
+      - subnet_id                          = "subnet-03ed41c3225ae35fd" -> null
+      - tags                               = {
+          - "Name" = "historical-qa-retrieval-use1-az6"
+        } -> null
+      - tags_all                           = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "historical-qa-retrieval-use1-az6"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - vpc_id                             = "vpc-0f9c4f41281616643" -> null
+    }
+
+  # module.vpc.aws_route.private_nat_gateway[0] will be destroyed
+  - resource "aws_route" "private_nat_gateway" {
+      - destination_cidr_block      = "0.0.0.0/0" -> null
+      - id                          = "r-rtb-0ecdb2e2abb1afafb1080289494" -> null
+      - igw_firewall                = [] -> null
+      - nat_gateway_id              = "nat-09b99d109cef25fff" -> null
+      - origin                      = "CreateRoute" -> null
+      - region                      = "us-east-1" -> null
+      - route_table_id              = "rtb-0ecdb2e2abb1afafb" -> null
+      - state                       = "active" -> null
+        # (14 unchanged attributes hidden)
+
+      - timeouts {
+          - create = "5m" -> null
+        }
+    }
+
+  # module.vpc.aws_route.public_internet_gateway[0] will be destroyed
+  - resource "aws_route" "public_internet_gateway" {
+      - destination_cidr_block      = "0.0.0.0/0" -> null
+      - gateway_id                  = "igw-096daf7796d9dd460" -> null
+      - id                          = "r-rtb-0210abd09bbf036eb1080289494" -> null
+      - igw_firewall                = [] -> null
+      - origin                      = "CreateRoute" -> null
+      - region                      = "us-east-1" -> null
+      - route_table_id              = "rtb-0210abd09bbf036eb" -> null
+      - state                       = "active" -> null
+        # (14 unchanged attributes hidden)
+
+      - timeouts {
+          - create = "5m" -> null
+        }
+    }
+
+  # module.vpc.aws_route_table.private[0] will be destroyed
+  - resource "aws_route_table" "private" {
+      - arn              = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:route-table/rtb-0ecdb2e2abb1afafb" -> null
+      - id               = "rtb-0ecdb2e2abb1afafb" -> null
+      - owner_id         = "XXXXXXXXXXXX" -> null
+      - propagating_vgws = [] -> null
+      - region           = "us-east-1" -> null
+      - route            = [
+          - {
+              - cidr_block                 = "0.0.0.0/0"
+              - nat_gateway_id             = "nat-09b99d109cef25fff"
+                # (12 unchanged attributes hidden)
+            },
+        ] -> null
+      - tags             = {
+          - "Name" = "historical-qa-retrieval-private"
+        } -> null
+      - tags_all         = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "historical-qa-retrieval-private"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - vpc_id           = "vpc-0f9c4f41281616643" -> null
+    }
+
+  # module.vpc.aws_route_table.public[0] will be destroyed
+  - resource "aws_route_table" "public" {
+      - arn              = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:route-table/rtb-0210abd09bbf036eb" -> null
+      - id               = "rtb-0210abd09bbf036eb" -> null
+      - owner_id         = "XXXXXXXXXXXX" -> null
+      - propagating_vgws = [] -> null
+      - region           = "us-east-1" -> null
+      - route            = [
+          - {
+              - cidr_block                 = "0.0.0.0/0"
+              - gateway_id                 = "igw-096daf7796d9dd460"
+                # (12 unchanged attributes hidden)
+            },
+        ] -> null
+      - tags             = {
+          - "Name" = "historical-qa-retrieval-public"
+        } -> null
+      - tags_all         = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "historical-qa-retrieval-public"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - vpc_id           = "vpc-0f9c4f41281616643" -> null
+    }
+
+  # module.vpc.aws_route_table_association.private[0] will be destroyed
+  - resource "aws_route_table_association" "private" {
+      - id             = "rtbassoc-02a136818c694b09e" -> null
+      - region         = "us-east-1" -> null
+      - route_table_id = "rtb-0ecdb2e2abb1afafb" -> null
+      - subnet_id      = "subnet-09efbb35525ecd9b5" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.vpc.aws_route_table_association.private[1] will be destroyed
+  - resource "aws_route_table_association" "private" {
+      - id             = "rtbassoc-08edd04080b904db5" -> null
+      - region         = "us-east-1" -> null
+      - route_table_id = "rtb-0ecdb2e2abb1afafb" -> null
+      - subnet_id      = "subnet-0baa310117e5f449e" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.vpc.aws_route_table_association.public[0] will be destroyed
+  - resource "aws_route_table_association" "public" {
+      - id             = "rtbassoc-081d3f3f5af73e5c6" -> null
+      - region         = "us-east-1" -> null
+      - route_table_id = "rtb-0210abd09bbf036eb" -> null
+      - subnet_id      = "subnet-03ed41c3225ae35fd" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.vpc.aws_route_table_association.public[1] will be destroyed
+  - resource "aws_route_table_association" "public" {
+      - id             = "rtbassoc-0918d3c68f88c6d43" -> null
+      - region         = "us-east-1" -> null
+      - route_table_id = "rtb-0210abd09bbf036eb" -> null
+      - subnet_id      = "subnet-020494ba1839fa468" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.vpc.aws_subnet.private[0] will be destroyed
+  - resource "aws_subnet" "private" {
+      - arn                                            = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:subnet/subnet-09efbb35525ecd9b5" -> null
+      - assign_ipv6_address_on_creation                = false -> null
+      - availability_zone                              = "us-east-1a" -> null
+      - availability_zone_id                           = "use1-az6" -> null
+      - cidr_block                                     = "10.0.0.0/20" -> null
+      - enable_dns64                                   = false -> null
+      - enable_lni_at_device_index                     = 0 -> null
+      - enable_resource_name_dns_a_record_on_launch    = false -> null
+      - enable_resource_name_dns_aaaa_record_on_launch = false -> null
+      - id                                             = "subnet-09efbb35525ecd9b5" -> null
+      - ipv6_native                                    = false -> null
+      - map_customer_owned_ip_on_launch                = false -> null
+      - map_public_ip_on_launch                        = false -> null
+      - owner_id                                       = "XXXXXXXXXXXX" -> null
+      - private_dns_hostname_type_on_launch            = "ip-name" -> null
+      - region                                         = "us-east-1" -> null
+      - tags                                           = {
+          - "Name"                            = "historical-qa-retrieval-private-use1-az6"
+          - "kubernetes.io/role/internal-elb" = "1"
+        } -> null
+      - tags_all                                       = {
+          - "Layer"                           = "platform"
+          - "ManagedBy"                       = "terraform"
+          - "Name"                            = "historical-qa-retrieval-private-use1-az6"
+          - "Project"                         = "historical-qa-retrieval"
+          - "kubernetes.io/role/internal-elb" = "1"
+        } -> null
+      - vpc_id                                         = "vpc-0f9c4f41281616643" -> null
+        # (5 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_subnet.private[1] will be destroyed
+  - resource "aws_subnet" "private" {
+      - arn                                            = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:subnet/subnet-0baa310117e5f449e" -> null
+      - assign_ipv6_address_on_creation                = false -> null
+      - availability_zone                              = "us-east-1f" -> null
+      - availability_zone_id                           = "use1-az5" -> null
+      - cidr_block                                     = "10.0.16.0/20" -> null
+      - enable_dns64                                   = false -> null
+      - enable_lni_at_device_index                     = 0 -> null
+      - enable_resource_name_dns_a_record_on_launch    = false -> null
+      - enable_resource_name_dns_aaaa_record_on_launch = false -> null
+      - id                                             = "subnet-0baa310117e5f449e" -> null
+      - ipv6_native                                    = false -> null
+      - map_customer_owned_ip_on_launch                = false -> null
+      - map_public_ip_on_launch                        = false -> null
+      - owner_id                                       = "XXXXXXXXXXXX" -> null
+      - private_dns_hostname_type_on_launch            = "ip-name" -> null
+      - region                                         = "us-east-1" -> null
+      - tags                                           = {
+          - "Name"                            = "historical-qa-retrieval-private-use1-az5"
+          - "kubernetes.io/role/internal-elb" = "1"
+        } -> null
+      - tags_all                                       = {
+          - "Layer"                           = "platform"
+          - "ManagedBy"                       = "terraform"
+          - "Name"                            = "historical-qa-retrieval-private-use1-az5"
+          - "Project"                         = "historical-qa-retrieval"
+          - "kubernetes.io/role/internal-elb" = "1"
+        } -> null
+      - vpc_id                                         = "vpc-0f9c4f41281616643" -> null
+        # (5 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_subnet.public[0] will be destroyed
+  - resource "aws_subnet" "public" {
+      - arn                                            = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:subnet/subnet-03ed41c3225ae35fd" -> null
+      - assign_ipv6_address_on_creation                = false -> null
+      - availability_zone                              = "us-east-1a" -> null
+      - availability_zone_id                           = "use1-az6" -> null
+      - cidr_block                                     = "10.0.48.0/24" -> null
+      - enable_dns64                                   = false -> null
+      - enable_lni_at_device_index                     = 0 -> null
+      - enable_resource_name_dns_a_record_on_launch    = false -> null
+      - enable_resource_name_dns_aaaa_record_on_launch = false -> null
+      - id                                             = "subnet-03ed41c3225ae35fd" -> null
+      - ipv6_native                                    = false -> null
+      - map_customer_owned_ip_on_launch                = false -> null
+      - map_public_ip_on_launch                        = false -> null
+      - owner_id                                       = "XXXXXXXXXXXX" -> null
+      - private_dns_hostname_type_on_launch            = "ip-name" -> null
+      - region                                         = "us-east-1" -> null
+      - tags                                           = {
+          - "Name"                   = "historical-qa-retrieval-public-use1-az6"
+          - "kubernetes.io/role/elb" = "1"
+        } -> null
+      - tags_all                                       = {
+          - "Layer"                  = "platform"
+          - "ManagedBy"              = "terraform"
+          - "Name"                   = "historical-qa-retrieval-public-use1-az6"
+          - "Project"                = "historical-qa-retrieval"
+          - "kubernetes.io/role/elb" = "1"
+        } -> null
+      - vpc_id                                         = "vpc-0f9c4f41281616643" -> null
+        # (5 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_subnet.public[1] will be destroyed
+  - resource "aws_subnet" "public" {
+      - arn                                            = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:subnet/subnet-020494ba1839fa468" -> null
+      - assign_ipv6_address_on_creation                = false -> null
+      - availability_zone                              = "us-east-1f" -> null
+      - availability_zone_id                           = "use1-az5" -> null
+      - cidr_block                                     = "10.0.49.0/24" -> null
+      - enable_dns64                                   = false -> null
+      - enable_lni_at_device_index                     = 0 -> null
+      - enable_resource_name_dns_a_record_on_launch    = false -> null
+      - enable_resource_name_dns_aaaa_record_on_launch = false -> null
+      - id                                             = "subnet-020494ba1839fa468" -> null
+      - ipv6_native                                    = false -> null
+      - map_customer_owned_ip_on_launch                = false -> null
+      - map_public_ip_on_launch                        = false -> null
+      - owner_id                                       = "XXXXXXXXXXXX" -> null
+      - private_dns_hostname_type_on_launch            = "ip-name" -> null
+      - region                                         = "us-east-1" -> null
+      - tags                                           = {
+          - "Name"                   = "historical-qa-retrieval-public-use1-az5"
+          - "kubernetes.io/role/elb" = "1"
+        } -> null
+      - tags_all                                       = {
+          - "Layer"                  = "platform"
+          - "ManagedBy"              = "terraform"
+          - "Name"                   = "historical-qa-retrieval-public-use1-az5"
+          - "Project"                = "historical-qa-retrieval"
+          - "kubernetes.io/role/elb" = "1"
+        } -> null
+      - vpc_id                                         = "vpc-0f9c4f41281616643" -> null
+        # (5 unchanged attributes hidden)
+    }
+
+  # module.vpc.aws_vpc.this[0] will be destroyed
+  - resource "aws_vpc" "this" {
+      - arn                                  = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:vpc/vpc-0f9c4f41281616643" -> null
+      - assign_generated_ipv6_cidr_block     = false -> null
+      - cidr_block                           = "10.0.0.0/16" -> null
+      - default_network_acl_id               = "acl-082871f01fa91c7e1" -> null
+      - default_route_table_id               = "rtb-05298ec42c17845c8" -> null
+      - default_security_group_id            = "sg-08aa6c3923c55c2e7" -> null
+      - dhcp_options_id                      = "dopt-05dadfb26419a6374" -> null
+      - enable_dns_hostnames                 = true -> null
+      - enable_dns_support                   = true -> null
+      - enable_network_address_usage_metrics = false -> null
+      - id                                   = "vpc-0f9c4f41281616643" -> null
+      - instance_tenancy                     = "default" -> null
+      - ipv6_netmask_length                  = 0 -> null
+      - main_route_table_id                  = "rtb-05298ec42c17845c8" -> null
+      - network_firewall_association         = [] -> null
+      - owner_id                             = "XXXXXXXXXXXX" -> null
+      - region                               = "us-east-1" -> null
+      - tags                                 = {
+          - "Name" = "historical-qa-retrieval"
+        } -> null
+      - tags_all                             = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "historical-qa-retrieval"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+        # (4 unchanged attributes hidden)
+    }
+
+  # module.vpc_cni_pod_identity.aws_iam_policy.vpc_cni[0] will be destroyed
+  - resource "aws_iam_policy" "vpc_cni" {
+      - arn              = "arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-cf7c8aa3247f781d598036b1d0" -> null
+      - attachment_count = 1 -> null
+      - description      = "Permissions for Amazon VPC CNI" -> null
+      - id               = "arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-cf7c8aa3247f781d598036b1d0" -> null
+      - name             = "AmazonEKS_VPC_CNI-cf7c8aa3247f781d598036b1d0" -> null
+      - name_prefix      = "AmazonEKS_VPC_CNI-" -> null
+      - path             = "/" -> null
+      - policy           = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action   = "ec2:CreateTags"
+                      - Effect   = "Allow"
+                      - Resource = "arn:aws:ec2:*:*:network-interface/*"
+                    },
+                  - {
+                      - Action   = [
+                          - "ec2:UnassignPrivateIpAddresses",
+                          - "ec2:ModifyNetworkInterfaceAttribute",
+                          - "ec2:DetachNetworkInterface",
+                          - "ec2:DescribeTags",
+                          - "ec2:DescribeSubnets",
+                          - "ec2:DescribeSecurityGroups",
+                          - "ec2:DescribeNetworkInterfaces",
+                          - "ec2:DescribeInstances",
+                          - "ec2:DescribeInstanceTypes",
+                          - "ec2:DeleteNetworkInterface",
+                          - "ec2:CreateNetworkInterface",
+                          - "ec2:AttachNetworkInterface",
+                          - "ec2:AssignPrivateIpAddresses",
+                        ]
+                      - Effect   = "Allow"
+                      - Resource = "*"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - policy_id        = "ANPA6PJW26P7Q3EM25FYH" -> null
+      - tags             = {} -> null
+      - tags_all         = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+    }
+
+  # module.vpc_cni_pod_identity.aws_iam_role.this[0] will be destroyed
+  - resource "aws_iam_role" "this" {
+      - arn                   = "arn:aws:iam::XXXXXXXXXXXX:role/historical-qa-retrieval-vpc-cni-b0a5f79b124b44617b629c7d97" -> null
+      - assume_role_policy    = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = [
+                          - "sts:TagSession",
+                          - "sts:AssumeRole",
+                        ]
+                      - Condition = {
+                          - StringEquals = {
+                              - "aws:RequestTag/kubernetes-namespace"       = "kube-system"
+                              - "aws:RequestTag/kubernetes-service-account" = "aws-node"
+                            }
+                        }
+                      - Effect    = "Allow"
+                      - Principal = {
+                          - Service = "pods.eks.amazonaws.com"
+                        }
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - create_date           = "2026-12-07T12:18:33Z" -> null
+      - force_detach_policies = true -> null
+      - id                    = "historical-qa-retrieval-vpc-cni-b0a5f79b124b44617b629c7d97" -> null
+      - managed_policy_arns   = [
+          - "arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-cf7c8aa3247f781d598036b1d0",
+        ] -> null
+      - max_session_duration  = 3600 -> null
+      - name                  = "historical-qa-retrieval-vpc-cni-b0a5f79b124b44617b629c7d97" -> null
+      - name_prefix           = "historical-qa-retrieval-vpc-cni-" -> null
+      - path                  = "/" -> null
+      - tags                  = {} -> null
+      - tags_all              = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - unique_id             = "AROA6PJW26P76LIGSSJ5N" -> null
+        # (2 unchanged attributes hidden)
+    }
+
+  # module.vpc_cni_pod_identity.aws_iam_role_policy_attachment.vpc_cni[0] will be destroyed
+  - resource "aws_iam_role_policy_attachment" "vpc_cni" {
+      - id         = "historical-qa-retrieval-vpc-cni-b0a5f79b124b44617b629c7d97/arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-cf7c8aa3247f781d598036b1d0" -> null
+      - policy_arn = "arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-cf7c8aa3247f781d598036b1d0" -> null
+      - role       = "historical-qa-retrieval-vpc-cni-b0a5f79b124b44617b629c7d97" -> null
+    }
+
+  # module.vpc_endpoints.aws_vpc_endpoint.this["s3"] will be destroyed
+  - resource "aws_vpc_endpoint" "this" {
+      - arn                        = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:vpc-endpoint/vpce-01a803c5a924e08f2" -> null
+      - cidr_blocks                = [
+          - "16.182.0.0/16",
+          - "54.231.0.0/16",
+          - "3.5.0.0/19",
+          - "52.216.0.0/15",
+          - "16.15.156.0/22",
+          - "16.15.96.0/20",
+          - "16.15.160.0/19",
+          - "18.34.0.0/19",
+          - "16.15.64.0/19",
+          - "3.2.103.0/24",
+          - "18.34.232.0/21",
+          - "16.15.192.0/18",
+          - "16.15.112.0/21",
+          - "16.15.120.0/22",
+        ] -> null
+      - dns_entry                  = [] -> null
+      - id                         = "vpce-01a803c5a924e08f2" -> null
+      - ip_address_type            = "ipv4" -> null
+      - network_interface_ids      = [] -> null
+      - owner_id                   = "XXXXXXXXXXXX" -> null
+      - policy                     = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "*"
+                      - Effect    = "Allow"
+                      - Principal = "*"
+                      - Resource  = "*"
+                    },
+                ]
+              - Version   = "2008-10-17"
+            }
+        ) -> null
+      - prefix_list_id             = "pl-63a5400a" -> null
+      - private_dns_enabled        = false -> null
+      - region                     = "us-east-1" -> null
+      - requester_managed          = false -> null
+      - route_table_ids            = [
+          - "rtb-0ecdb2e2abb1afafb",
+        ] -> null
+      - security_group_ids         = [] -> null
+      - service_name               = "com.amazonaws.us-east-1.s3" -> null
+      - service_region             = "us-east-1" -> null
+      - state                      = "available" -> null
+      - subnet_ids                 = [] -> null
+      - tags                       = {
+          - "Name" = "historical-qa-retrieval-s3"
+        } -> null
+      - tags_all                   = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "historical-qa-retrieval-s3"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - vpc_endpoint_type          = "Gateway" -> null
+      - vpc_id                     = "vpc-0f9c4f41281616643" -> null
+        # (2 unchanged attributes hidden)
+
+      - dns_options {
+          - dns_record_ip_type                             = "service-defined" -> null
+          - private_dns_only_for_inbound_resolver_endpoint = false -> null
+          - private_dns_specified_domains                  = [] -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - timeouts {
+          - create = "10m" -> null
+          - delete = "10m" -> null
+          - update = "10m" -> null
+        }
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0] will be destroyed
+  - resource "aws_eks_node_group" "this" {
+      - ami_type               = "AL2023_ARM_64_STANDARD" -> null
+      - arn                    = "arn:aws:eks:us-east-1:XXXXXXXXXXXX:nodegroup/historical-qa-retrieval/default-5cade7a24fb846fc6cfb32a6f5/6ed1283d-86a5-fa52-4e55-0c58b02ff2e5" -> null
+      - capacity_type          = "SPOT" -> null
+      - cluster_name           = "historical-qa-retrieval" -> null
+      - disk_size              = 0 -> null
+      - id                     = "historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5" -> null
+      - instance_types         = [
+          - "c7g.xlarge",
+          - "c8g.xlarge",
+        ] -> null
+      - labels                 = {} -> null
+      - node_group_name        = "default-5cade7a24fb846fc6cfb32a6f5" -> null
+      - node_group_name_prefix = "default-" -> null
+      - node_role_arn          = "arn:aws:iam::XXXXXXXXXXXX:role/default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27" -> null
+      - region                 = "us-east-1" -> null
+      - release_version        = "1.37.1-20261119" -> null
+      - resources              = [
+          - {
+              - autoscaling_groups              = [
+                  - {
+                      - name = "eks-default-5cade7a24fb846fc6cfb32a6f5-6ed1283d-86a5-fa52-4e55-0c58b02ff2e5"
+                    },
+                ]
+                # (1 unchanged attribute hidden)
+            },
+        ] -> null
+      - status                 = "ACTIVE" -> null
+      - subnet_ids             = [
+          - "subnet-09efbb35525ecd9b5",
+          - "subnet-0baa310117e5f449e",
+        ] -> null
+      - tags                   = {
+          - "Name" = "default"
+        } -> null
+      - tags_all               = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Name"      = "default"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - version                = "1.37" -> null
+
+      - launch_template {
+          - id      = "lt-0b2c9ce4461d42d00" -> null
+          - name    = "default-424e0f2e74b40b3d9727bf6a0b" -> null
+          - version = "1" -> null
+        }
+
+      - scaling_config {
+          - desired_size = 2 -> null
+          - max_size     = 2 -> null
+          - min_size     = 2 -> null
+        }
+
+      - update_config {
+          - max_unavailable            = 0 -> null
+          - max_unavailable_percentage = 33 -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].aws_iam_role.this[0] will be destroyed
+  - resource "aws_iam_role" "this" {
+      - arn                   = "arn:aws:iam::XXXXXXXXXXXX:role/default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27" -> null
+      - assume_role_policy    = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "sts:AssumeRole"
+                      - Effect    = "Allow"
+                      - Principal = {
+                          - Service = "ec2.amazonaws.com"
+                        }
+                      - Sid       = "EKSNodeAssumeRole"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - create_date           = "2026-12-07T12:18:33Z" -> null
+      - description           = "EKS managed node group IAM role" -> null
+      - force_detach_policies = true -> null
+      - id                    = "default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27" -> null
+      - managed_policy_arns   = [
+          - "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly",
+          - "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
+        ] -> null
+      - max_session_duration  = 3600 -> null
+      - name                  = "default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27" -> null
+      - name_prefix           = "default-eks-node-group-" -> null
+      - path                  = "/" -> null
+      - tags                  = {} -> null
+      - tags_all              = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - unique_id             = "AROA6PJW26P7SOHIM2PDN" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEC2ContainerRegistryReadOnly"] will be destroyed
+  - resource "aws_iam_role_policy_attachment" "this" {
+      - id         = "default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27/arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly" -> null
+      - policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly" -> null
+      - role       = "default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27" -> null
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEKSWorkerNodePolicy"] will be destroyed
+  - resource "aws_iam_role_policy_attachment" "this" {
+      - id         = "default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27/arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy" -> null
+      - policy_arn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy" -> null
+      - role       = "default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27" -> null
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].aws_launch_template.this[0] will be destroyed
+  - resource "aws_launch_template" "this" {
+      - arn                                  = "arn:aws:ec2:us-east-1:XXXXXXXXXXXX:launch-template/lt-0b2c9ce4461d42d00" -> null
+      - default_version                      = 1 -> null
+      - description                          = "Custom launch template for default EKS managed node group" -> null
+      - disable_api_stop                     = false -> null
+      - disable_api_termination              = false -> null
+      - id                                   = "lt-0b2c9ce4461d42d00" -> null
+      - latest_version                       = 1 -> null
+      - name                                 = "default-424e0f2e74b40b3d9727bf6a0b" -> null
+      - name_prefix                          = "default-" -> null
+      - region                               = "us-east-1" -> null
+      - security_group_names                 = [] -> null
+      - tags                                 = {} -> null
+      - tags_all                             = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+      - update_default_version               = true -> null
+      - vpc_security_group_ids               = [
+          - "sg-034826d485278cb07",
+        ] -> null
+        # (8 unchanged attributes hidden)
+
+      - block_device_mappings {
+          - device_name  = "/dev/xvda" -> null
+            # (2 unchanged attributes hidden)
+
+          - ebs {
+              - delete_on_termination      = "true" -> null
+              - encrypted                  = "true" -> null
+              - iops                       = 3000 -> null
+              - throughput                 = 125 -> null
+              - volume_initialization_rate = 0 -> null
+              - volume_size                = 20 -> null
+              - volume_type                = "gp3" -> null
+                # (2 unchanged attributes hidden)
+            }
+        }
+
+      - metadata_options {
+          - http_endpoint               = "enabled" -> null
+          - http_put_response_hop_limit = 1 -> null
+          - http_tokens                 = "required" -> null
+            # (2 unchanged attributes hidden)
+        }
+
+      - tag_specifications {
+          - resource_type = "instance" -> null
+          - tags          = {
+              - "Name" = "default"
+            } -> null
+        }
+      - tag_specifications {
+          - resource_type = "network-interface" -> null
+          - tags          = {
+              - "Name" = "default"
+            } -> null
+        }
+      - tag_specifications {
+          - resource_type = "volume" -> null
+          - tags          = {
+              - "Name" = "default"
+            } -> null
+        }
+    }
+
+  # module.eks.module.kms.aws_kms_alias.this["cluster"] will be destroyed
+  - resource "aws_kms_alias" "this" {
+      - arn            = "arn:aws:kms:us-east-1:XXXXXXXXXXXX:alias/eks/historical-qa-retrieval" -> null
+      - id             = "alias/eks/historical-qa-retrieval" -> null
+      - name           = "alias/eks/historical-qa-retrieval" -> null
+      - region         = "us-east-1" -> null
+      - target_key_arn = "arn:aws:kms:us-east-1:XXXXXXXXXXXX:key/92cb3f44-9aac-427a-b03f-39d2d813dbbe" -> null
+      - target_key_id  = "92cb3f44-9aac-427a-b03f-39d2d813dbbe" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.eks.module.kms.aws_kms_key.this[0] will be destroyed
+  - resource "aws_kms_key" "this" {
+      - arn                                = "arn:aws:kms:us-east-1:XXXXXXXXXXXX:key/92cb3f44-9aac-427a-b03f-39d2d813dbbe" -> null
+      - bypass_policy_lockout_safety_check = false -> null
+      - customer_master_key_spec           = "SYMMETRIC_DEFAULT" -> null
+      - description                        = "historical-qa-retrieval cluster encryption key" -> null
+      - enable_key_rotation                = true -> null
+      - id                                 = "92cb3f44-9aac-427a-b03f-39d2d813dbbe" -> null
+      - is_enabled                         = true -> null
+      - key_id                             = "92cb3f44-9aac-427a-b03f-39d2d813dbbe" -> null
+      - key_usage                          = "ENCRYPT_DECRYPT" -> null
+      - multi_region                       = false -> null
+      - policy                             = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "kms:*"
+                      - Effect    = "Allow"
+                      - Principal = {
+                          - AWS = "arn:aws:iam::XXXXXXXXXXXX:root"
+                        }
+                      - Resource  = "*"
+                      - Sid       = "Default"
+                    },
+                  - {
+                      - Action    = [
+                          - "kms:Update*",
+                          - "kms:UntagResource",
+                          - "kms:TagResource",
+                          - "kms:ScheduleKeyDeletion",
+                          - "kms:Revoke*",
+                          - "kms:ReplicateKey",
+                          - "kms:Put*",
+                          - "kms:List*",
+                          - "kms:ImportKeyMaterial",
+                          - "kms:Get*",
+                          - "kms:Enable*",
+                          - "kms:Disable*",
+                          - "kms:Describe*",
+                          - "kms:Delete*",
+                          - "kms:Create*",
+                          - "kms:CancelKeyDeletion",
+                        ]
+                      - Effect    = "Allow"
+                      - Principal = {
+                          - AWS = "arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin"
+                        }
+                      - Resource  = "*"
+                      - Sid       = "KeyAdministration"
+                    },
+                  - {
+                      - Action    = [
+                          - "kms:ReEncrypt*",
+                          - "kms:GenerateDataKey*",
+                          - "kms:Encrypt",
+                          - "kms:DescribeKey",
+                          - "kms:Decrypt",
+                        ]
+                      - Effect    = "Allow"
+                      - Principal = {
+                          - AWS = "arn:aws:iam::XXXXXXXXXXXX:role/historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a"
+                        }
+                      - Resource  = "*"
+                      - Sid       = "KeyUsage"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - region                             = "us-east-1" -> null
+      - rotation_period_in_days            = 365 -> null
+      - tags                               = {} -> null
+      - tags_all                           = {
+          - "Layer"     = "platform"
+          - "ManagedBy" = "terraform"
+          - "Project"   = "historical-qa-retrieval"
+        } -> null
+        # (2 unchanged attributes hidden)
+    }
+
+  # module.eks.module.eks_managed_node_group["default"].module.user_data.null_resource.validate_cluster_service_cidr will be destroyed
+  - resource "null_resource" "validate_cluster_service_cidr" {
+      - id = "1268549866817844762" -> null
+    }
+
+Plan: 0 to add, 0 to change, 62 to destroy.
+
+Changes to Outputs:
+  - cluster_name        = "historical-qa-retrieval" -> null
+  - lbc_namespace       = "kube-system" -> null
+  - lbc_service_account = "aws-load-balancer-controller" -> null
+  - project             = "historical-qa-retrieval" -> null
+  - region              = "us-east-1" -> null
+  - vpc_id              = "vpc-0f9c4f41281616643" -> null
+
+Do you really want to destroy all resources?
+  Terraform will destroy all your managed infrastructure, as shown above.
+  There is no undo. Only 'yes' will be accepted to confirm.
+
+  Enter a value:
+module.vpc.aws_route_table_association.public[0]: Destroying... [id=rtbassoc-081d3f3f5af73e5c6]
+module.eks.module.kms.aws_kms_alias.this["cluster"]: Destroying... [id=alias/eks/historical-qa-retrieval]
+module.vpc.aws_route.public_internet_gateway[0]: Destroying... [id=r-rtb-0210abd09bbf036eb1080289494]
+module.vpc.aws_route_table_association.public[1]: Destroying... [id=rtbassoc-0918d3c68f88c6d43]
+module.vpc.aws_route.private_nat_gateway[0]: Destroying... [id=r-rtb-0ecdb2e2abb1afafb1080289494]
+module.eks.aws_eks_addon.this["kube-proxy"]: Destroying... [id=historical-qa-retrieval:kube-proxy]
+module.eks.aws_eks_addon.this["metrics-server"]: Destroying... [id=historical-qa-retrieval:metrics-server]
+module.eks.aws_eks_addon.before_compute["eks-pod-identity-agent"]: Destroying... [id=historical-qa-retrieval:eks-pod-identity-agent]
+module.eks.aws_eks_addon.this["coredns"]: Destroying... [id=historical-qa-retrieval:coredns]
+module.aws_lb_controller_pod_identity.aws_eks_pod_identity_association.this["controller"]: Destroying... [id=a-ihgmk2vckujen6dsu]
+module.eks.module.kms.aws_kms_alias.this["cluster"]: Destruction complete after 0s
+module.vpc.aws_default_network_acl.this[0]: Destroying... [id=acl-082871f01fa91c7e1]
+module.vpc.aws_default_network_acl.this[0]: Destruction complete after 0s
+module.vpc_cni_pod_identity.aws_iam_role_policy_attachment.vpc_cni[0]: Destroying... [id=historical-qa-retrieval-vpc-cni-b0a5f79b124b44617b629c7d97/arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-cf7c8aa3247f781d598036b1d0]
+module.aws_lb_controller_pod_identity.aws_eks_pod_identity_association.this["controller"]: Destruction complete after 1s
+module.vpc.aws_route_table_association.private[1]: Destroying... [id=rtbassoc-08edd04080b904db5]
+module.vpc.aws_route_table_association.public[1]: Destruction complete after 1s
+module.eks.aws_eks_addon.before_compute["vpc-cni"]: Destroying... [id=historical-qa-retrieval:vpc-cni]
+module.eks.aws_eks_addon.before_compute["eks-pod-identity-agent"]: Destruction complete after 2s
+module.vpc.aws_default_security_group.this[0]: Destroying... [id=sg-08aa6c3923c55c2e7]
+module.vpc.aws_default_security_group.this[0]: Destruction complete after 0s
+module.vpc_endpoints.aws_vpc_endpoint.this["s3"]: Destroying... [id=vpce-01a803c5a924e08f2]
+module.vpc.aws_route_table_association.public[0]: Destruction complete after 2s
+module.eks.aws_iam_role_policy_attachment.cluster_encryption[0]: Destroying... [id=historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a/arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption654fa52fb25a143da585e26067]
+module.eks.aws_eks_addon.this["kube-proxy"]: Destruction complete after 2s
+module.vpc.aws_default_route_table.default[0]: Destroying... [id=rtb-05298ec42c17845c8]
+module.vpc_cni_pod_identity.aws_iam_role_policy_attachment.vpc_cni[0]: Destruction complete after 1s
+module.vpc.aws_default_route_table.default[0]: Destruction complete after 0s
+module.vpc.aws_route_table_association.private[0]: Destroying... [id=rtbassoc-02a136818c694b09e]
+module.vpc.aws_route_table_association.private[1]: Destruction complete after 1s
+module.aws_lb_controller_pod_identity.aws_iam_role_policy_attachment.lb_controller[0]: Destroying... [id=historical-qa-retrieval-aws-lbc-432ceed6f01b311d0f2c83cf91/arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-cb57ad6775e23f681217d08aba]
+module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Destroying... [id=historical-qa-retrieval#arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy]
+module.vpc.aws_route.public_internet_gateway[0]: Destruction complete after 2s
+module.vpc_cni_pod_identity.aws_iam_policy.vpc_cni[0]: Destroying... [id=arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-cf7c8aa3247f781d598036b1d0]
+module.vpc.aws_route.private_nat_gateway[0]: Destruction complete after 2s
+module.vpc.aws_route_table.public[0]: Destroying... [id=rtb-0210abd09bbf036eb]
+module.eks.aws_iam_role_policy_attachment.cluster_encryption[0]: Destruction complete after 0s
+module.vpc.aws_nat_gateway.this[0]: Destroying... [id=nat-09b99d109cef25fff]
+module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Destruction complete after 0s
+module.eks.aws_iam_policy.cluster_encryption[0]: Destroying... [id=arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption654fa52fb25a143da585e26067]
+module.aws_lb_controller_pod_identity.aws_iam_role_policy_attachment.lb_controller[0]: Destruction complete after 0s
+module.eks.aws_eks_access_entry.this["cluster_creator"]: Destroying... [id=historical-qa-retrieval:arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin]
+module.eks.aws_eks_addon.this["coredns"]: Destruction complete after 2s
+module.aws_lb_controller_pod_identity.aws_iam_role.this[0]: Destroying... [id=historical-qa-retrieval-aws-lbc-432ceed6f01b311d0f2c83cf91]
+module.vpc.aws_route_table_association.private[0]: Destruction complete after 1s
+module.aws_lb_controller_pod_identity.aws_iam_policy.lb_controller[0]: Destroying... [id=arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-cb57ad6775e23f681217d08aba]
+module.vpc_cni_pod_identity.aws_iam_policy.vpc_cni[0]: Destruction complete after 1s
+module.eks.aws_iam_policy.cluster_encryption[0]: Destruction complete after 1s
+module.eks.aws_eks_access_entry.this["cluster_creator"]: Destruction complete after 1s
+module.vpc.aws_route_table.public[0]: Destruction complete after 1s
+module.aws_lb_controller_pod_identity.aws_iam_policy.lb_controller[0]: Destruction complete after 0s
+module.eks.aws_eks_addon.this["metrics-server"]: Destruction complete after 4s
+module.eks.module.eks_managed_node_group["default"].module.user_data.null_resource.validate_cluster_service_cidr: Destroying... [id=1268549866817844762]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5]
+module.eks.module.eks_managed_node_group["default"].module.user_data.null_resource.validate_cluster_service_cidr: Destruction complete after 0s
+module.aws_lb_controller_pod_identity.aws_iam_role.this[0]: Destruction complete after 2s
+module.eks.aws_eks_addon.before_compute["vpc-cni"]: Destruction complete after 3s
+module.vpc_cni_pod_identity.aws_iam_role.this[0]: Destroying... [id=historical-qa-retrieval-vpc-cni-b0a5f79b124b44617b629c7d97]
+module.vpc_cni_pod_identity.aws_iam_role.this[0]: Destruction complete after 1s
+module.vpc_endpoints.aws_vpc_endpoint.this["s3"]: Still destroying... [id=vpce-01a803c5a924e08f2, 00m10s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Still destroying... [id=nat-09b99d109cef25fff, 00m10s elapsed]
+module.vpc_endpoints.aws_vpc_endpoint.this["s3"]: Destruction complete after 11s
+module.vpc.aws_route_table.private[0]: Destroying... [id=rtb-0ecdb2e2abb1afafb]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 00m10s elapsed]
+module.vpc.aws_route_table.private[0]: Destruction complete after 1s
+module.vpc.aws_nat_gateway.this[0]: Still destroying... [id=nat-09b99d109cef25fff, 00m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 00m20s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Still destroying... [id=nat-09b99d109cef25fff, 00m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 00m30s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Still destroying... [id=nat-09b99d109cef25fff, 00m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 00m40s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Still destroying... [id=nat-09b99d109cef25fff, 00m50s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 00m50s elapsed]
+module.vpc.aws_nat_gateway.this[0]: Destruction complete after 52s
+module.vpc.aws_eip.nat[0]: Destroying... [id=eipalloc-0b6a653cc5e413bb2]
+module.vpc.aws_subnet.public[1]: Destroying... [id=subnet-020494ba1839fa468]
+module.vpc.aws_subnet.public[0]: Destroying... [id=subnet-03ed41c3225ae35fd]
+module.vpc.aws_subnet.public[1]: Destruction complete after 1s
+module.vpc.aws_subnet.public[0]: Destruction complete after 1s
+module.vpc.aws_eip.nat[0]: Destruction complete after 1s
+module.vpc.aws_internet_gateway.this[0]: Destroying... [id=igw-096daf7796d9dd460]
+module.vpc.aws_internet_gateway.this[0]: Destruction complete after 2s
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 01m00s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 01m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 01m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 01m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 01m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 01m50s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 02m00s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 02m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 02m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 02m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 02m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 02m50s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 03m00s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 03m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 03m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 03m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 03m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 03m50s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 04m00s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 04m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 04m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 04m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 04m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 04m50s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 05m00s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 05m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 05m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 05m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 05m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 05m50s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 06m00s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 06m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 06m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 06m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 06m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 06m50s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 07m00s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 07m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 07m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 07m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 07m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 07m50s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 08m00s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 08m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 08m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 08m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 08m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 08m50s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 09m00s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 09m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 09m20s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 09m30s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 09m40s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 09m50s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 10m00s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Still destroying... [id=historical-qa-retrieval:default-5cade7a24fb846fc6cfb32a6f5, 10m10s elapsed]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Destruction complete after 10m10s
+module.eks.module.eks_managed_node_group["default"].aws_launch_template.this[0]: Destroying... [id=lt-0b2c9ce4461d42d00]
+module.eks.module.eks_managed_node_group["default"].aws_launch_template.this[0]: Destruction complete after 1s
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEKSWorkerNodePolicy"]: Destroying... [id=default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27/arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy]
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEC2ContainerRegistryReadOnly"]: Destroying... [id=default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27/arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly]
+module.eks.time_sleep.this[0]: Destroying... [id=2026-12-07T12:29:16Z]
+module.eks.time_sleep.this[0]: Destruction complete after 0s
+module.eks.aws_eks_cluster.this[0]: Destroying... [id=historical-qa-retrieval]
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEC2ContainerRegistryReadOnly"]: Destruction complete after 1s
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEKSWorkerNodePolicy"]: Destruction complete after 1s
+module.eks.module.eks_managed_node_group["default"].aws_iam_role.this[0]: Destroying... [id=default-eks-node-group-4c0cd7c7bab0b0795e1cd8ea27]
+module.eks.module.eks_managed_node_group["default"].aws_iam_role.this[0]: Destruction complete after 1s
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 00m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 00m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 00m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 00m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 00m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 01m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 01m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 01m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 01m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 01m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 01m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 02m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 02m10s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 02m20s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 02m30s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 02m40s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 02m50s elapsed]
+module.eks.aws_eks_cluster.this[0]: Still destroying... [id=historical-qa-retrieval, 03m00s elapsed]
+module.eks.aws_eks_cluster.this[0]: Destruction complete after 3m10s
+module.eks.aws_security_group_rule.node["ingress_cluster_443"]: Destroying... [id=sgrule-3129464581]
+module.eks.aws_security_group_rule.cluster["ingress_nodes_443"]: Destroying... [id=sgrule-950195369]
+module.eks.module.kms.aws_kms_key.this[0]: Destroying... [id=92cb3f44-9aac-427a-b03f-39d2d813dbbe]
+module.eks.aws_security_group_rule.node["egress_all"]: Destroying... [id=sgrule-2731259750]
+module.eks.aws_security_group_rule.node["ingress_cluster_kubelet"]: Destroying... [id=sgrule-1361942615]
+module.vpc.aws_subnet.private[0]: Destroying... [id=subnet-09efbb35525ecd9b5]
+module.eks.aws_security_group_rule.node["ingress_nodes_ephemeral"]: Destroying... [id=sgrule-2720979742]
+module.eks.aws_security_group_rule.node["ingress_cluster_4443_webhook"]: Destroying... [id=sgrule-2984766915]
+module.eks.aws_security_group_rule.node["ingress_self_coredns_udp"]: Destroying... [id=sgrule-1355891376]
+module.eks.aws_security_group_rule.node["ingress_cluster_8443_webhook"]: Destroying... [id=sgrule-1811527284]
+module.eks.aws_security_group_rule.node["ingress_cluster_443"]: Destruction complete after 2s
+module.eks.aws_security_group_rule.cluster["ingress_nodes_443"]: Destruction complete after 2s
+module.vpc.aws_subnet.private[0]: Destruction complete after 2s
+module.eks.aws_iam_role_policy_attachment.this["AmazonEKSClusterPolicy"]: Destroying... [id=historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a/arn:aws:iam::aws:policy/AmazonEKSClusterPolicy]
+module.eks.aws_security_group_rule.node["ingress_cluster_9443_webhook"]: Destroying... [id=sgrule-257459647]
+module.eks.aws_security_group_rule.node["ingress_cluster_10251_webhook"]: Destroying... [id=sgrule-1701103660]
+module.eks.module.kms.aws_kms_key.this[0]: Destruction complete after 2s
+module.vpc.aws_subnet.private[1]: Destroying... [id=subnet-0baa310117e5f449e]
+module.eks.aws_security_group_rule.node["ingress_cluster_8443_webhook"]: Destruction complete after 3s
+module.eks.aws_security_group_rule.node["ingress_self_coredns_tcp"]: Destroying... [id=sgrule-4103004511]
+module.vpc.aws_subnet.private[1]: Destruction complete after 1s
+module.eks.aws_security_group_rule.node["ingress_cluster_6443_webhook"]: Destroying... [id=sgrule-2024114773]
+module.eks.aws_iam_role_policy_attachment.this["AmazonEKSClusterPolicy"]: Destruction complete after 1s
+module.eks.aws_iam_role.this[0]: Destroying... [id=historical-qa-retrieval-cluster-a436abf6828dc7687f4160942a]
+module.eks.aws_security_group_rule.node["egress_all"]: Destruction complete after 4s
+module.eks.aws_iam_role.this[0]: Destruction complete after 1s
+module.eks.aws_security_group_rule.node["ingress_cluster_4443_webhook"]: Destruction complete after 5s
+module.eks.aws_security_group_rule.node["ingress_self_coredns_udp"]: Destruction complete after 6s
+module.eks.aws_security_group_rule.node["ingress_cluster_kubelet"]: Destruction complete after 7s
+module.eks.aws_security_group_rule.node["ingress_nodes_ephemeral"]: Destruction complete after 8s
+module.eks.aws_security_group_rule.node["ingress_cluster_9443_webhook"]: Destruction complete after 7s
+module.eks.aws_security_group_rule.node["ingress_cluster_10251_webhook"]: Destruction complete after 9s
+module.eks.aws_security_group_rule.node["ingress_self_coredns_tcp"]: Destruction complete after 9s
+module.eks.aws_security_group_rule.node["ingress_cluster_6443_webhook"]: Still destroying... [id=sgrule-2024114773, 00m10s elapsed]
+module.eks.aws_security_group_rule.node["ingress_cluster_6443_webhook"]: Destruction complete after 10s
+module.eks.aws_security_group.cluster[0]: Destroying... [id=sg-06691e7b5d38de665]
+module.eks.aws_security_group.node[0]: Destroying... [id=sg-034826d485278cb07]
+module.eks.aws_security_group.cluster[0]: Destruction complete after 1s
+module.eks.aws_security_group.node[0]: Destruction complete after 1s
+module.vpc.aws_vpc.this[0]: Destroying... [id=vpc-0f9c4f41281616643]
+module.vpc.aws_vpc.this[0]: Destruction complete after 1s
+Releasing state lock. This may take a few moments...
+
+Destroy complete! Resources: 62 destroyed.
+nothing left in the state
+
+==> Tagging API report (can still list resources deleted minutes ago)
+arn:aws:ec2:us-east-1:XXXXXXXXXXXX:natgateway/nat-09b99d109cef25fff
+arn:aws:ec2:us-east-1:XXXXXXXXXXXX:security-group/sg-08aa6c3923c55c2e7
+arn:aws:ec2:us-east-1:XXXXXXXXXXXX:subnet/subnet-0072a0ab940523517
+arn:aws:ec2:us-east-1:XXXXXXXXXXXX:vpc-endpoint/vpce-01a803c5a924e08f2
+arn:aws:eks:us-east-1:XXXXXXXXXXXX:podidentityassociation/historical-qa-retrieval/a-5qdduxea94a1zzdbz
+
+==> Leftover check: EKS cluster, VPC and Elastic IPs
+none left
+
+==> Platform layer destroyed. Check Cost Explorer in 1-2 days.
+
+real	18m4.305s
+user	2m50.487s
+sys	0m16.909s

@@ -1,0 +1,59 @@
+# Recorded 2026-12-07 13:38 UTC. Rebuild from zero, step 2: make bootstrap in the fresh clone runs terraform init (provider download) and apply of the bootstrap layer, which still exists. No changes means the state bucket, ECR and the GitHub OIDC role match the code; the init is also what lets make app-eks read the ECR URL later. Account ID masked, home directory shown as ~, terminal colours removed.
+$ time make bootstrap
+mise exec -- terraform -chdir=infra/terraform/bootstrap init -backend-config=backend.hcl
+Initializing the backend...
+
+Successfully configured the backend "s3"! Terraform will automatically
+use this backend unless the backend configuration changes.
+
+Initializing provider plugins...
+- Reusing version 6.75.0 of hashicorp/aws from the dependency lock file
+- Installing hashicorp/aws v6.75.0...
+- Installed hashicorp/aws v6.75.0 (signed by HashiCorp)
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+mise exec -- terraform -chdir=infra/terraform/bootstrap apply
+aws_iam_openid_connect_provider.github: Refreshing state... [id=arn:aws:iam::XXXXXXXXXXXX:oidc-provider/token.actions.githubusercontent.com]
+aws_ecr_repository.app: Refreshing state... [id=historical-qa-retrieval]
+aws_s3_bucket.state: Refreshing state... [id=historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an]
+data.aws_ecr_lifecycle_policy_document.app: Reading...
+data.aws_ecr_lifecycle_policy_document.app: Read complete after 0s
+data.aws_iam_policy_document.github_trust: Reading...
+data.aws_iam_policy_document.github_trust: Read complete after 0s [id=3418992557]
+aws_iam_role.github_ecr_push: Refreshing state... [id=historical-qa-retrieval-github-ecr-push]
+aws_ecr_lifecycle_policy.app: Refreshing state... [id=historical-qa-retrieval]
+data.aws_iam_policy_document.ecr_push: Reading...
+data.aws_iam_policy_document.ecr_push: Read complete after 0s [id=426961039]
+aws_iam_role_policy.github_ecr_push: Refreshing state... [id=historical-qa-retrieval-github-ecr-push:ecr-push]
+aws_s3_bucket_versioning.state: Refreshing state... [id=historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an]
+aws_s3_bucket_server_side_encryption_configuration.state: Refreshing state... [id=historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an]
+aws_s3_bucket_public_access_block.state: Refreshing state... [id=historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an]
+data.aws_iam_policy_document.state_tls_only: Reading...
+data.aws_iam_policy_document.state_tls_only: Read complete after 0s [id=2859190300]
+aws_s3_bucket_policy.state: Refreshing state... [id=historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+Releasing state lock. This may take a few moments...
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+ecr_repository_url = "XXXXXXXXXXXX.dkr.ecr.us-east-1.amazonaws.com/historical-qa-retrieval"
+github_actions_role_arn = "arn:aws:iam::XXXXXXXXXXXX:role/historical-qa-retrieval-github-ecr-push"
+state_bucket = "historical-qa-retrieval-tfstate-XXXXXXXXXXXX-us-east-1-an"
+
+real	1m4.857s
+user	0m36.700s
+sys	0m4.560s
