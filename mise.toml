@@ -10,6 +10,7 @@ kubectl = "1.37.3" # minor follows the Kubernetes version of the cluster (kubect
 helm = "4.3.2"
 ruff = "0.17.6"
 trivy = "0.77.0"
+trufflehog = "3.100.1"
 terraform = "1.17.3"
 tflint = "0.66.0"
 aws-cli = "2.43.2"
