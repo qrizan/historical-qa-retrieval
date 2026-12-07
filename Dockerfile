@@ -1,5 +1,5 @@
 # Base image pinned by readable tag and by multi-arch index digest (immutable).
-ARG PYTHON_IMAGE=python:3.11.18-slim-trixie@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+ARG PYTHON_IMAGE=python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 
 # deps: Python packages from the hash-locked requirements
 FROM ${PYTHON_IMAGE} AS deps
@@ -16,11 +16,13 @@ WORKDIR /build
 COPY scripts/download_models.py .
 RUN python download_models.py
 
-# runtime: read-only app files, non-root user, no Hub access
+# runtime: read-only app files, non-root user, no outbound calls
+# (Hub offline, ONNX Runtime telemetry off)
 FROM ${PYTHON_IMAGE}
 ENV PATH=/opt/venv/bin:$PATH \
     HF_HOME=/opt/hf \
     HF_HUB_OFFLINE=1 \
+    ORT_DISABLE_TELEMETRY=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 RUN groupadd --gid 1000 app \

@@ -1,7 +1,7 @@
 # Lint settings for local runs and CI.
 # The rule set is explicit because Ruff's default set changes between releases,
 # so results would otherwise depend on the Ruff version instead of the code.
-target-version = "py311"  # same Python as the Docker image
+target-version = "py314"  # same Python as the Docker image
 
 [lint]
 # Error-level checks: imports and statements (E4, E7), syntax and runtime
