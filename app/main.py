@@ -141,6 +141,7 @@ def health():
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     return templates.TemplateResponse(
+        request,
         "index.html",
         {"request": request, "query": None, "results": None}
     )
@@ -159,5 +160,5 @@ def search(request: Request, q: str = Query("")):
 
     is_htmx = request.headers.get("HX-Request") == "true"
     if is_htmx:
-        return templates.TemplateResponse("results_partial.html", ctx)
-    return templates.TemplateResponse("index.html", ctx)
+        return templates.TemplateResponse(request, "results_partial.html", ctx)
+    return templates.TemplateResponse(request, "index.html", ctx)

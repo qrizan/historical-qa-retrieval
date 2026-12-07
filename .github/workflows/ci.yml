@@ -1,12 +1,16 @@
 name: CI
 
 # Pull requests run every check on the merge result. A push to main (a merged
-# pull request) only rebuilds the image and pushes it to ECR.
+# pull request) only rebuilds the image and pushes it to ECR. Once a week the
+# image is rebuilt from main and scanned again, without a push, to catch
+# vulnerabilities published after the merge.
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
+  schedule:
+    - cron: "23 3 * * 1" # Mondays 03:23 UTC, off the top of the hour
   workflow_dispatch:
 
 # Read-only token: no job writes to the repository.
@@ -31,7 +35,7 @@ env:
 jobs:
   checks:
     name: Lint and validate the chart and Terraform
-    if: github.event_name != 'push'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # make targets run tools through `mise exec`, which would otherwise install
@@ -120,14 +124,72 @@ jobs:
           fi
           grep 'Unsupported value: "pod"' "$RUNNER_TEMP/invalid.err"
 
-      # Report only: findings do not fail the job. The validate step above downloads
-      # the Terraform modules; their bundled examples are never deployed, so they are
-      # skipped. The module code itself is still scanned through the module calls.
+      # Any finding not listed in .trivyignore fails the job. The validate step above
+      # downloads the Terraform modules; their bundled examples are never deployed, so
+      # they are skipped. The module code itself is still scanned through the module calls.
       - name: Scan the Dockerfile, chart and Terraform
-        run: trivy config --skip-dirs artifacts --skip-dirs '**/.terraform/modules/*/examples' --helm-set image.tag="$GITHUB_SHA" .
+        run: trivy config --exit-code 1 --skip-dirs artifacts --skip-dirs '**/.terraform/modules/*/examples' --helm-set image.tag="$GITHUB_SHA" .
+
+  secrets:
+    name: Scan the pull request commits for secrets
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Full history, so both the base and the head commit of the pull request are present.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.0
+          install_args: trufflehog
+
+      # Only the commits this pull request adds. Candidates are not sent to the services
+      # they belong to for verification. Any finding fails the job (exit code 183).
+      - name: Scan the commits for secrets
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: trufflehog git "file://$PWD" --since-commit "$BASE" --branch "$HEAD" --no-verification --no-update --fail
+
+  tool-signatures:
+    name: Verify the publisher signatures of the pinned tools when mise.lock changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # The merge commit and its first parent, the tip of the base branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Check whether this pull request changes mise.lock
+        id: lock
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- mise.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "mise.lock is unchanged, nothing to verify"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.lock.outputs.changed == 'true'
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.0
+          install_args: cosign
+
+      # Downloads about 250 MB: the kubectl binaries and the AWS CLI installers.
+      - name: Verify the signatures against mise.lock
+        if: steps.lock.outputs.changed == 'true'
+        run: scripts/verify-tool-signatures.sh
 
   image:
-    name: Build, smoke test and scan the arm64 image, then push it from main
+    name: Build, smoke test and scan the arm64 image, then push it from main (not on the weekly run)
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     # Replaces the workflow permissions for this job only.
@@ -181,9 +243,10 @@ jobs:
             echo "::error::the app tried to reach Hugging Face"; exit 1
           fi
 
-      # Report only: findings do not fail the job.
+      # Fails on CRITICAL or HIGH vulnerabilities that have a fixed version, and on
+      # secrets, unless .trivyignore lists them. On main this also blocks the push to ECR.
       - name: Scan the image for vulnerabilities and secrets
-        run: trivy image --scanners vuln,secret "$IMAGE"
+        run: trivy image --scanners vuln,secret --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 "$IMAGE"
 
       # The role trusts only tokens from main, so this step works only on a push to main.
       - name: Get AWS credentials through GitHub OIDC

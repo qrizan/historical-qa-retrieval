@@ -40,6 +40,11 @@ module "eks" {
     vpc-cni = {
       addon_version  = "v1.23.2-eksbuild.12"
       before_compute = true
+      # aws-node gets its AWS permissions through Pod Identity, not the node role.
+      pod_identity_association = [{
+        role_arn        = module.vpc_cni_pod_identity.iam_role_arn
+        service_account = "aws-node"
+      }]
     }
     eks-pod-identity-agent = {
       addon_version  = "v1.5.0-eksbuild.3"
@@ -67,6 +72,9 @@ module "eks" {
       # tied to a single instance type.
       capacity_type  = "SPOT"
       instance_types = ["c7g.xlarge", "c8g.xlarge"]
+
+      # The VPC CNI policy is on the aws-node Pod Identity role instead.
+      iam_role_attach_cni_policy = false
 
       # Fixed size: no node autoscaling.
       min_size     = 2

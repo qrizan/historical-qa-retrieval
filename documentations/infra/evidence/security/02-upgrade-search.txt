@@ -1,0 +1,64 @@
+# Recorded 2026-12-07 06:01 UTC. After the upgrade to Python 3.14 and the new lock: image historical-qa-retrieval:py314 (2d0bbfaa02fe), no network. Same search script as 01-baseline-search.txt.
+
+import re, time, urllib.parse, urllib.request
+base = "http://127.0.0.1:7860"
+for _ in range(30):
+    try:
+        urllib.request.urlopen(base + "/health", timeout=2); break
+    except OSError:
+        time.sleep(1)
+print(urllib.request.urlopen(base + "/", timeout=30).status, "/")
+for q in ["Sumpah Pemuda", "Perjanjian Renville", "Proklamasi Kemerdekaan Indonesia"]:
+    body = urllib.request.urlopen(base + "/search?q=" + urllib.parse.quote_plus(q), timeout=120).read().decode()
+    print(q)
+    print("  curid:", " ".join(re.findall(r"curid=(\d+)", body)))
+    print("  score:", " ".join(re.findall(r"(\d+)% relevan", body)))
+
+
+import urllib.request
+req = urllib.request.Request("http://127.0.0.1:7860/search?q=Sumpah+Pemuda", headers={"HX-Request": "true"})
+r = urllib.request.urlopen(req, timeout=60); body = r.read().decode()
+print(r.status, "HX", len(body), "bytes", "<html" in body.lower(), body.count("curid="))
+
+$ docker run -d --name hqa-py314 --network none "$IMG"
+36363f717f35e44d25d5bd624f60879a77ef674408aee5829e824be66894f046
+
+$ docker exec hqa-py314 python -c "$SRCH"
+200 /
+Sumpah Pemuda
+  curid: 44670 44670 319516 16219 5453 2471713 398335
+  score: 65 52 37 25 22 21
+Perjanjian Renville
+  curid: 49833 49833 99719 261008 32289 3350894 755936
+  score: 87 41 37 31 29 25
+Proklamasi Kemerdekaan Indonesia
+  curid: 12126 12126 81656 1076368 65878 121676 35648
+  score: 79 41 29 28 24 24
+
+$ docker exec hqa-py314 python -c "$HXC"
+200 HX 2711 bytes False 7
+
+$ docker exec hqa-py314 python -c "import sys, fastapi, starlette, numpy, onnxruntime, transformers, huggingface_hub; print(sys.version.split()[0], fastapi.__version__, starlette.__version__, numpy.__version__, onnxruntime.__version__, transformers.__version__, huggingface_hub.__version__)"
+2026-12-07 06:01:27.169080118 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+3.14.10 0.165.0 1.10.0 2.5.5 1.32.0 5.24.1 2.5.0
+
+$ docker exec hqa-py314 id
+uid=1000(app) gid=1000(app) groups=1000(app)
+
+$ docker logs hqa-py314 2>&1
+2026-12-07 06:01:19.784335776 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
+INFO:     127.0.0.1:47940 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47952 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47962 - "GET /search?q=Sumpah+Pemuda HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36170 - "GET /search?q=Perjanjian+Renville HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36180 - "GET /search?q=Proklamasi+Kemerdekaan+Indonesia HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36182 - "GET /search?q=Sumpah+Pemuda HTTP/1.1" 200 OK
+
+$ docker rm -f hqa-py314
+hqa-py314

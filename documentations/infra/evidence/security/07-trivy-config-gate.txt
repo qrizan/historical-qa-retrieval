@@ -1,0 +1,37 @@
+# Recorded 2026-12-07 09:11 UTC. Trivy config gate with the same flags as CI, plus --skip-dirs internal for a local folder that is not in the repository: any misconfiguration not listed in .trivyignore exits 1. 1) With .trivyignore: must exit 0. 2) Control with an empty ignore file: must exit 1 and report the nine accepted IDs. The full Trivy output goes to a temporary file; only the finding IDs are shown here.
+$ mise exec -- trivy --version | head -n 1
+Version: 0.77.0
+
+$ grep -vE "^(#|$)" .trivyignore
+CVE-2026-107494 exp:2026-12-21
+CVE-2026-124709 exp:2026-12-21
+CVE-2026-124851 exp:2026-12-21
+DS-0026
+KSV-0110
+AWS-0132
+AWS-0033
+AWS-0089
+AWS-0178
+AWS-0038
+AWS-0040
+AWS-0104
+
+$ mise exec -- trivy config --exit-code 1 --skip-dirs artifacts --skip-dirs internal --skip-dirs "**/.terraform/modules/*/examples" --helm-set image.tag=local . > /tmp/hqa-tc-1.txt 2>&1; echo "exit=$?"
+exit=0
+
+$ grep -cE "^(AWS|KSV|DS)-[0-9]+ " /tmp/hqa-tc-1.txt
+0
+
+$ mise exec -- trivy config --exit-code 1 --ignorefile /dev/null --skip-dirs artifacts --skip-dirs internal --skip-dirs "**/.terraform/modules/*/examples" --helm-set image.tag=local . > /tmp/hqa-tc-2.txt 2>&1; echo "exit=$?"
+exit=1
+
+$ grep -oE "^(AWS|KSV|DS)-[0-9]+ \([A-Z]+\)" /tmp/hqa-tc-2.txt | sort | uniq -c
+      1 AWS-0033 (LOW)
+      5 AWS-0038 (MEDIUM)
+      1 AWS-0040 (CRITICAL)
+      1 AWS-0089 (LOW)
+      1 AWS-0104 (CRITICAL)
+      1 AWS-0132 (HIGH)
+      1 AWS-0178 (MEDIUM)
+      1 DS-0026 (LOW)
+      1 KSV-0110 (LOW)

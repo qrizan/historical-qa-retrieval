@@ -1,6 +1,6 @@
 # Findings
 
-What was measured and observed while running the Helm chart on a local kind cluster, in CI, while setting up AWS, and on EKS. This file is the only place for these numbers: the [decision records](adr/) link here, and each section links to the raw output it comes from.
+What was measured and observed while running the Helm chart on a local kind cluster, in CI, while setting up AWS, on EKS, and in a security pass over the image, CI and tools. This file is the only place for these numbers: the [decision records](adr/) link here, and each section links to the raw output it comes from.
 
 **Setup on kind** ([evidence 01](evidence/phase-2/01-tools-and-cluster.txt)): a laptop with an x86_64 CPU (8 cores) and 16 GB RAM, running one kind node with Kubernetes 1.37.0. Every number below comes from a single run and varies between runs, so read the numbers as rough sizes, not exact values.
 
@@ -74,7 +74,7 @@ Decision: [ADR 0004](adr/0004-resources-and-autoscaling.md).
 ## Security
 
 - **Pod Security:** the app namespace enforces the `restricted` profile. A plain pod is rejected for four reasons: privilege escalation, capabilities, non-root, and seccomp ([evidence 02](evidence/phase-2/02-psa-negative-test.txt)).
-- **Non-root, read-only filesystem:** the container runs as UID 1000 with a read-only root filesystem, and writing to `/tmp` fails ([evidence 04](evidence/phase-2/04-read-only-root-fs.txt)).
+- **Non-root, read-only filesystem:** the container runs as a non-root user with a read-only root filesystem, and writing to `/tmp` fails ([evidence 04](evidence/phase-2/04-read-only-root-fs.txt), recorded with UID 1000; the app now runs as UID 10001, see [Security pass](#security-pass)).
 - **No writable volume needed:** in Docker, the app changed no file after serving all endpoints with the model loaded (`docker diff` lists 0 changes) ([evidence 04](evidence/phase-2/04-read-only-root-fs.txt)).
 
 ## Gateway templates (AWS load balancer)
@@ -112,9 +112,9 @@ Decision: [ADR 0004](adr/0004-resources-and-autoscaling.md).
 - **Smoke test with no network:** `/health`, `/` and `/search` return 200, and the first `/search` returns 7 results in 1.63 s, model loading included ([L559-L561](evidence/phase-3/03-image-job.txt#L559-L561)). The app log has no request to Hugging Face.
 - ONNX Runtime logs a warning about PCI device discovery on the runner VM ([L562](evidence/phase-3/03-image-job.txt#L562)). It does not affect the results.
 
-**Scans (report only)**
+**Scans (report only in this phase)**
 
-The scans do not fail the build. Every finding is reviewed; fixing them is separate work.
+In phase 3 the scans did not fail the build. The findings below were later fixed or accepted, and the scans now fail the build ([Security pass](#security-pass)).
 
 | Scan | Result |
 |---|---|
@@ -123,7 +123,7 @@ The scans do not fail the build. Every finding is reviewed; fixing them is separ
 | Debian 13.8 packages | 235 CVEs: 0 critical, 54 high, most without a fixed Debian version yet ([L831](evidence/phase-3/03-image-job.txt#L831)) |
 | Python packages | 43 CVEs: 2 critical, 11 high ([L1766](evidence/phase-3/03-image-job.txt#L1766)). The critical ones are in `anyio` 4.12.1 and `certifi` 2026.2.25, both fixed in newer versions ([L1775](evidence/phase-3/03-image-job.txt#L1775), [L1783](evidence/phase-3/03-image-job.txt#L1783)) |
 
-The Python dependencies are pinned to the versions the app was first built with, so that it behaves as it did then. Upgrading them is the fix for the Python CVEs.
+The Python dependencies are pinned to the versions the app was first built with, so that it behaves as it did then. Upgrading them is the fix for the Python CVEs; this was done in the [security pass](#security-pass).
 
 ## AWS bootstrap layer
 
@@ -159,7 +159,7 @@ The Python dependencies are pinned to the versions the app was first built with,
 
 - **One manifest, no index.** The media type is `application/vnd.docker.distribution.manifest.v2+json`, with no image index and no attestations, so the image is arm64 only.
 - **545,384,185 bytes stored,** compressed. The same image is 1.04 GB unpacked on the runner (phase 3). At $0.10 per GB-month this is about $0.05 a month per image.
-- **ECR scan on push:** 13 high, 6 medium, 1 low and 1 undefined ([L110-L116](evidence/phase-4/06-ecr-first-push.txt#L110-L116)). Report only, like Trivy. The counts differ from Trivy's, which uses its own vulnerability database.
+- **ECR scan on push:** 13 high, 6 medium, 1 low and 1 undefined ([L110-L116](evidence/phase-4/06-ecr-first-push.txt#L110-L116)). Report only; in CI, the Trivy scan is the one that fails the build ([Security pass](#security-pass)). The counts differ from Trivy's, which uses its own vulnerability database.
 
 **Terraform checks on pull requests** ([08](evidence/phase-4/08-terraform-checks-ci.txt))
 
@@ -252,6 +252,54 @@ Wall times are in the first line of each file.
 - **Nothing moves back after `uncordon`:** all three app pods (the HPA added a third during the drain), both controller pods, both CoreDNS pods and both metrics-server pods stay on one node ([L268-L289](evidence/phase-5/09-drain-under-load.txt#L268-L289)). Topology spread applies only when a pod is scheduled.
 - **The controller has no PodDisruptionBudget** ([L25-L29](evidence/phase-5/09-drain-under-load.txt#L25-L29)), so with both its pods on one node, a drain evicts both at once.
 
+## Security pass
+
+[Evidence security](evidence/security/), files 01 to 09: commands on the laptop, and the CI runs of one pull request. Files 01, 02, 04 and 09 run the same search script: the home page, then three queries, printing the IDs of the returned paragraphs (`curid`) and their scores.
+
+Decision: [ADR 0011](adr/0011-security-gates.md).
+
+### Dependency upgrade
+
+- **Python 3.11.18 to 3.14.10.** Every locked package is relocked to its newest release published before 2026-11-29, one week before the upgrade. For example, FastAPI goes from 0.135.1 to 0.165.0 and ONNX Runtime from 1.24.3 to 1.32.0 ([01 L33](evidence/security/01-baseline-search.txt#L33), [02 L44](evidence/security/02-upgrade-search.txt#L44)).
+- **Same answers:** the three queries return the same paragraphs, in the same order, with the same scores ([01 L20-L30](evidence/security/01-baseline-search.txt#L20-L30), [02 L26-L36](evidence/security/02-upgrade-search.txt#L26-L36)).
+
+### No outbound traffic at runtime
+
+[Evidence 03](evidence/security/03-runtime-egress.txt). The container runs with network access. `tcpdump` captures all of its traffic except the app port for 90 s, during and after the three queries.
+
+- **ONNX Runtime 1.32 sends telemetry by default.** After the first search, the container looks up `mobile.events.data.microsoft.com` and opens an HTTPS connection to it: 35 packets ([L60-L92](evidence/security/03-runtime-egress.txt#L60-L92)).
+- **`ORT_DISABLE_TELEMETRY=1` stops it.** The image now sets this variable. The capture then shows only 2 ARP packets from the container itself ([L96-L117](evidence/security/03-runtime-egress.txt#L96-L117)).
+
+### UID 10001
+
+- Image and chart now use UID and GID 10001 instead of 1000. This clears the two low Trivy findings about UIDs below 10000 ([CI](#ci-github-actions)).
+- On kind, both pods run as 10001, both endpoints are ready, and a search through the Service returns 7 results ([04 L30-L39](evidence/security/04-kind-deploy.txt#L30-L39), [L53-L54](evidence/security/04-kind-deploy.txt#L53-L54)).
+
+### HTMX with Subresource Integrity
+
+The page loads HTMX from unpkg with an `integrity` hash. Tested in Chrome, not recorded:
+
+- With the hash from the repository, the search runs as an HTMX request.
+- With a changed hash, Chrome blocks the script (`Failed to find a valid digest`). The search form falls back to a normal page load of `/search`, which still shows the results.
+
+### Scans that fail the build
+
+| Gate | Passes | Fails when it should |
+|---|---|---|
+| Trivy config scan | Exit 0 with `.trivyignore` ([07 L19-L23](evidence/security/07-trivy-config-gate.txt#L19-L23)) | Exit 1 with an empty ignore file: 13 findings of the 9 accepted IDs ([07 L25-L37](evidence/security/07-trivy-config-gate.txt#L25-L37)) |
+| Trivy image scan, high and critical with a fix | 0 Debian and 0 Python findings ([08 L117-L119](evidence/security/08-ci-runs.txt#L117-L119)) | The first run as a gate: one OpenSSL CVE in 3 Debian packages, and 4 findings in packages vendored inside pip ([08 L51-L100](evidence/security/08-ci-runs.txt#L51-L100)) |
+| Secret scan of the pull request commits (trufflehog) | 56 chunks, 0 findings, in CI ([08 L140](evidence/security/08-ci-runs.txt#L140)) | A fake GitHub token, committed and deleted in the next commit, is still found: exit 183 ([05 L33-L52](evidence/security/05-secret-scan.txt#L33-L52)) |
+| Publisher signatures of the pinned tools | 10 downloads verified in CI ([08 L143-L153](evidence/security/08-ci-runs.txt#L143-L153)), and locally in 30 s ([06 L16-L32](evidence/security/06-tool-signatures.txt#L16-L32)) | A wrong checksum in `mise.lock`, Helm pinned to another valid key, and a wrong kubectl signer each stop the script ([06 L36-L64](evidence/security/06-tool-signatures.txt#L36-L64)) |
+
+- **Full git history:** 84 commits, 485 chunks, no secret found ([05 L16-L24](evidence/security/05-secret-scan.txt#L16-L24)).
+- **Exceptions with an end date:** three Debian CVEs are fixed in Debian, but not yet in the pinned Python base image. They are ignored until 2026-12-21 ([07 L5-L8](evidence/security/07-trivy-config-gate.txt#L5-L8)). After that date the image scan fails again, unless the base image has been updated.
+
+### Image without pip
+
+- **pip was only needed at build time.** It came with the base image, together with its own vendored packages, which the first gate run flagged ([08 L56-L100](evidence/security/08-ci-runs.txt#L56-L100)). The runtime image now has no pip ([09 L48-L78](evidence/security/09-image-without-pip.txt#L48-L78)). Its files remain in the base image layer; the runtime stage only removes them from the final filesystem.
+- **Smaller:** the arm64 image in CI goes from 997,344,338 to 985,860,308 bytes ([08 L49](evidence/security/08-ci-runs.txt#L49), [L115](evidence/security/08-ci-runs.txt#L115)). Locally it goes from 989 MB to 977 MB ([09 L27-L28](evidence/security/09-image-without-pip.txt#L27-L28)).
+- **Same answers** as after the upgrade, still as UID 10001 ([09 L45-L46](evidence/security/09-image-without-pip.txt#L45-L46), [L81](evidence/security/09-image-without-pip.txt#L81)).
+
 ## Issues met while building
 
 Most of these were observed during setup and not recorded again as evidence.
@@ -272,3 +320,6 @@ The three gaps left on kind (Graviton numbers, added capacity on separate nodes,
 
 - **Full capacity of 4 pods**, about 8 requests/s through the ALB. The 4-thread client stopped at about 5 ([Autoscaling through the ALB](#autoscaling-through-the-alb)).
 - **Spreading pods again after a node comes back.** Nothing moves them; they spread only when they are recreated ([Node drain under load](#node-drain-under-load)).
+- **The VPC CNI on its own IAM role through EKS Pod Identity,** instead of the node role. The Terraform change passes `validate`, TFLint and the Trivy config scan, but has not been applied yet.
+- **The weekly scheduled CI run.** It runs only from `main`, so it can run only after the merge.
+- **The signature job on a pull request that does not change `mise.lock`.** The job should skip the downloads; no such pull request has run yet.

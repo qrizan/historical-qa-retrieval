@@ -1,6 +1,6 @@
 # ADR 0006: The CI pipeline
 
-**Status:** Accepted. Amended by [ADR 0008](0008-push-image-to-ecr.md): the image is pushed to ECR after a merge to `main`.
+**Status:** Accepted. Amended by [ADR 0008](0008-push-image-to-ecr.md): the image is pushed to ECR after a merge to `main`. Amended by [ADR 0011](0011-security-gates.md): the scans fail the build, two jobs and a weekly run are added.
 
 ## Context
 
@@ -8,7 +8,7 @@ Every change to the chart, the Dockerfile, the Terraform code, or the app should
 
 ## Decision
 
-One GitHub Actions workflow, [`ci.yml`](../../../.github/workflows/ci.yml), with two jobs that run in parallel.
+One GitHub Actions workflow, [`ci.yml`](../../../.github/workflows/ci.yml), with two main jobs that run in parallel. [ADR 0011](0011-security-gates.md) adds two smaller jobs, a secret scan and a signature check.
 
 | Job | Runner | Steps |
 |---|---|---|
@@ -24,14 +24,14 @@ One GitHub Actions workflow, [`ci.yml`](../../../.github/workflows/ci.yml), with
 **Supply chain.**
 
 - Actions are pinned to a full commit SHA, with the version in a comment. A tag can be moved to other code; a commit cannot. In March 2026, most tags of a widely used scanner action were moved to malicious commits ([GHSA-69fq-xp46-6x23](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)).
-- Tools (ruff, Trivy, kind, kubectl, Helm, Terraform, TFLint, the AWS CLI) come from `mise.lock`, the same as locally, with checksums for both runner platforms. Each job installs only the tools it uses. The mise version is pinned too.
+- Tools (ruff, Trivy, kind, kubectl, Helm, Terraform, TFLint, the AWS CLI, and since ADR 0011 trufflehog and cosign) come from `mise.lock`, the same as locally, with checksums for both runner platforms. Each job installs only the tools it uses. The mise version is pinned too.
 - The Terraform provider must match the committed lock file (`init -lockfile=readonly`), and the TFLint AWS plugin version is pinned in [`.tflint.hcl`](../../../infra/terraform/.tflint.hcl).
 - The CRD files are checked against a pinned sha256 before they are applied.
 - The job token is read-only, and checkout does not keep it on disk.
 
 **Lint errors, not style.** [`ruff.toml`](../../../ruff.toml) selects error-level rules only. Ruff's default rule set changes between releases, so without an explicit list the result would depend on the Ruff version, not on the code.
 
-**Scans report, they do not block.** Trivy runs without `--exit-code`. Its findings are reviewed and fixed as separate work (see [findings](../findings.md#ci-github-actions)). TFLint is a linter, not a scan: any finding, warnings included, fails the job.
+**Scans first reported, then blocked.** Trivy first ran without `--exit-code`, so its findings could be reviewed and fixed before they could fail a run ([findings](../findings.md#ci-github-actions)). Since [ADR 0011](0011-security-gates.md), they fail the build. TFLint is a linter, not a scan: any finding, warnings included, fails the job.
 
 ## Consequences
 
@@ -39,4 +39,4 @@ One GitHub Actions workflow, [`ci.yml`](../../../.github/workflows/ci.yml), with
 - **Pod Security and CRD schemas are checked on every pull request,** which a static schema check such as kubeconform cannot do. The cost is a kind cluster in every run; its node was Ready after 19 s.
 - **Fast enough without a build cache.** The native arm64 build takes about 50 s, and a pull request run takes about 2 minutes ([findings](../findings.md#ci-github-actions)). A cache would add complexity for little gain.
 - **Pushed only after a merge.** On a pull request the image is built and tested, then discarded. After the merge, the same job pushes it to ECR ([ADR 0008](0008-push-image-to-ecr.md)).
-- **Not enforced yet.** No branch protection requires the jobs to pass, and scanner findings do not fail the build.
+- **Not enforced yet.** No branch protection requires the jobs to pass.
