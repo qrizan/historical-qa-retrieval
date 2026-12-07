@@ -1,0 +1,66 @@
+# Recorded 2026-12-07 09:03 UTC. scripts/verify-tool-signatures.sh against the tools pinned in mise.lock, then three negative tests on a copy of the script and mise.lock in a temporary directory: a wrong checksum in mise.lock, the Helm pin set to another valid key (HashiCorp's), and a wrong kubectl signer identity. Each must fail. Helper functions:
+neg_lock ()
+{
+    sed '/tools.terraform."platforms.linux-x64"/,/^url/ s/sha256:c020/sha256:0020/' mise.lock > "$N/mise.lock"
+}
+neg_helm ()
+{
+    cp mise.lock "$N/mise.lock";
+    sed -i 's/^HELM_FPR=.*/HELM_FPR=C874011F0AB405110D02105534365D9472D7468F/' "$N/scripts/verify-tool-signatures.sh"
+}
+neg_kubectl ()
+{
+    cp scripts/verify-tool-signatures.sh "$N/scripts/";
+    sed -i 's/^KUBECTL_IDENTITY=.*/KUBECTL_IDENTITY=someone@example.com/' "$N/scripts/verify-tool-signatures.sh"
+}
+$ time mise exec -- scripts/verify-tool-signatures.sh; echo "exit=$?"
+ok   terraform 1.17.3 linux-x64
+ok   terraform 1.17.3 linux-arm64
+ok   helm 4.3.2 linux-x64
+ok   helm 4.3.2 linux-arm64
+ok   trufflehog 3.100.1 linux-x64
+ok   trufflehog 3.100.1 linux-arm64
+ok   kubectl 1.37.3 linux-x64
+ok   kubectl 1.37.3 linux-arm64
+ok   aws-cli 2.43.2 linux-x64
+ok   aws-cli 2.43.2 linux-arm64
+all publisher signatures verified and matching mise.lock
+
+real	0m30.196s
+user	0m5.644s
+sys	0m2.317s
+exit=0
+
+$ N=$(mktemp -d); mkdir "$N/scripts"; cp -r scripts/keys scripts/verify-tool-signatures.sh "$N/scripts/"
+
+$ neg_lock; diff mise.lock "$N/mise.lock"
+105c105
+< checksum = "sha256:c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510"
+---
+> checksum = "sha256:0020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510"
+
+$ mise exec -- "$N/scripts/verify-tool-signatures.sh"; echo "exit=$?"
+FAIL terraform 1.17.3 linux-x64: sha256 'c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510' is not the one in mise.lock
+exit=1
+
+$ neg_helm; mise exec -- "$N/scripts/verify-tool-signatures.sh"; echo "exit=$?"
+ok   terraform 1.17.3 linux-x64
+ok   terraform 1.17.3 linux-arm64
+FAIL helm 4.3.2 linux-x64: not signed by C874011F0AB405110D02105534365D9472D7468F
+exit=1
+
+$ neg_kubectl; mise exec -- "$N/scripts/verify-tool-signatures.sh"; echo "exit=$?"
+ok   terraform 1.17.3 linux-x64
+ok   terraform 1.17.3 linux-arm64
+ok   helm 4.3.2 linux-x64
+ok   helm 4.3.2 linux-arm64
+ok   trufflehog 3.100.1 linux-x64
+ok   trufflehog 3.100.1 linux-arm64
+Flag --signature has been deprecated, please use --bundle to provide a signature
+Flag --certificate has been deprecated, please use --bundle with --trusted-root to provide the public certificate
+Error: none of the expected identities matched what was in the certificate, got subjects [krel-staging@k8s-releng-prod.iam.gserviceaccount.com] with issuer https://accounts.google.com
+error during command execution: none of the expected identities matched what was in the certificate, got subjects [krel-staging@k8s-releng-prod.iam.gserviceaccount.com] with issuer https://accounts.google.com
+FAIL kubectl 1.37.3 linux-x64: bad cosign signature
+exit=1
+
+$ rm -rf "$N"

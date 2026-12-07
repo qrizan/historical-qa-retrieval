@@ -1,0 +1,64 @@
+# Recorded 2026-12-07 07:00 UTC. Deploy the security-session image to kind (one node), replacing image 3f49115e... Image tag = commit fe73efae4e29faf9e2b85bdf8100f8dd72c13859.
+$ time make app IMAGE_TAG=$IMAGE_TAG
+mise exec -- kubectl --context kind-historical-qa-retrieval apply --server-side -f deploy/namespace.yaml
+namespace/historical-qa-retrieval serverside-applied
+mise exec -- helm upgrade --install historical-qa-retrieval deploy/helm/historical-qa-retrieval \
+  --kube-context kind-historical-qa-retrieval \
+  --namespace historical-qa-retrieval \
+  --values deploy/kind/app-values.yaml \
+  --set image.tag=fe73efae4e29faf9e2b85bdf8100f8dd72c13859 \
+  --wait=watcher \
+  --timeout 10m
+Release "historical-qa-retrieval" has been upgraded. Happy Helming!
+NAME: historical-qa-retrieval
+LAST DEPLOYED: Mon Dec  7 14:00:11 2026
+NAMESPACE: historical-qa-retrieval
+STATUS: deployed
+REVISION: 3
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+
+real	0m26.541s
+user	0m0.949s
+sys	0m0.210s
+
+$ until [ "$($K get pods --no-headers | wc -l)" = 2 ]; do sleep 5; done; $K get pods -o wide
+NAME                                       READY   STATUS    RESTARTS   AGE   IP           NODE                                    NOMINATED NODE   READINESS GATES
+historical-qa-retrieval-6d44b94f6d-4rvfm   1/1     Running   0          41s   10.244.0.8   historical-qa-retrieval-control-plane   <none>           <none>
+historical-qa-retrieval-6d44b94f6d-fh5f6   1/1     Running   0          29s   10.244.0.9   historical-qa-retrieval-control-plane   <none>           <none>
+
+$ $K get pods -o jsonpath="{range .items[*]}{.metadata.name} {.spec.containers[0].image} uid={.spec.securityContext.runAsUser}{\"\\n\"}{end}"
+historical-qa-retrieval-6d44b94f6d-4rvfm historical-qa-retrieval:fe73efae4e29faf9e2b85bdf8100f8dd72c13859 uid=10001
+historical-qa-retrieval-6d44b94f6d-fh5f6 historical-qa-retrieval:fe73efae4e29faf9e2b85bdf8100f8dd72c13859 uid=10001
+
+$ $K get endpointslices -l kubernetes.io/service-name=historical-qa-retrieval -o jsonpath="{range .items[*].endpoints[*]}{.addresses[0]} ready={.conditions.ready}{\"\\n\"}{end}"
+10.244.0.8 ready=true
+10.244.0.9 ready=true
+
+$ $K exec deploy/historical-qa-retrieval -- id
+uid=10001(app) gid=10001(app) groups=10001(app)
+
+$ $K exec deploy/historical-qa-retrieval -- python -c "$SRCH"
+200 /
+Sumpah Pemuda
+  curid: 44670 44670 319516 16219 5453 2471713 398335
+  score: 65 52 37 25 22 21
+Perjanjian Renville
+  curid: 49833 49833 99719 261008 32289 3350894 755936
+  score: 87 41 37 31 29 25
+Proklamasi Kemerdekaan Indonesia
+  curid: 12126 12126 81656 1076368 65878 121676 35648
+  score: 79 41 29 28 24 24
+
+$ $K exec deploy/historical-qa-retrieval -- python -c "import time, urllib.request; t = time.time(); r = urllib.request.urlopen(\"http://historical-qa-retrieval/search?q=Sumpah+Pemuda\", timeout=30); b = r.read().decode(); print(r.status, f\"{time.time() - t:.2f}s\", b.count(\"curid=\"), \"curid via Service\")"
+200 0.62s 7 curid via Service
+
+$ $K logs deploy/historical-qa-retrieval --tail 50 | grep -ciE "error|traceback|telemetry"
+Found 2 pods, using pod/historical-qa-retrieval-6d44b94f6d-4rvfm
+0
+
+$ helm -n historical-qa-retrieval history historical-qa-retrieval --max 3
+REVISION	UPDATED                 	STATUS    	CHART                        	APP VERSION	DESCRIPTION
+1       	Thu Dec  3 19:01:21 2026	superseded	historical-qa-retrieval-0.1.0	           	Install complete
+2       	Sun Dec  6 15:57:35 2026	superseded	historical-qa-retrieval-0.1.0	           	Upgrade complete
+3       	Mon Dec  7 14:00:11 2026	deployed  	historical-qa-retrieval-0.1.0	           	Upgrade complete

@@ -1,0 +1,96 @@
+# Recorded 2026-12-07 09:11 UTC. Runtime image without pip, built from the current commit (Dockerfile, lock and app/ unchanged since pip was removed), run with no network. pip must be absent, the app must run as UID 10001, and the search results must equal 02-upgrade-search.txt. Search script (from 01-baseline-search.txt):
+import re, time, urllib.parse, urllib.request
+base = "http://127.0.0.1:7860"
+for _ in range(30):
+    try:
+        urllib.request.urlopen(base + "/health", timeout=2); break
+    except OSError:
+        time.sleep(1)
+print(urllib.request.urlopen(base + "/", timeout=30).status, "/")
+for q in ["Sumpah Pemuda", "Perjanjian Renville", "Proklamasi Kemerdekaan Indonesia"]:
+    body = urllib.request.urlopen(base + "/search?q=" + urllib.parse.quote_plus(q), timeout=120).read().decode()
+    print(q)
+    print("  curid:", " ".join(re.findall(r"curid=(\d+)", body)))
+    print("  score:", " ".join(re.findall(r"(\d+)% relevan", body)))
+
+expected ()
+{
+    awk -v m='python -c "$SRCH"' 'index($0, m) {f = 1; next} f && /^$/ {exit} f' "$EVD/02-upgrade-search.txt"
+}
+$ echo "$TAG"
+6380e5aa3a96e6af447142f600f9df71ea5e8c43
+
+$ docker build -q -t "historical-qa-retrieval:$TAG" .
+sha256:0c81e0e2d07e50a386032f54aa8b921af60f878f572416601a32a3eb1131c34c
+
+$ docker image ls historical-qa-retrieval --format "{{.Tag}} {{.ID}} {{.Size}}" | grep -E "^($TAG|py314) "
+6380e5aa3a96e6af447142f600f9df71ea5e8c43 0c81e0e2d07e 977MB
+py314 2d0bbfaa02fe 989MB
+
+$ docker run -d --name hqa-nopip --network none "historical-qa-retrieval:$TAG"
+f1bde62bc33d6dcbd4e124ba1a2fe510b45b09f3feafe15991ab18d73c2a0565
+
+$ docker exec hqa-nopip python -c "$SRCH" | tee /tmp/hqa-srch.txt
+200 /
+Sumpah Pemuda
+  curid: 44670 44670 319516 16219 5453 2471713 398335
+  score: 65 52 37 25 22 21
+Perjanjian Renville
+  curid: 49833 49833 99719 261008 32289 3350894 755936
+  score: 87 41 37 31 29 25
+Proklamasi Kemerdekaan Indonesia
+  curid: 12126 12126 81656 1076368 65878 121676 35648
+  score: 79 41 29 28 24 24
+
+$ expected | diff - /tmp/hqa-srch.txt && echo "same results as 02-upgrade-search.txt"
+same results as 02-upgrade-search.txt
+
+$ docker exec hqa-nopip python -m pip --version; echo "exit=$?"
+/opt/venv/bin/python: No module named pip
+exit=1
+
+$ docker exec hqa-nopip sh -c "ls /opt/venv/bin; command -v pip pip3 || echo no pip on PATH"
+Activate.ps1
+activate
+activate.csh
+activate.fish
+dotenv
+f2py
+fastapi
+hf
+httpx2
+idna
+markdown-it
+numpy-config
+onnxruntime_test
+pygmentize
+python
+python3
+python3.14
+tiny-agents
+tqdm
+transformers
+typer
+uvicorn
+watchfiles
+websockets
+𝜋thon
+no pip on PATH
+
+$ docker exec hqa-nopip id
+uid=10001(app) gid=10001(app) groups=10001(app)
+
+$ docker logs hqa-nopip 2>&1
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54464 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54468 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54474 - "GET /search?q=Sumpah+Pemuda HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38178 - "GET /search?q=Perjanjian+Renville HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38188 - "GET /search?q=Proklamasi+Kemerdekaan+Indonesia HTTP/1.1" 200 OK
+
+$ docker rm -f hqa-nopip
+hqa-nopip

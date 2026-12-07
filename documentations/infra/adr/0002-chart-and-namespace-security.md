@@ -1,6 +1,6 @@
 # ADR 0002: Chart and namespace security
 
-**Status:** Accepted
+**Status:** Accepted. Amended by [ADR 0011](0011-security-gates.md): the app runs as UID and GID 10001.
 
 ## Context
 
@@ -20,7 +20,7 @@ The profile version is pinned to v1.37. The namespace is created outside the cha
 
 | Setting | Why |
 |---|---|
-| Run as user 1000, `runAsNonRoot: true` | The image already runs as a non-root user; the pod refuses to start as root |
+| Run as user 10001, `runAsNonRoot: true` | The image already runs as a non-root user; the pod refuses to start as root |
 | `seccompProfile: RuntimeDefault` | Blocks system calls the app never makes |
 | `allowPrivilegeEscalation: false`, drop all capabilities | The app needs no extra privileges |
 | `readOnlyRootFilesystem: true`, no writable volume | The app writes nothing at runtime, so no `emptyDir` is mounted |
@@ -29,5 +29,5 @@ The profile version is pinned to v1.37. The namespace is created outside the cha
 
 ## Consequences
 
-- **The cluster enforces the rules.** A pod without these settings is rejected by the API server ([evidence 02](../evidence/phase-2/02-psa-negative-test.txt)). The app runs as UID 1000 and cannot write to its filesystem ([evidence 04](../evidence/phase-2/04-read-only-root-fs.txt)).
+- **The cluster enforces the rules.** A pod without these settings is rejected by the API server ([evidence 02](../evidence/phase-2/02-psa-negative-test.txt)). The app runs as a non-root user and cannot write to its filesystem ([evidence 04](../evidence/phase-2/04-read-only-root-fs.txt)).
 - **Writable paths need a chart change.** If the app ever needs a writable path, it needs an explicit `emptyDir` in the chart, and that shows up in review.

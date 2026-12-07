@@ -2,7 +2,7 @@
 
 How the app is packaged, checked, and run on Kubernetes. The app is a stateless FastAPI server on port 7860. Its model and data are baked into the image, so at runtime it needs no secrets and no access to Hugging Face.
 
-**Status:** the Helm chart runs on a local [kind](https://kind.sigs.k8s.io/) cluster. CI checks every pull request and, after a merge, pushes the image to Amazon ECR. The AWS bootstrap layer (Terraform state, ECR, and the CI identity) is kept. The EKS platform layer has run the app behind a public ALB; it is created for a work session and destroyed at the end, so it is usually not running.
+**Status:** the Helm chart runs on a local [kind](https://kind.sigs.k8s.io/) cluster. CI checks every pull request, fails on security findings, and after a merge pushes the image to Amazon ECR. The AWS bootstrap layer (Terraform state, ECR, and the CI identity) is kept. The EKS platform layer has run the app behind a public ALB; it is created for a work session and destroyed at the end, so it is usually not running.
 
 ## What runs on kind
 
@@ -23,13 +23,16 @@ The chart also contains Gateway API objects for an AWS load balancer. They are o
 
 ## What CI checks
 
-Every pull request to `main` runs [`ci.yml`](../../.github/workflows/ci.yml). The two jobs run in parallel and need no AWS access. A merge to `main` runs only the `image` job, which then pushes the image to ECR with short-lived credentials from GitHub OIDC ([ADR 0008](adr/0008-push-image-to-ecr.md)).
+Every pull request to `main` runs [`ci.yml`](../../.github/workflows/ci.yml). The jobs run in parallel and need no AWS access. A merge to `main` runs only the `image` job, which then pushes the image to ECR with short-lived credentials from GitHub OIDC ([ADR 0008](adr/0008-push-image-to-ecr.md)). Every Monday, the `image` job also rebuilds the image from `main` and scans it again, without a push.
 
 ```mermaid
 flowchart LR
     pr["Pull request to main"] --> checks
     pr --> image
+    pr --> secrets
+    pr --> sigs
     merge["Merge to main"] --> image
+    weekly["Every Monday"] --> image
     subgraph checks["checks (x64 runner)"]
         direction TB
         c1["ruff"] --> c2["helm lint"] --> c3["terraform fmt,<br/>validate, TFLint"] --> c4["kind cluster:<br/>Pod Security and<br/>server-side dry run"] --> c5["Trivy config scan"]
@@ -38,10 +41,12 @@ flowchart LR
         direction TB
         i1["native arm64 build"] --> i2["smoke test<br/>without network"] --> i3["Trivy image scan"] --> i4["after a merge only:<br/>push through OIDC"]
     end
+    secrets["secrets:<br/>trufflehog on the<br/>pull request commits"]
+    sigs["tool-signatures:<br/>publisher signatures,<br/>when mise.lock changes"]
     i4 --> ecr[("Amazon ECR")]
 ```
 
-The scans report findings without failing the build. Why the pipeline looks like this: [ADR 0006](adr/0006-ci-pipeline.md). What it showed: [findings](findings.md#ci-github-actions), and for the push, [pushing the image to ECR](findings.md#pushing-the-image-to-ecr).
+A security finding fails its job. The accepted Trivy findings are listed, each with its reason, in [`.trivyignore`](../../.trivyignore). Why the pipeline looks like this: [ADR 0006](adr/0006-ci-pipeline.md) and [ADR 0011](adr/0011-security-gates.md). What it showed: [findings](findings.md#ci-github-actions), the [security pass](findings.md#security-pass), and for the push, [pushing the image to ECR](findings.md#pushing-the-image-to-ecr).
 
 ## AWS bootstrap layer
 
@@ -70,7 +75,7 @@ AWS_PROFILE=<profile> make bootstrap
 
 ## EKS platform layer
 
-Terraform in [`infra/terraform/platform`](../../infra/terraform/platform/) creates the VPC, the EKS cluster with two Graviton Spot nodes, and the IAM role of the AWS Load Balancer Controller. It is billed per hour, so it exists only during a work session ([ADR 0009](adr/0009-eks-platform-layer.md)). Make targets run each step in order:
+Terraform in [`infra/terraform/platform`](../../infra/terraform/platform/) creates the VPC, the EKS cluster with two Graviton Spot nodes, and the IAM roles of the AWS Load Balancer Controller and the VPC CNI. It is billed per hour, so it exists only during a work session ([ADR 0009](adr/0009-eks-platform-layer.md)). Make targets run each step in order:
 
 ```mermaid
 flowchart LR
@@ -142,11 +147,13 @@ make crds
   - [0008](adr/0008-push-image-to-ecr.md): pushing the image to ECR from CI
   - [0009](adr/0009-eks-platform-layer.md): the EKS platform layer
   - [0010](adr/0010-graceful-rollout-behind-the-alb.md): graceful rollout and drain behind the ALB
+  - [0011](adr/0011-security-gates.md): security gates in CI and a hardened image
 - Evidence, the raw output behind the findings:
   - [phase 2](evidence/phase-2/): commands on kind. Each file begins with a note on what was run. `kubectl` and `helm` were run through mise against the kind context.
   - [phase 3](evidence/phase-3/): one CI run and the full log of each job.
   - [phase 4](evidence/phase-4/): Terraform and AWS CLI commands run from the laptop, and the CI runs around the first push to ECR. The account ID is masked.
   - [phase 5](evidence/phase-5/): one EKS session, from `make platform` to `make destroy`, with load tests, a rollout and a node drain through the ALB. Each file begins with a note on what was run. The account ID and the operator's IP address are masked.
+  - [security](evidence/security/): the security pass. Search results before and after the upgrade, runtime traffic, the secret scan and signature check with their negative tests, the Trivy config gate, and the CI runs of the pull request. Each file begins with a note on what was run.
 
 ## Files
 
@@ -155,8 +162,10 @@ make crds
 | [`Makefile`](../../Makefile) | `make bootstrap`, `make platform`, `make addons`, `make app-eks`, `make verify`, `make destroy`: the AWS lifecycle. `make app`: install or upgrade the chart on kind. `make crds`: the Gateway API and controller CRDs |
 | [`versions.mk`](../../versions.mk) | Pinned versions and sha256 of the CRD files, and the controller chart version, used by make and CI |
 | [`infra/terraform/bootstrap/`](../../infra/terraform/bootstrap/) | Terraform bootstrap layer: state bucket, ECR repository, GitHub OIDC role |
-| [`infra/terraform/platform/`](../../infra/terraform/platform/) | Terraform platform layer: VPC, EKS cluster and nodes, the controller's IAM role |
+| [`infra/terraform/platform/`](../../infra/terraform/platform/) | Terraform platform layer: VPC, EKS cluster and nodes, the IAM roles of the controller and the VPC CNI |
 | [`scripts/destroy.sh`](../../scripts/destroy.sh) | The safe destroy order, run by `make destroy` |
+| [`scripts/verify-tool-signatures.sh`](../../scripts/verify-tool-signatures.sh), [`scripts/keys/`](../../scripts/keys/) | Check the publisher signatures of the pinned tools against `mise.lock`, with the publishers' public keys |
+| [`.trivyignore`](../../.trivyignore) | Accepted Trivy findings, each with its reason, and an end date for CVEs awaiting a base image update |
 | [`infra/terraform/.tflint.hcl`](../../infra/terraform/.tflint.hcl) | TFLint config shared by every Terraform layer |
 | [`mise.toml`](../../mise.toml), `mise.lock` | Pinned tool versions with checksums, for local work and CI |
 | [`ruff.toml`](../../ruff.toml) | Python lint rules used locally and in CI |

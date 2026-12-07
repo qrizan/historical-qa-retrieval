@@ -1,0 +1,118 @@
+# Recorded 2026-12-07 06:25 UTC. Runtime egress with network enabled (default Docker bridge). ONNX Runtime 1.32 sends telemetry unless ORT_DISABLE_TELEMETRY=1. Timestamps in tcpdump lines are local time (UTC+7).
+
+import re, time, urllib.parse, urllib.request
+base = "http://127.0.0.1:7860"
+for _ in range(30):
+    try:
+        urllib.request.urlopen(base + "/health", timeout=2); break
+    except OSError:
+        time.sleep(1)
+print(urllib.request.urlopen(base + "/", timeout=30).status, "/")
+for q in ["Sumpah Pemuda", "Perjanjian Renville", "Proklamasi Kemerdekaan Indonesia"]:
+    body = urllib.request.urlopen(base + "/search?q=" + urllib.parse.quote_plus(q), timeout=120).read().decode()
+    print(q)
+    print("  curid:", " ".join(re.findall(r"curid=(\d+)", body)))
+    print("  score:", " ".join(re.findall(r"(\d+)% relevan", body)))
+
+capture ()
+{
+    local img=$1 cip;
+    docker run -d --name hqa-tel "$img" > /dev/null;
+    cip=$(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' hqa-tel);
+    [ -n "$cip" ] || {
+        echo "no container IP";
+        docker rm -f hqa-tel > /dev/null;
+        return 1
+    };
+    echo "ORT_DISABLE_TELEMETRY in container: $(docker exec hqa-tel printenv ORT_DISABLE_TELEMETRY || echo '(unset)')";
+    sudo timeout 90 tcpdump -i docker0 -nn -l "host $cip and not port 7860" > /tmp/hqa-tel.txt 2>&1 & sleep 2;
+    docker exec hqa-tel python -c "$SRCH";
+    sleep 60;
+    docker stop -t 10 hqa-tel > /dev/null;
+    wait;
+    echo "--- container log lines mentioning telemetry:";
+    docker logs hqa-tel 2>&1 | grep --color=auto -i telemetry || echo "(none)";
+    docker rm hqa-tel > /dev/null;
+    echo "--- tcpdump on docker0, all container traffic except port 7860, 90 s:";
+    cat /tmp/hqa-tel.txt
+}
+$ capture historical-qa-retrieval:py314
+ORT_DISABLE_TELEMETRY in container: (unset)
+200 /
+Sumpah Pemuda
+  curid: 44670 44670 319516 16219 5453 2471713 398335
+  score: 65 52 37 25 22 21
+Perjanjian Renville
+  curid: 49833 49833 99719 261008 32289 3350894 755936
+  score: 87 41 37 31 29 25
+Proklamasi Kemerdekaan Indonesia
+  curid: 12126 12126 81656 1076368 65878 121676 35648
+  score: 79 41 29 28 24 24
+--- container log lines mentioning telemetry:
+2026-12-07 06:25:40.565660516 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier
+--- tcpdump on docker0, all container traffic except port 7860, 90 s:
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on docker0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+13:25:39.732781 ARP, Request who-has 172.17.0.2 tell 172.17.0.2, length 28
+13:25:40.733294 ARP, Request who-has 172.17.0.2 tell 172.17.0.2, length 28
+13:25:49.577345 ARP, Request who-has 172.17.0.1 tell 172.17.0.2, length 28
+13:25:49.577412 ARP, Reply 172.17.0.1 is-at 8e:38:6c:99:db:0b, length 28
+13:25:49.577433 IP 172.17.0.2.45603 > 8.8.8.8.53: 42391+ A? mobile.events.data.microsoft.com. (50)
+13:25:49.577434 IP 172.17.0.2.44413 > 8.8.8.8.53: 43659+ AAAA? mobile.events.data.microsoft.com. (50)
+13:25:49.603378 IP 8.8.8.8.53 > 172.17.0.2.45603: 42391 3/0/0 CNAME mobile.events.data.trafficmanager.net., CNAME onedscolprdeus57.eastus.cloudapp.azure.com., A 74.151.238.99 (170)
+13:25:49.603612 IP 8.8.8.8.53 > 172.17.0.2.44413: 43659 2/1/0 CNAME mobile.events.data.trafficmanager.net., CNAME onedscolprdwus59.westus.cloudapp.azure.com. (214)
+13:25:49.603870 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [S], seq 3023860577, win 64240, options [mss 1460,sackOK,TS val 1736616360 ecr 0,nop,wscale 10], length 0
+13:25:49.851514 IP 74.151.238.99.443 > 172.17.0.2.37172: Flags [S.], seq 1258992548, ack 3023860578, win 65535, options [mss 1440,nop,wscale 8,sackOK,TS val 334211775 ecr 1736616360], length 0
+13:25:49.851637 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [.], ack 1, win 63, options [nop,nop,TS val 1736616608 ecr 334211775], length 0
+13:25:49.908845 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [P.], seq 1:470, ack 1, win 63, options [nop,nop,TS val 1736616665 ecr 334211775], length 469
+13:25:50.223677 IP 74.151.238.99.443 > 172.17.0.2.37172: Flags [P.], seq 1:100, ack 470, win 16384, options [nop,nop,TS val 334212108 ecr 1736616665], length 99
+13:25:50.223756 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [.], ack 100, win 63, options [nop,nop,TS val 1736616980 ecr 334212108], length 0
+13:25:50.223974 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [P.], seq 470:476, ack 100, win 63, options [nop,nop,TS val 1736616980 ecr 334212108], length 6
+13:25:50.226358 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [P.], seq 476:1010, ack 100, win 63, options [nop,nop,TS val 1736616982 ecr 334212108], length 534
+13:25:50.466911 IP 74.151.238.99.443 > 172.17.0.2.37172: Flags [.], ack 476, win 16384, options [nop,nop,TS val 334212391 ecr 1736616980], length 0
+13:25:50.469757 IP 74.151.238.99.443 > 172.17.0.2.37172: Flags [.], ack 1010, win 16382, options [nop,nop,TS val 334212394 ecr 1736616982], length 0
+13:25:50.473283 IP 74.151.238.99.443 > 172.17.0.2.37172: Flags [P.], seq 100:6615, ack 1010, win 16382, options [nop,nop,TS val 334212394 ecr 1736616982], length 6515
+13:25:50.473491 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [.], ack 6615, win 57, options [nop,nop,TS val 1736617229 ecr 334212394], length 0
+13:25:50.485449 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [P.], seq 1010:1095, ack 6615, win 57, options [nop,nop,TS val 1736617241 ecr 334212394], length 85
+13:25:50.485670 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [P.], seq 1095:1500, ack 6615, win 57, options [nop,nop,TS val 1736617242 ecr 334212394], length 405
+13:25:50.727517 IP 74.151.238.99.443 > 172.17.0.2.37172: Flags [P.], seq 6615:6718, ack 1095, win 16381, options [nop,nop,TS val 334212648 ecr 1736617241], length 103
+13:25:50.728401 IP 74.151.238.99.443 > 172.17.0.2.37172: Flags [.], ack 1500, win 16386, options [nop,nop,TS val 334212652 ecr 1736617242], length 0
+13:25:50.728895 IP 74.151.238.99.443 > 172.17.0.2.37172: Flags [P.], seq 6718:6765, ack 1500, win 16386, options [nop,nop,TS val 334212652 ecr 1736617242], length 47
+13:25:50.729087 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [.], ack 6765, win 57, options [nop,nop,TS val 1736617485 ecr 334212648], length 0
+13:25:50.729244 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [P.], seq 1500:2241, ack 6765, win 57, options [nop,nop,TS val 1736617485 ecr 334212648], length 741
+13:25:50.971887 IP 74.151.238.99.443 > 172.17.0.2.37172: Flags [P.], seq 6765:7264, ack 2241, win 16383, options [nop,nop,TS val 334212894 ecr 1736617485], length 499
+13:25:50.972368 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [P.], seq 2241:2278, ack 7264, win 57, options [nop,nop,TS val 1736617728 ecr 334212894], length 37
+13:25:50.972981 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [F.], seq 2278, ack 7264, win 57, options [nop,nop,TS val 1736617729 ecr 334212894], length 0
+13:25:51.215464 IP 74.151.238.99.443 > 172.17.0.2.37172: Flags [.], ack 2279, win 16383, options [nop,nop,TS val 334213139 ecr 1736617728], length 0
+13:25:51.216714 IP 74.151.238.99.443 > 172.17.0.2.37172: Flags [F.], seq 7264, ack 2279, win 16383, options [nop,nop,TS val 334213141 ecr 1736617728], length 0
+13:25:51.216754 IP 172.17.0.2.37172 > 74.151.238.99.443: Flags [.], ack 7265, win 57, options [nop,nop,TS val 1736617973 ecr 334213141], length 0
+13:25:54.703721 ARP, Request who-has 172.17.0.2 tell 172.17.0.1, length 28
+13:25:54.703804 ARP, Reply 172.17.0.2 is-at 1e:10:9e:d3:55:8a, length 28
+
+35 packets captured
+35 packets received by filter
+0 packets dropped by kernel
+
+$ capture historical-qa-retrieval:py314-ortoff
+ORT_DISABLE_TELEMETRY in container: 1
+200 /
+Sumpah Pemuda
+  curid: 44670 44670 319516 16219 5453 2471713 398335
+  score: 65 52 37 25 22 21
+Perjanjian Renville
+  curid: 49833 49833 99719 261008 32289 3350894 755936
+  score: 87 41 37 31 29 25
+Proklamasi Kemerdekaan Indonesia
+  curid: 12126 12126 81656 1076368 65878 121676 35648
+  score: 79 41 29 28 24 24
+--- container log lines mentioning telemetry:
+(none)
+--- tcpdump on docker0, all container traffic except port 7860, 90 s:
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on docker0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+13:27:10.191799 ARP, Request who-has 172.17.0.2 tell 172.17.0.2, length 28
+13:27:11.192246 ARP, Request who-has 172.17.0.2 tell 172.17.0.2, length 28
+
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel

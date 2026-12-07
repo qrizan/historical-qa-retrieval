@@ -1,6 +1,6 @@
 # ADR 0009: The EKS platform layer
 
-**Status:** Accepted
+**Status:** Accepted. Amended by [ADR 0011](0011-security-gates.md): the VPC CNI gets its own EKS Pod Identity role instead of the node role.
 
 ## Context
 
@@ -42,7 +42,7 @@ flowchart LR
 | Cluster access | EKS access entries; the identity that runs `apply` gets cluster admin | The `aws-auth` ConfigMap is deprecated. The admin entry is visible in the state |
 | Nodes | One managed node group: 2 Spot nodes, `c7g.xlarge` or `c8g.xlarge` (Graviton, 4 vCPUs, 8 GiB), fixed size, AMI release pinned, encrypted root volume | See below |
 | Add-ons | VPC CNI, kube-proxy, CoreDNS, EKS Pod Identity Agent and metrics-server as EKS add-ons, with exact versions | They are created and deleted with the cluster, and every rebuild gets the same versions |
-| Controller identity | An EKS Pod Identity role for the AWS Load Balancer Controller, with the controller's IAM policy. Its trust policy accepts only the controller's namespace and service account | EKS best practices recommend Pod Identity, so there is no IRSA OIDC provider. The app itself has no AWS role |
+| Pod identities | EKS Pod Identity roles for the AWS Load Balancer Controller, with the controller's IAM policy, and for the VPC CNI, with the CNI policy instead of on the node role ([ADR 0011](0011-security-gates.md)). Each trust policy accepts only its own namespace and service account | EKS best practices recommend Pod Identity, so there is no IRSA OIDC provider. The app itself has no AWS role |
 | Logs | Control plane logs off | CloudWatch logs are billed, and the log group can outlive the cluster. Evidence comes from `kubectl` instead |
 
 **Why two `c7g.xlarge` nodes.** Node size follows the sum of CPU requests, not the number of pods:

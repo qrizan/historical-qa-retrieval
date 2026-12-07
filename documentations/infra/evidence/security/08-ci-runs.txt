@@ -1,0 +1,153 @@
+# Recorded 2026-12-07 09:14 UTC. CI runs of pull request 7 (branch infra/security). Logs fetched with gh run view <id> --log into /tmp/hqa-ci-<id>.log, with colour codes removed. step prints the output of one step without timestamps; scan_summary reduces the Trivy image Report Summary to the Debian row, the Python row (findings outside the per-package METADATA files) and one total for the per-package rows. 1) 47775650205, commit bf31371: the first run with the image scan as a gate fails on 4 HIGH findings in packages vendored inside the base image's pip, and on an OpenSSL CVE in Debian packages that was missing from .trivyignore. 2) 47777397757, commit 4db69c1: pip removed from the runtime image and the OpenSSL CVE added to the time-boxed exceptions; the scan passes. 3) 47785456219: the latest run, with all five jobs. Image sizes come from docker image inspect in the build step. Job IDs are masked. Helper functions:
+step ()
+{
+    grep --color=auto -a '	'"$2" "$1" | cut -f3- | cut -c30-
+}
+scan_summary ()
+{
+    step "$1" "Scan the image" | awk -F'│' '$3 ~ /(debian|python-pkg)/ { t = $2; gsub(/^ +| +$/, "", t); y = $3; gsub(/ /, "", y); v = $4; gsub(/ /, "", v); if (t ~ /dist-info/) { n++; s += v } else print y, "vulnerabilities=" v, t } END { print "python-pkg vulnerabilities=" s + 0, "in", n + 0, "package METADATA files" }'
+}
+$ gh run list --branch infra/security --limit 8
+completed	success	Security pass: Python 3.14, no runtime egress, UID 10001, SRI, secret scanning	CI	infra/security	pull_request	47785456219	1m47s	2026-12-07T08:59:22Z
+completed	success	Security pass: Python 3.14, no runtime egress, UID 10001, SRI, secret scanning	CI	infra/security	pull_request	47784749012	1m44s	2026-12-07T08:54:42Z
+completed	success	Security pass: Python 3.14, no runtime egress, UID 10001, SRI, secret scanning	CI	infra/security	pull_request	47783406455	2m4s	2026-12-07T08:45:58Z
+completed	success	Security pass: Python 3.14, no runtime egress, UID 10001, SRI, secret scanning	CI	infra/security	pull_request	47779713891	1m44s	2026-12-07T08:22:14Z
+completed	success	Security pass: Python 3.14, no runtime egress, UID 10001, SRI, secret scanning	CI	infra/security	pull_request	47778628888	1m47s	2026-12-07T08:15:05Z
+completed	success	Security pass: Python 3.14, no runtime egress, UID 10001, SRI, secret scanning	CI	infra/security	pull_request	47777397757	1m45s	2026-12-07T08:06:49Z
+completed	failure	Security pass: Python 3.14, no runtime egress, UID 10001, SRI, secret scanning	CI	infra/security	pull_request	47775650205	1m51s	2026-12-07T07:54:22Z
+completed	success	Security pass: Python 3.14, no runtime egress, UID 10001, SRI, secret scanning	CI	infra/security	pull_request	47773298858	1m57s	2026-12-07T07:37:16Z
+
+$ gh run view 47775650205
+
+X infra/security CI #7 · 47775650205
+Triggered via pull_request about 1 hour ago
+
+JOBS
+X Build, smoke test and scan the arm64 image, then push it from main in 1m38s (ID XXXXXXXXXXXX)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+  ✓ Build the image
+  ✓ Smoke test without network access
+  X Scan the image for vulnerabilities and secrets
+  - Get AWS credentials through GitHub OIDC
+  - Push the image to ECR
+  ✓ Post Run jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ Lint and validate the chart and Terraform in 1m47s (ID XXXXXXXXXXXX)
+
+ANNOTATIONS
+X Process completed with exit code 1.
+Build, smoke test and scan the arm64 image, then push it from main: .github#196
+
+
+To see what failed, try: gh run view 47775650205 --log-failed
+View this run on GitHub: https://github.com/qrizan/historical-qa-retrieval/actions/runs/47775650205
+
+$ step $L-47775650205.log "Build the image" | grep -E "bytes$"
+linux/arm64 997344338 bytes
+
+$ scan_summary $L-47775650205.log
+debian vulnerabilities=3 historical-qa-retrieval:964826c1a22b434cd7d5ef499e4187ba8759d734 (debian 13.8)
+python-pkg vulnerabilities=4 Python
+python-pkg vulnerabilities=0 in 47 package METADATA files
+
+$ step $L-47775650205.log "Scan the image" | sed -n "/^historical-qa-retrieval.*(debian/,/Process completed/p"
+historical-qa-retrieval:964826c1a22b434cd7d5ef499e4187ba8759d734 (debian 13.8)
+==============================================================================
+Total: 3 (HIGH: 3, CRITICAL: 0)
+
+┌─────────────────────────┬─────────────────┬──────────┬────────┬───────────────────┬──────────────────┬─────────────────────────────────────────────────────────────┐
+│         Library         │  Vulnerability  │ Severity │ Status │ Installed Version │  Fixed Version   │                            Title                            │
+├─────────────────────────┼─────────────────┼──────────┼────────┼───────────────────┼──────────────────┼─────────────────────────────────────────────────────────────┤
+│ libssl3t64              │ CVE-2026-124709 │ HIGH     │ fixed  │ 3.5.9-1~deb13u1   │ 3.5.10-1~deb13u1 │ openssl: openssl: Denial of Service via memory leak in QUIC │
+│                         │                 │          │        │                   │                  │ stream handling...                                          │
+│                         │                 │          │        │                   │                  │ https://avd.aquasec.com/nvd/cve-2026-124709                 │
+├─────────────────────────┤                 │          │        │                   │                  │                                                             │
+│ openssl                 │                 │          │        │                   │                  │                                                             │
+│                         │                 │          │        │                   │                  │                                                             │
+│                         │                 │          │        │                   │                  │                                                             │
+├─────────────────────────┤                 │          │        │                   │                  │                                                             │
+│ openssl-provider-legacy │                 │          │        │                   │                  │                                                             │
+│                         │                 │          │        │                   │                  │                                                             │
+│                         │                 │          │        │                   │                  │                                                             │
+└─────────────────────────┴─────────────────┴──────────┴────────┴───────────────────┴──────────────────┴─────────────────────────────────────────────────────────────┘
+
+Python (python-pkg)
+===================
+Total: 4 (HIGH: 4, CRITICAL: 0)
+
+┌────────────┬─────────────────────┬──────────┬────────┬───────────────────┬───────────────┬────────────────────────────────────────────────────────────┐
+│  Library   │    Vulnerability    │ Severity │ Status │ Installed Version │ Fixed Version │                           Title                            │
+├────────────┼─────────────────────┼──────────┼────────┼───────────────────┼───────────────┼────────────────────────────────────────────────────────────┤
+│ msgpack    │ GHSA-6v7p-g79w-8964 │ HIGH     │ fixed  │ 1.1.2             │ 1.2.1         │ MessagePack for Python: Out-of-bounds read / crash on      │
+│            │                     │          │        │                   │               │ Unpacker reuse after a...                                  │
+│            │                     │          │        │                   │               │ https://github.com/advisories/GHSA-6v7p-g79w-8964          │
+├────────────┼─────────────────────┤          │        ├───────────────────┼───────────────┼────────────────────────────────────────────────────────────┤
+│ setuptools │ CVE-2025-47273      │          │        │ 70.3.0            │ 78.1.1        │ setuptools: Path Traversal Vulnerability in setuptools     │
+│            │                     │          │        │                   │               │ PackageIndex                                               │
+│            │                     │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-47273                 │
+├────────────┼─────────────────────┤          │        ├───────────────────┼───────────────┼────────────────────────────────────────────────────────────┤
+│ urllib3    │ CVE-2026-97687      │          │        │ 2.7.0             │ 2.8.0         │ urllib3: urllib3: Traffic interception via HTTPS proxy TLS │
+│            │                     │          │        │                   │               │ configuration override                                     │
+│            │                     │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-97687                 │
+│            ├─────────────────────┤          │        │                   │               ├────────────────────────────────────────────────────────────┤
+│            │ CVE-2026-97689      │          │        │                   │               │ urllib3: urllib3: Denial of Service via unbounded memory   │
+│            │                     │          │        │                   │               │ allocation in chunk parser...                              │
+│            │                     │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-97689                 │
+└────────────┴─────────────────────┴──────────┴────────┴───────────────────┴───────────────┴────────────────────────────────────────────────────────────┘
+##[error]Process completed with exit code 1.
+
+$ gh run view 47777397757
+
+✓ infra/security CI #7 · 47777397757
+Triggered via pull_request about 1 hour ago
+
+JOBS
+✓ Build, smoke test and scan the arm64 image, then push it from main in 1m30s (ID XXXXXXXXXXXX)
+✓ Lint and validate the chart and Terraform in 1m41s (ID XXXXXXXXXXXX)
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/qrizan/historical-qa-retrieval/actions/runs/47777397757
+
+$ step $L-47777397757.log "Build the image" | grep -E "bytes$"
+linux/arm64 985860308 bytes
+
+$ scan_summary $L-47777397757.log
+debian vulnerabilities=0 historical-qa-retrieval:1f34915ed9667f52fab5d24cc77aa833d5f03f6a (debian 13.8)
+python-pkg vulnerabilities=0 in 45 package METADATA files
+
+$ gh run view 47785456219
+
+✓ infra/security CI #7 · 47785456219
+Triggered via pull_request about 15 minutes ago
+
+JOBS
+✓ Build, smoke test and scan the arm64 image, then push it from main (not on the weekly run) in 1m38s (ID XXXXXXXXXXXX)
+✓ Lint and validate the chart and Terraform in 1m44s (ID XXXXXXXXXXXX)
+✓ Verify the publisher signatures of the pinned tools when mise.lock changes in 16s (ID XXXXXXXXXXXX)
+✓ Scan the pull request commits for secrets in 9s (ID XXXXXXXXXXXX)
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/qrizan/historical-qa-retrieval/actions/runs/47785456219
+
+$ scan_summary $L-47785456219.log
+debian vulnerabilities=0 historical-qa-retrieval:d3f20f1212ed10ebf29379fabb8c3fb587e2bdfe (debian 13.8)
+python-pkg vulnerabilities=0 in 45 package METADATA files
+
+$ step $L-47785456219.log "Scan the commits for secrets" | grep "finished scanning"
+2026-12-07T08:59:31Z	info-0	trufflehog	finished scanning	{"chunks": 56, "bytes": 123661, "verified_secrets": 0, "unverified_secrets": 0, "scan_duration": "103.05216ms", "trufflehog_version": "3.100.1", "verification_caching": {"Hits":0,"Misses":0,"HitsWasted":0,"AttemptsSaved":0,"VerificationTimeSpentMS":0}}
+
+$ step $L-47785456219.log "Verify the signatures" | grep -E "^(ok|FAIL) |all publisher"
+ok   terraform 1.17.3 linux-x64
+ok   terraform 1.17.3 linux-arm64
+ok   helm 4.3.2 linux-x64
+ok   helm 4.3.2 linux-arm64
+ok   trufflehog 3.100.1 linux-x64
+ok   trufflehog 3.100.1 linux-arm64
+ok   kubectl 1.37.3 linux-x64
+ok   kubectl 1.37.3 linux-arm64
+ok   aws-cli 2.43.2 linux-x64
+ok   aws-cli 2.43.2 linux-arm64
+all publisher signatures verified and matching mise.lock
