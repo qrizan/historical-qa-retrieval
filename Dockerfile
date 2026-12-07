@@ -25,14 +25,15 @@ ENV PATH=/opt/venv/bin:$PATH \
     ORT_DISABLE_TELEMETRY=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-RUN groupadd --gid 1000 app \
- && useradd --uid 1000 --gid app --no-create-home --home-dir /nonexistent \
+# UID/GID above 10000, so they do not map to a real user on the host
+RUN groupadd --gid 10001 app \
+ && useradd --uid 10001 --gid app --no-create-home --home-dir /nonexistent \
       --shell /usr/sbin/nologin app
 WORKDIR /app
 COPY --from=deps /opt/venv /opt/venv
 COPY --from=download /opt/hf /opt/hf
 COPY --from=download /build/artifacts ./artifacts
 COPY app/ ./app/
-USER 1000:1000
+USER 10001:10001
 EXPOSE 7860
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7860"]
