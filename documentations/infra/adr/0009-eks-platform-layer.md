@@ -69,7 +69,7 @@ If the cluster were deleted first, the controller could not delete the ALB, and 
 
 ## Consequences
 
-- **Built and destroyed several times:** `make platform` 12m52s and 20m34s, `make destroy` 14m29s to 18m04s, nothing left after any destroy ([findings](../findings.md#build-and-tear-down)). The load balancer was always gone at the first check; the step 2 wait loop never waited ([findings](../findings.md#not-proven-yet)).
+- **Built and destroyed repeatedly,** nothing left after any recorded destroy ([times](../findings.md#build-and-tear-down)). The load balancer was always gone at the first check, so the step 2 wait loop never had to wait ([findings](../findings.md#not-proven-yet)).
 - **About $0.33–0.35/h while it exists** (AWS prices on 5 Dec 2026): control plane, NAT gateway, ALB, public IPv4, two Spot nodes. Plus EBS, KMS, load balancer capacity units, data transfer; Spot prices change.
 - **Every session starts from nothing:** new API endpoint per rebuild, `make platform` rewrites the kubeconfig. A network change mid-session needed an allow list update ([incidents](../incidents.md)).
 - **Recreated, not upgraded:** the vCPU quota leaves no room for an extra node during a node group update.

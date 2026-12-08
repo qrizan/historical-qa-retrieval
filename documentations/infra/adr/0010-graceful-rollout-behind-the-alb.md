@@ -55,9 +55,7 @@ sequenceDiagram
 
 ## Consequences
 
-- **Under load through the ALB:**
-  - rollout of 4 replicas: 1390 requests, all 200 ([findings](../findings.md#rollout-under-load))
-  - full node drain: 399 requests, all 200 ([findings](../findings.md#node-drain-under-load))
+- **Under load through the ALB,** a rollout of 4 replicas and a full node drain returned only HTTP 200 ([rollout](../findings.md#rollout-under-load), [drain](../findings.md#node-drain-under-load)).
 - **Readiness gate works with the Gateway API,** though the controller docs describe it only for Ingress and Service.
 - **Not every pod has the gate:**
   - The webhook adds it at pod creation, only once the TargetGroupBinding exists: the first two pods of a fresh install had none, later pods had one ([findings](../findings.md#load-balancer-settings)).

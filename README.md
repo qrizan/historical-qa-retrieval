@@ -2,7 +2,7 @@
 
 Semantic search over Indonesian Wikipedia history articles. A question returns the most relevant paragraphs (no answer extraction). Fine-tuned bi-encoder, pre-computed embeddings, ONNX Runtime, FastAPI.
 
-The app is wrapped in a full infrastructure setup: Docker image, Helm chart, GitHub Actions CI, and EKS on AWS with Terraform.
+Around the app: a Docker image, a Helm chart, GitHub Actions CI, and EKS on AWS built with Terraform.
 
 > **Learning project.** The AWS setup follows production practice, but it is a demo: the cluster was created for each work session and destroyed afterwards. Nothing is running and there is no public URL. What ran is recorded in [findings](documentations/infra/findings.md) and [evidence](documentations/infra/evidence/).
 
@@ -12,12 +12,7 @@ The app is wrapped in a full infrastructure setup: Docker image, Helm chart, Git
 
 The app existed first (model trained in Colab, deployed to a Hugging Face Space). The infrastructure treats it as a black box: retrieval code, model, corpus and model files are unchanged.
 
-**First build failed.** The unchanged app built, but `GET /` returned 500: dependencies were unpinned, and the error matches a call form removed in Starlette 1.0 ([incident](documentations/infra/incidents.md)). Fixed in the build:
-
-- dependencies hash-locked
-- model files and tokenizer pinned to fixed revisions
-- multi-stage Dockerfile, non-root, no Hugging Face access at runtime
-- Hugging Face Space deploy switched to manual only
+**First build failed.** The unchanged app built, but `GET /` returned 500: dependencies were unpinned, and the error matches a call form removed in Starlette 1.0 ([incident](documentations/infra/incidents.md)). Fixed in the build: dependencies hash-locked at the versions available on the app's last commit; base image pinned by digest; model files and tokenizer pinned by revision.
 
 **App code changes.** Four, none in the search logic:
 
@@ -26,13 +21,13 @@ The app existed first (model trained in Colab, deployed to a Hugging Face Space)
 - `TemplateResponse(request, ...)`, required by Starlette 1.x
 - HTMX loaded with an SRI hash
 
-Search results are identical before and after these changes ([before](documentations/infra/evidence/security/01-baseline-search.txt#L20-L30), [after](documentations/infra/evidence/security/02-upgrade-search.txt#L26-L36), [no-pip image](documentations/infra/evidence/security/09-image-without-pip.txt#L45-L46)).
+Search results stayed identical through the Python 3.14 upgrade and the image without pip ([before](documentations/infra/evidence/security/01-baseline-search.txt#L20-L30), [after](documentations/infra/evidence/security/02-upgrade-search.txt#L26-L36), [no-pip image](documentations/infra/evidence/security/09-image-without-pip.txt#L45-L46)).
 
 **Handled in the infrastructure instead of the app:**
 
 - The model loads on the first search; requests during loading can fail with 500. A startup probe runs a real search before the pod gets traffic ([ADR 0003](documentations/infra/adr/0003-startup-probe-loads-the-model.md)). Plain `docker run` still has this race.
 - CPU and memory limits come from load tests; max pods from node capacity ([ADR 0004](documentations/infra/adr/0004-resources-and-autoscaling.md)).
-- ONNX Runtime telemetry is on by default; the image sets `ORT_DISABLE_TELEMETRY=1` ([packet capture](documentations/infra/evidence/security/03-runtime-egress.txt#L96-L116)).
+- ONNX Runtime telemetry is on by default; the image sets `ORT_DISABLE_TELEMETRY=1` ([packet capture](documentations/infra/evidence/security/03-runtime-egress.txt#L39-L116)).
 - No state besides the loaded model, so pods scale freely.
 
 ## The app
@@ -57,7 +52,7 @@ docker build -t historical-qa-retrieval .
 docker run -p 7860:7860 historical-qa-retrieval
 ```
 
-Open `http://localhost:7860`. The build downloads from Hugging Face; the container does not.
+Open `http://localhost:7860`. The build needs network access to Hugging Face.
 
 ## Infrastructure
 
@@ -75,21 +70,45 @@ Open `http://localhost:7860`. The build downloads from Hugging Face; the contain
 
 ## Repository layout
 
+Important files only. Full list per area: [infrastructure overview](documentations/infra/README.md#files).
+
+**App**
+
 ```
-app/                       FastAPI app and templates
-scripts/                   model download, teardown, tool signature check
-Dockerfile
-requirements.txt           direct dependencies, unpinned
-requirements.lock          hash-locked, used by the image
-deploy/helm/               Helm chart
-deploy/kind/, deploy/eks/  per-cluster values
-deploy/namespace.yaml      namespace with Pod Security labels
-infra/terraform/           bootstrap and platform layers
-.github/workflows/         CI
-Makefile, versions.mk      lifecycle targets; CRD and chart versions
-mise.toml, mise.lock       pinned tool versions
-documentations/            app decisions, data contract, infrastructure docs
-DATA_LICENSE.md            data license
+app/
+├── main.py                    FastAPI: lazy model loading, ONNX query encoding, cosine search
+└── templates/
+    ├── index.html             search page (HTMX with an SRI hash, license footer)
+    └── results_partial.html   results fragment for HTMX requests
+scripts/download_models.py     build time: model files and tokenizer at pinned revisions
+requirements.txt               direct dependencies, unpinned
+requirements.lock              hash-locked, installed by the image
+Dockerfile                     multi-stage: dependencies, model download, runtime (non-root, no pip)
+documentations/
+├── DECISIONS.md               app design decisions
+└── DATA_CONTRACT.md           data and model file format
+DATA_LICENSE.md                license of the Wikipedia-derived data
+```
+
+**Infrastructure**
+
+```
+.github/workflows/ci.yml       CI workflow
+infra/terraform/
+├── bootstrap/                 bootstrap layer (kept)
+└── platform/                  platform layer (per session)
+deploy/
+├── helm/historical-qa-retrieval/   app chart
+├── namespace.yaml             namespace with Pod Security restricted
+├── kind/                      local cluster config and values
+└── eks/                       app and controller values, GatewayClass
+scripts/
+├── destroy.sh                 safe teardown order (app and ALB first, then terraform destroy)
+└── verify-tool-signatures.sh  publisher signatures vs mise.lock
+Makefile, versions.mk          lifecycle targets (bootstrap … destroy); CRD and chart versions
+mise.toml, mise.lock           pinned tool versions
+.trivyignore                   accepted scanner findings, with reasons
+documentations/infra/          overview, findings, incidents, decision records, evidence
 ```
 
 ## Model lifecycle

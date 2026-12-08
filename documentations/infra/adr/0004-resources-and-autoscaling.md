@@ -43,7 +43,6 @@ kind: 130% with 2 pods → `ceil(2 × 130 / 70) = 4` ([evidence 07](../evidence/
 
 ## Consequences
 
-- **kind:** HPA 2 → 4 → 2; PodDisruptionBudget kept one pod running during a drain ([autoscaling](../findings.md#autoscaling-on-one-node), [disruption](../findings.md#voluntary-disruption)). Throughput about 2 requests/s with 2 and with 4 pods on one laptop.
-- **EKS:** HPA added 2 pods, one per node; through the ALB 3.77 → about 5 requests/s, limited by the 4-thread client ([findings](../findings.md#autoscaling-through-the-alb)). Node drain under load: only HTTP 200 ([findings](../findings.md#node-drain-under-load)).
-- **Memory headroom on Graviton:** 8-request peak 1116 MiB = 73% of 1536 MiB.
+- **kind:** HPA scaled up and back; PodDisruptionBudget kept one pod running during a drain ([autoscaling](../findings.md#autoscaling-on-one-node), [disruption](../findings.md#voluntary-disruption)). No added capacity on one node ([ADR 0001](0001-validate-on-kind-before-eks.md)).
+- **EKS:** HPA added one pod per node, throughput through the ALB rose until the 4-thread client was the limit ([findings](../findings.md#autoscaling-through-the-alb)). Node drain under load: only HTTP 200 ([findings](../findings.md#node-drain-under-load)).
 - **Overload is not rejected:** no concurrency limit in the app, so requests wait instead of failing fast. Changing that is an app change, not made here.

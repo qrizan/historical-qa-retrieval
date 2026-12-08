@@ -45,5 +45,5 @@ Not chosen:
 ## Consequences
 
 - **Users reach only loaded pods:** the Service routes only to Ready pods; the first `/search` in the pod log came from the kubelet ([findings](../findings.md#with-the-startup-probe)).
-- **Slower start:** Ready 12 s after creation on kind, 21–22 s on EKS incl. image pull ([findings](../findings.md#with-the-startup-probe)), 29 s for HPA-added pods under load on EKS ([findings](../findings.md#autoscaling-through-the-alb)).
+- **Slower start:** a pod is Ready only after its first search has loaded the model ([times](../findings.md#with-the-startup-probe)).
 - **Race still in the app:** plain `docker run` has no probe.

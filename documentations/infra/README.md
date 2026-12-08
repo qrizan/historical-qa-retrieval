@@ -22,7 +22,7 @@ flowchart LR
 
 | Part | What | Lifetime |
 |---|---|---|
-| CI ([`ci.yml`](../../.github/workflows/ci.yml)) | Checks pull requests without AWS access; pushes to ECR from `main` via OIDC; weekly rebuild and scan of `main` (first run due 14 Dec 2026) | — |
+| CI ([`ci.yml`](../../.github/workflows/ci.yml)) | Checks pull requests without AWS access; pushes to ECR from `main` via OIDC; weekly rebuild and scan of `main` | — |
 | Bootstrap ([`infra/terraform/bootstrap`](../../infra/terraform/bootstrap/)) | State bucket, ECR, CI role | Created once, kept |
 | Platform ([`infra/terraform/platform`](../../infra/terraform/platform/)) | VPC, 1 NAT gateway, EKS, 2 Spot arm64 nodes, Pod Identity roles for the Load Balancer Controller and the VPC CNI. ALB created from the chart's Gateway, targets are pod IPs | Per session |
 
@@ -80,7 +80,7 @@ mise exec -- kubectl -n historical-qa-retrieval exec deploy/historical-qa-retrie
 Run from the laptop: `aws login` session, tools from mise. Per-account values in git-ignored `terraform.tfvars` and `backend.hcl` per layer; format in the `.example` files.
 
 - **Bootstrap:** created once with local state, then moved to its own bucket (`terraform init -migrate-state`). Later `make bootstrap` runs: no changes. Not tested: a first apply in a new account with the S3 backend already in the code.
-- **Platform:** created and destroyed per session, billed per hour in between.
+- **Platform:** created and destroyed per session with these targets:
 
 ```bash
 export AWS_PROFILE=<profile>   # kubectl gets its EKS token through the AWS CLI
@@ -91,8 +91,7 @@ make verify                    # prints the ALB address
 make destroy                   # app and controller first, then terraform destroy; bootstrap kept
 ```
 
-- `make platform`: 12m52s and 20m34s; `make destroy`: 14m29s to 18m04s ([findings](findings.md#build-and-tear-down)).
-- The cluster API accepts only the IP in `terraform.tfvars`. A network change mid-session needed an update and `make platform` ([incidents](incidents.md)).
+Build and teardown times: [findings](findings.md#build-and-tear-down).
 
 ## Files
 
@@ -167,7 +166,7 @@ App code: [`app/`](../../app/).
   - [0009](adr/0009-eks-platform-layer.md) EKS platform layer
   - [0010](adr/0010-graceful-rollout-behind-the-alb.md) Graceful rollout and drain behind the ALB
   - [0011](adr/0011-security-gates.md) Security gates and a hardened image
-- Evidence: terminal output recorded with `tee`, a note at the top of each file (phase 3 job logs are raw GitHub logs). Account ID and operator IP masked.
+- Evidence: terminal output recorded with `tee`, a note at the top of each file (phase 3 job logs are raw GitHub logs). Account ID and operator IP masked. Phases 0–1 (first build, dependency pinning, Dockerfile) were not recorded.
   - [phase 2](evidence/phase-2/): Docker and kind
   - [phase 3](evidence/phase-3/): one CI run, log per job
   - [phase 4](evidence/phase-4/): bootstrap layer, first push to ECR

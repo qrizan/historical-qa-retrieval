@@ -19,15 +19,7 @@ Recorded on 2026-12-07. The phase 6 cluster is destroyed, then a second fresh cl
 
 ## Interruption: the operator IP changed
 
-The public API endpoint of the cluster accepts only the operator's IP address (`/32`). After `make platform`, the laptop moved to a different network. `make addons` then timed out reaching the cluster endpoint, while `terraform plan` still worked, because Terraform talks to the AWS APIs and not to the cluster. Those failed runs are not kept here. The IP had also changed between the two clones ([02 L81-L83](02-fresh-clone.txt#L81-L83)).
-
-The fix is made in code, not in the console ([05-endpoint-ip-change.txt](05-endpoint-ip-change.txt)):
-
-1. The new IP does not match `terraform.tfvars` ([L2-L3](05-endpoint-ip-change.txt#L2-L3)).
-2. The new IP is written to `terraform.tfvars` without printing it ([L5-L8](05-endpoint-ip-change.txt#L5-L8)), and the formatting check passes ([L10-L11](05-endpoint-ip-change.txt#L10-L11)).
-3. `make platform` updates the cluster in place: only `public_access_cidrs` changes, and nothing is created or destroyed ([L224-L242](05-endpoint-ip-change.txt#L224-L242), [L271](05-endpoint-ip-change.txt#L271)). Wall time: [L288](05-endpoint-ip-change.txt#L288).
-
-The rebuild then continues from `make addons`.
+After `make platform` the laptop moved to a different network, and `kubectl` could no longer reach the cluster API, which accepts only the operator's IP. Fixed in code ([05-endpoint-ip-change.txt](05-endpoint-ip-change.txt)), then the rebuild continued from `make addons`. Full account: [incidents](../../incidents.md#a-network-change-cut-access-to-the-cluster).
 
 ## Same result as phase 6
 

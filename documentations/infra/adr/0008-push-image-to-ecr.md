@@ -23,5 +23,5 @@
 - **No AWS access keys** in GitHub or on the laptop; nothing to rotate.
 - **Push path runs only after a merge:** pull requests skip both AWS steps, so a mistake there shows up on `main`. First push and a re-run checked there; account ID in both run logs: 0 ([findings](../findings.md#pushing-the-image-to-ecr)).
 - **arm64 only:** single `linux/arm64` manifest; nodes must be arm64 (Graviton).
-- **Every merge adds an image,** about 0.5 GB compressed; lifecycle keeps the three most recent ([ADR 0007](0007-terraform-bootstrap-layer.md)).
+- **Every merge adds an image** ([size](../findings.md#pushing-the-image-to-ecr)); lifecycle keeps the three most recent ([ADR 0007](0007-terraform-bootstrap-layer.md)).
 - **Secrets cannot be read back** from GitHub: set from the bootstrap outputs, set again if that layer is recreated.
