@@ -73,6 +73,7 @@ One instance, 2-CPU limit, 30 s per level. Laptop: Docker, client on the host ([
 - Pull request: chart lint and render, Pod Security and server-side dry run in a kind cluster in the runner ([02 L287-L457](evidence/phase-3/02-checks-job.txt#L287-L457)); native arm64 build without cache in about 50 s, smoke test without network ([03 L276-L561](evidence/phase-3/03-image-job.txt#L276-L561))
 - A pull request run tests the merge into `main` ([03 L133](evidence/phase-3/03-image-job.txt#L133))
 - Secret scan, tool signatures and failing scans added in the [security pass](#security-pass). Design: [ADR 0006](adr/0006-ci-pipeline.md)
+- Pull request that does not change `mise.lock`: the signature job skips its install and verify steps ([run 48061694498](https://github.com/qrizan/historical-qa-retrieval/actions/runs/48061694498))
 
 ## AWS bootstrap layer
 
@@ -178,5 +179,5 @@ Design: [ADR 0011](adr/0011-security-gates.md).
 - Encryption of the attached node volumes (only the launch template setting was checked)
 - Load balancer controller Helm chart: pinned by version, signature not verified
 - Cause of a `FailedBuildModel` warning on the Gateway right after deploy in phase 6, followed by `Successfully reconciled` about 2 min later ([p6/03 L23-L37](evidence/phase-6/03-startup-probe.txt#L23-L37))
-- Weekly scheduled CI run; signature job on a pull request that does not change `mise.lock`
+- Weekly scheduled CI run
 - Spot interruption
