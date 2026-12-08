@@ -1,29 +1,29 @@
-# Lisensi Data dan Model
+# Data and Model License
 
-Lisensi di file ini hanya berlaku untuk **data turunan Wikipedia** yang dipakai aplikasi. Kode di repo ini tidak tercakup (lihat bagian Kode).
+This license covers only the **Wikipedia-derived data** used by the app. The code in this repository is not covered (see Code).
 
 ## Data
 
-- **Sumber:** artikel Wikipedia Bahasa Indonesia ([id.wikipedia.org](https://id.wikipedia.org)) bertema sejarah Indonesia, ditulis oleh para kontributor Wikipedia. Daftar penulis setiap artikel ada di halaman riwayat artikel tersebut.
-- **Lisensi:** [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/).
-- **Perubahan:** teks artikel dipecah per paragraf dan dibersihkan untuk keperluan pencarian.
-- **Atribusi di aplikasi:** setiap hasil pencarian menampilkan judul artikel dan tautan ke artikel aslinya di Wikipedia.
+- **Source:** Indonesian Wikipedia articles ([id.wikipedia.org](https://id.wikipedia.org)) on Indonesian history, written by Wikipedia contributors. The authors of each article are listed in its history page.
+- **License:** [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/).
+- **Changes:** article text split into paragraphs and cleaned for search.
+- **Attribution in the app:** every search result shows the article title and a link to the original article on Wikipedia.
 
-### Data turunan
+### Derived data
 
-File berikut berisi atau diturunkan dari teks Wikipedia di atas, dan dirilis di bawah **CC BY-SA 4.0**:
+These files contain or are derived from the Wikipedia text above, and are released under **CC BY-SA 4.0**:
 
-| File | Isi |
+| File | Content |
 |---|---|
-| `metadata.json` | Teks paragraf beserta judul dan ID artikel Wikipedia |
-| `embeddings.npy` | Vektor embedding yang dihitung dari teks paragraf |
+| `metadata.json` | Paragraph text with the Wikipedia article title and ID |
+| `embeddings.npy` | Embedding vectors computed from the paragraph text |
 
-Kedua file ini didistribusikan lewat repo Hugging Face [qrizan/indonesian-historical-qa-artifacts](https://huggingface.co/qrizan/indonesian-historical-qa-artifacts) dan ikut di dalam image Docker aplikasi.
+Both files are distributed through the Hugging Face repository [qrizan/indonesian-historical-qa-artifacts](https://huggingface.co/qrizan/indonesian-historical-qa-artifacts) and are included in the app's Docker image.
 
 ## Model
 
-`model.onnx` dan `model.onnx.data` adalah hasil fine-tuning dari [LazarusNLP/all-indo-e5-small-v4](https://huggingface.co/LazarusNLP/all-indo-e5-small-v4). Model induk tidak mencantumkan lisensi di halaman Hugging Face-nya (dicek Desember 2026). Repo ini tidak mengklaim lisensi apa pun atas bobot model.
+`model.onnx` and `model.onnx.data` are fine-tuned from [LazarusNLP/all-indo-e5-small-v4](https://huggingface.co/LazarusNLP/all-indo-e5-small-v4). The base model lists no license on its Hugging Face page (checked December 2026). This repository claims no license for the model weights.
 
-## Kode
+## Code
 
-Kode aplikasi dan infrastruktur di repo ini tidak berada di bawah CC BY-SA dan belum dirilis dengan lisensi open source.
+The app and infrastructure code in this repository is not under CC BY-SA and has not been released under an open source license.
