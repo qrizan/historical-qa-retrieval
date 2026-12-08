@@ -4,46 +4,46 @@
 
 ## Context
 
-Load tests show how one pod behaves ([findings](../findings.md#cpu-and-memory-per-pod)):
+Load tests, one instance, 2-CPU limit, x86 laptop and EKS Graviton ([findings](../findings.md#cpu-and-memory-per-pod)):
 
-- **One request already uses both CPUs**, so a pod serves about 1 request/s. More concurrent requests only add waiting time.
-- **Memory** is about 800 MiB with the model loaded, and grows by about 44 MiB per extra concurrent request.
+- **One request already uses about 2 CPUs.** More concurrency adds waiting, not throughput: about 1 request/s on the laptop, about 2 on Graviton.
+- **Memory:** about 800 MiB with the model loaded, about +44 MiB per extra concurrent request.
 
-So capacity comes from more pods, not from bigger pods.
+Capacity has to come from more pods, not bigger pods.
 
 ## Decision
 
-All values are in the chart's [`values.yaml`](../../../deploy/helm/historical-qa-retrieval/values.yaml).
+All values in [`values.yaml`](../../../deploy/helm/historical-qa-retrieval/values.yaml), same on kind and EKS.
 
 | Setting | Value | Why |
 |---|---|---|
-| CPU limit | 2 | Matches the load tests, so their timings apply. ONNX Runtime by default starts one thread per physical core ([docs](https://onnxruntime.ai/docs/performance/tune-performance/threading.html)); the limit keeps one pod from taking a whole node. |
-| CPU request | 1 | A busy pod uses about 2 CPUs and an idle one almost none. Reserving 1 CPU means "busy about half the time". |
-| Memory request = limit | 1536Mi | Above the 1112 MiB peak measured at 8 concurrent requests. Memory cannot be throttled: a container above its limit is killed. With request equal to limit, the node reserves everything the pod may use. Under node memory pressure the kubelet evicts pods that use more than they requested first, and this pod never does. |
-| HPA | 2 to 4 replicas, CPU target 70% | See below |
-| PodDisruptionBudget | `maxUnavailable: 1` | A drain or node upgrade takes at most one pod at a time |
-| Topology spread | one pod per node preferred (`ScheduleAnyway`) | A single node failure should not take every replica. `ScheduleAnyway` still schedules when spreading is impossible (as on one kind node). |
-| `replicas` in the Deployment | not set | The HPA owns the replica count. If the field were set, every `helm upgrade` would reset it. |
+| CPU limit | 2 | Same as the load tests, so their timings apply. ONNX Runtime starts one thread per physical core by default ([docs](https://onnxruntime.ai/docs/performance/tune-performance/threading.html)); the limit keeps one pod from taking a whole node |
+| CPU request | 1 | Busy pod about 2 CPUs, idle almost none; 1 = busy about half the time |
+| Memory request and limit | 1536Mi, equal | Above the 8-request peak: 1112 MiB x86, 1116 MiB Graviton. Over the limit the container is killed, not slowed. Request = limit: the node reserves all of it, and under memory pressure the kubelet evicts pods above their request first, which this pod never is |
+| HPA | 2 to 4 replicas, CPU target 70% | Below |
+| PodDisruptionBudget | `maxUnavailable: 1` | A drain takes at most one pod at a time |
+| Topology spread | one pod per node preferred (`ScheduleAnyway`) | One node failure does not take every replica; still schedules when spreading is impossible (one kind node) |
+| `replicas` in the Deployment | not set | HPA owns the count; a set value would be reset on every `helm upgrade` |
 
 ### Autoscaling numbers
 
-The HPA measures CPU as a percentage of the request (1 CPU), so a busy pod reaches about 200%. It adds pods when the average is above 70%:
+HPA measures CPU against the request (1 CPU), so a busy pod reads about 200%. Pods are added when the average is above 70%:
 
 ```text
 desired replicas = ceil(current replicas × current CPU% / 70)
 ```
 
-For example, with 2 pods at 130%, `ceil(2 × 130 / 70) = 4`. This matches the scale-up in [evidence 07](../evidence/phase-2/07-hpa-scale.txt).
+kind: 130% with 2 pods → `ceil(2 × 130 / 70) = 4` ([evidence 07](../evidence/phase-2/07-hpa-scale.txt#L44)).
 
-- **At least 2 replicas**, so the PodDisruptionBudget can let one pod go while the other keeps serving.
-- **At most 4** fits a single 8-core kind node (4 pods × 2 CPUs). On EKS, the value is set to fit the node size.
-- **Scale-down** uses the Kubernetes default: replicas drop 5 minutes after CPU falls, so a short pause in traffic does not remove pods.
+- **Min 2:** the PodDisruptionBudget can release one pod while the other serves.
+- **Max 4:** fits the 8-core kind node (4 × 2 CPUs at the limit) and the two EKS nodes (CPU requests leave room for three app pods per node).
+- **Scale-down:** Kubernetes default, 5 minutes after CPU drops; a short pause does not remove pods.
 
-`maxUnavailable` is used rather than `minAvailable`, because it keeps the same meaning ("one at a time") while the autoscaler changes the replica count.
+`maxUnavailable` over `minAvailable`: "one at a time" stays true while the HPA changes the replica count.
 
 ## Consequences
 
-- **Proven on kind:** the HPA scaled 2 → 4 → 2, and the PodDisruptionBudget kept one pod running during a drain ([findings](../findings.md#autoscaling-on-one-node), [voluntary disruption](../findings.md#voluntary-disruption)).
-- **Not shown on one node:** more pods did not add throughput, because they share the same cores. Added capacity has to be shown on EKS with more nodes.
-- **To redo on Graviton:** the numbers were measured on x86 and must be measured again on Graviton (arm64) before the EKS values are set.
-- **Overload is not rejected.** The app has no concurrency limit, so under overload requests wait instead of failing fast. That is an application change, left for later.
+- **kind:** HPA 2 → 4 → 2; PodDisruptionBudget kept one pod running during a drain ([autoscaling](../findings.md#autoscaling-on-one-node), [disruption](../findings.md#voluntary-disruption)). Throughput about 2 requests/s with 2 and with 4 pods on one laptop.
+- **EKS:** HPA added 2 pods, one per node; through the ALB 3.77 → about 5 requests/s, limited by the 4-thread client ([findings](../findings.md#autoscaling-through-the-alb)). Node drain under load: only HTTP 200 ([findings](../findings.md#node-drain-under-load)).
+- **Memory headroom on Graviton:** 8-request peak 1116 MiB = 73% of 1536 MiB.
+- **Overload is not rejected:** no concurrency limit in the app, so requests wait instead of failing fast. Changing that is an app change, not made here.

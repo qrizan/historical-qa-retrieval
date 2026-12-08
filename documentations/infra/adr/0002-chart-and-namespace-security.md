@@ -1,33 +1,34 @@
 # ADR 0002: Chart and namespace security
 
-**Status:** Accepted. Amended by [ADR 0011](0011-security-gates.md): the app runs as UID and GID 10001.
+**Status:** Accepted. User and group ID changed from 1000 to 10001 in the security pass ([ADR 0011](0011-security-gates.md)).
 
 ## Context
 
-The app is a stateless web server. It does not call the Kubernetes API, does not need root, and writes nothing to disk. The cluster should enforce this, so that a future change that breaks it is rejected instead of silently accepted.
+Stateless web server: no Kubernetes API calls, no root needed. In a Docker test it served all three endpoints, model loaded, without adding, changing or deleting a file ([evidence 04](../evidence/phase-2/04-read-only-root-fs.txt#L1-L12)). Goal: the cluster enforces this, so a change that breaks it is rejected.
 
 ## Decision
 
-**A namespace with Pod Security `restricted`.** [`deploy/namespace.yaml`](../../../deploy/namespace.yaml) applies the `restricted` [Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/) in all three modes:
+**Namespace with Pod Security `restricted`** ([`deploy/namespace.yaml`](../../../deploy/namespace.yaml), [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)), all three modes, pinned to v1.37:
 
-- `enforce` rejects pods that break the rules;
-- `warn` shows the violations at install time;
-- `audit` records them in the audit log.
+- `enforce`: rejects violating pods
+- `warn`: shows violations at install time
+- `audit`: records them in the audit log
 
-The profile version is pinned to v1.37. The namespace is created outside the chart. Helm's `--create-namespace` cannot set these labels, and uninstalling the release should not delete the namespace and its rules.
+`make app` and `make app-eks` apply this file before the chart. Not Helm's `--create-namespace`: it sets only a `name` label, no Pod Security labels.
 
-**A chart written from scratch** in [`deploy/helm/historical-qa-retrieval/`](../../../deploy/helm/historical-qa-retrieval/), so that every line is known and needed. Its security settings:
+**Chart written from scratch** ([`deploy/helm/historical-qa-retrieval/`](../../../deploy/helm/historical-qa-retrieval/)), every line known and needed. Security settings in [`deployment.yaml`](../../../deploy/helm/historical-qa-retrieval/templates/deployment.yaml):
 
 | Setting | Why |
 |---|---|
-| Run as user 10001, `runAsNonRoot: true` | The image already runs as a non-root user; the pod refuses to start as root |
-| `seccompProfile: RuntimeDefault` | Blocks system calls the app never makes |
-| `allowPrivilegeEscalation: false`, drop all capabilities | The app needs no extra privileges |
-| `readOnlyRootFilesystem: true`, no writable volume | The app writes nothing at runtime, so no `emptyDir` is mounted |
-| `automountServiceAccountToken: false` | The app never calls the Kubernetes API |
-| Image tag required, full git commit SHA | Every running pod maps to one commit; there is no `latest` default |
+| `runAsNonRoot: true`, user and group 10001 | Image runs as non-root; pod refuses to start as root |
+| `seccompProfile: RuntimeDefault` | Runtime's default syscall filter |
+| `allowPrivilegeEscalation: false`, all capabilities dropped | No extra privileges needed |
+| `readOnlyRootFilesystem: true`, no writable volume | App writes nothing at runtime; no `emptyDir` |
+| `automountServiceAccountToken: false` | App never calls the Kubernetes API |
+| Image tag required, no default | Render fails without `image.tag`; `make` targets pass the full commit SHA |
 
 ## Consequences
 
-- **The cluster enforces the rules.** A pod without these settings is rejected by the API server ([evidence 02](../evidence/phase-2/02-psa-negative-test.txt)). The app runs as a non-root user and cannot write to its filesystem ([evidence 04](../evidence/phase-2/04-read-only-root-fs.txt)).
-- **Writable paths need a chart change.** If the app ever needs a writable path, it needs an explicit `emptyDir` in the chart, and that shows up in review.
+- **Enforced by the cluster:** a plain pod was rejected with the list of missing settings ([evidence 02](../evidence/phase-2/02-psa-negative-test.txt#L12-L13)); CI repeats the check on every pull request ([ADR 0006](0006-ci-pipeline.md)).
+- **Read-only and non-root in the cluster:** on kind, read-only root filesystem, a write failed ([evidence 04](../evidence/phase-2/04-read-only-root-fs.txt#L17-L26), then as user 1000). After the security pass: user 10001 ([security evidence 04](../evidence/security/04-kind-deploy.txt#L30-L39)).
+- **A writable path needs a chart change:** an explicit `emptyDir`, visible in review.

@@ -4,19 +4,19 @@
 
 ## Context
 
-The app loads its model on the first non-empty `/search`, not at startup. `/health` answers before the model is loaded. Requests that arrive while the model is loading can fail with HTTP 500, and two requests that arrive together can load the model twice, which needs far more memory ([findings](../findings.md#without-protection-errors-and-double-loading)).
-
-In this project the application code is left unchanged; the infrastructure has to work around this behaviour.
+- The model loads on the first non-empty `/search`, not at startup; `/health` answers before it is loaded.
+- Docker test without probes: requests during loading failed with HTTP 500; two simultaneous requests loaded the model twice, higher memory peak ([findings](../findings.md#without-protection-errors-and-double-loading)).
+- The app's loading code is not changed in this project, so the infrastructure works around it.
 
 ## Decision
 
-The startup probe sends one real query, so the kubelet loads the model before any user can reach the pod:
+The startup probe sends a real query: the kubelet loads the model before the pod gets traffic. Probes in [`values.yaml`](../../../deploy/helm/historical-qa-retrieval/values.yaml):
 
 | Probe | Request | Timing | Purpose |
 |---|---|---|---|
-| Startup | `GET /search?q=Sumpah+Pemuda` | every 10 s, timeout 30 s, up to 30 tries (300 s) | Loads the model; nothing else runs until it succeeds |
-| Readiness | `GET /health` | every 10 s, 3 failures | Removes the pod from the Service after about 30 s of failures |
-| Liveness | `GET /health` | every 10 s, 6 failures | Restarts the container only after about 60 s, so a busy pod leaves the Service before it is ever restarted |
+| Startup | `GET /search?q=Sumpah+Pemuda` | every 10 s, timeout 30 s, up to 30 failures (300 s) | Loads the model; readiness and liveness start only after it succeeds |
+| Readiness | `GET /health` | every 10 s, timeout 3 s, 3 failures | Out of the Service after about 30 s of failures |
+| Liveness | `GET /health` | every 10 s, timeout 5 s, 6 failures | Restart only after about 60 s of failures: a busy pod leaves the Service before it is restarted |
 
 ```mermaid
 sequenceDiagram
@@ -37,13 +37,13 @@ sequenceDiagram
     end
 ```
 
-Alternatives considered:
+Not chosen:
 
-- **Readiness on `/search`.** This would run a full inference every 10 s on every pod, for the pod's whole life.
-- **Loading the model at startup, or a lock around loading.** This is the real fix, but it is an application change. It is left for later.
+- **Readiness on `/search`:** a full search every 10 s on every pod, for its whole life.
+- **Load at startup, or a lock around loading:** fixes the cause, but changes the app.
 
 ## Consequences
 
-- **Users only reach loaded pods.** The Service only sends traffic to Ready pods, so users never reach a pod that is still loading. The first `/search` in a new pod comes from the kubelet ([evidence 03](../evidence/phase-2/03-install.txt)).
-- **A slower start.** A pod is Ready about 12 s after creation on an idle node, and about 27 s when the node is busy ([findings](../findings.md#with-the-startup-probe)).
-- **The race is still in the app.** Running the image outside Kubernetes (for example `docker run`) has no probe, so the race can still happen there.
+- **Users reach only loaded pods:** the Service routes only to Ready pods; the first `/search` in the pod log came from the kubelet ([findings](../findings.md#with-the-startup-probe)).
+- **Slower start:** Ready 12 s after creation on kind, 21–22 s on EKS incl. image pull ([findings](../findings.md#with-the-startup-probe)), 29 s for HPA-added pods under load on EKS ([findings](../findings.md#autoscaling-through-the-alb)).
+- **Race still in the app:** plain `docker run` has no probe.
