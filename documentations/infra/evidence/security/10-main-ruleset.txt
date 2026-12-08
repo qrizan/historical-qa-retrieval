@@ -1,0 +1,23 @@
+# Recorded 2026-12-08 13:11 UTC. Ruleset on main (from .github/rulesets/main.json), then pull request 9 while its CI is still running: the merge must be refused.
+$ gh api repos/qrizan/historical-qa-retrieval/rulesets/29020134 --jq "{enforcement, bypass: .bypass_actors, can_bypass: .current_user_can_bypass, rules: [.rules[].type]}"
+{"bypass":[],"can_bypass":"never","enforcement":"active","rules":["deletion","non_fast_forward","pull_request","required_status_checks"]}
+
+$ gh pr view 9 --json mergeStateStatus,statusCheckRollup -q "{merge: .mergeStateStatus, checks: [.statusCheckRollup[] | {name: .name[0:45], status: .status, conclusion: .conclusion}]}"
+{"checks":[{"conclusion":"","name":"Lint and validate the chart and Terraform","status":"IN_PROGRESS"},{"conclusion":"SUCCESS","name":"Scan the pull request commits for secrets","status":"COMPLETED"},{"conclusion":"SUCCESS","name":"Verify the publisher signatures of the pinned","status":"COMPLETED"},{"conclusion":"","name":"Build, smoke test and scan the arm64 image, t","status":"IN_PROGRESS"}],"merge":"BLOCKED"}
+
+$ gh pr merge 9 --merge; echo "merge exit=$?"
+X Pull request #9 is not mergeable: the base branch policy prohibits the merge.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+merge exit=1
+
+
+# Recorded 2026-12-08 14:19 UTC. The same pull request after its four checks passed: the merge is allowed.
+$ gh pr view 9 --json mergeStateStatus,statusCheckRollup -q "{merge: .mergeStateStatus, checks: [.statusCheckRollup[] | {name: .name[0:45], conclusion: .conclusion}]}"
+{"checks":[{"conclusion":"SUCCESS","name":"Lint and validate the chart and Terraform"},{"conclusion":"SUCCESS","name":"Scan the pull request commits for secrets"},{"conclusion":"SUCCESS","name":"Verify the publisher signatures of the pinned"},{"conclusion":"SUCCESS","name":"Build, smoke test and scan the arm64 image, t"}],"merge":"CLEAN"}
+
+$ gh pr merge 9 --merge; echo "merge exit=$?"
+merge exit=0
+
+$ gh pr view 9 --json state,mergeCommit -q "{state: .state, merge_commit: .mergeCommit.oid[0:7]}"
+{"merge_commit":"ebc22b8","state":"MERGED"}

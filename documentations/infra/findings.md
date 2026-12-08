@@ -74,6 +74,7 @@ One instance, 2-CPU limit, 30 s per level. Laptop: Docker, client on the host ([
 - A pull request run tests the merge into `main` ([03 L133](evidence/phase-3/03-image-job.txt#L133))
 - Secret scan, tool signatures and failing scans added in the [security pass](#security-pass). Design: [ADR 0006](adr/0006-ci-pipeline.md)
 - Pull request that does not change `mise.lock`: the signature job skips its install and verify steps ([run 48061694498](https://github.com/qrizan/historical-qa-retrieval/actions/runs/48061694498))
+- `main` takes changes only through a pull request whose four jobs passed, with no bypass: merge refused while checks ran, accepted after they passed ([security/10](evidence/security/10-main-ruleset.txt#L2-L23)). Design: [ADR 0006](adr/0006-ci-pipeline.md)
 
 ## AWS bootstrap layer
 
