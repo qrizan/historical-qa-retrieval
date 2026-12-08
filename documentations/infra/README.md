@@ -138,6 +138,7 @@ App code: [`app/`](../../app/).
 | File | Purpose |
 |---|---|
 | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | Pipeline in the [CI](#ci) diagram |
+| [`.github/rulesets/main.json`](../../.github/rulesets/main.json) | Ruleset on `main`, applied through the GitHub API: pull request with a merge commit, the four CI jobs required, no force push, deletion or bypass |
 | [`.trivyignore`](../../.trivyignore) | Accepted Trivy findings with reasons; CVEs have an end date |
 | [`ruff.toml`](../../ruff.toml) | Python lint rules |
 | [`scripts/verify-tool-signatures.sh`](../../scripts/verify-tool-signatures.sh), [`scripts/keys/`](../../scripts/keys/) | Publisher signatures vs `mise.lock`: Terraform, Helm, AWS CLI (GPG keys in `scripts/keys/`); kubectl, trufflehog (cosign) |

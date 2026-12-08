@@ -43,10 +43,9 @@ Scans only reported ([ADR 0006](0006-ci-pipeline.md)) and had open findings, inc
 
 - **CI:** the first gated run failed on an OpenSSL CVE in the base image and CVEs inside pip; CVE listed with an end date, pip removed, run passed ([findings](../findings.md#security-pass)).
 - **EKS (phase 6):** VPC CNI permissions via Pod Identity, no CNI policy on the node role, app as UID 10001 without pip ([evidence](../evidence/phase-6/04-security-in-cluster.txt#L2-L43)).
-- **A failing check does not block a merge by itself:** no branch protection ([ADR 0006](0006-ci-pipeline.md)).
+- **A failing check blocks the merge:** the four jobs are required checks on `main` ([ADR 0006](0006-ci-pipeline.md)).
 - **A new vulnerability fails the weekly run with no code change:** the signal to update the base image or lock. First scheduled run due 14 Dec 2026.
 - **Exceptions expire:** on 2026-12-21 the image scan fails unless the base image digest is updated.
 - **Signature pins need manual care:** a release can be signed by another maintainer or a new key; the pinned AWS CLI key ([`aws-cli.asc`](../../../scripts/keys/aws-cli.asc)) expires 1 Jul 2027. cosign 3.1.6 (pinned in [`mise.toml`](../../../mise.toml)) already marks the script's `--signature` and `--certificate` options deprecated ([evidence 06](../evidence/security/06-tool-signatures.txt#L59-L60)).
 - **pip's files stay in the base image layer:** uninstalling removes it from the filesystem, not the layers; full removal needs a base image without pip.
-- **Weekly run uses CI minutes** while private: one arm64 job a week.
-- **GitHub secret scanning** becomes free once the repository is public.
+- **GitHub secret scanning and push protection** on since the repository went public.
