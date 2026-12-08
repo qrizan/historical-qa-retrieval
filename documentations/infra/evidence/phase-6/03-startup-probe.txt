@@ -1,0 +1,57 @@
+# Recorded 2026-12-07 12:44 UTC. A new app pod waits for its startup probe (a /search request that loads the model) before it becomes Ready. Probe settings from the Deployment, pod creation, start and Ready times, namespace events, and the first log lines of each pod: the first /search comes from the kubelet. Account ID in the image URL masked.
+$ kubectl -n historical-qa-retrieval get deploy historical-qa-retrieval -o jsonpath="{.spec.template.spec.containers[0].startupProbe}{\"\n\"}{.spec.template.spec.containers[0].readinessProbe}{\"\n\"}"
+{"failureThreshold":30,"httpGet":{"path":"/search?q=Sumpah+Pemuda","port":"http","scheme":"HTTP"},"periodSeconds":10,"successThreshold":1,"timeoutSeconds":30}
+{"failureThreshold":3,"httpGet":{"path":"/health","port":"http","scheme":"HTTP"},"periodSeconds":10,"successThreshold":1,"timeoutSeconds":3}
+
+$ kubectl -n historical-qa-retrieval get pods -o custom-columns="POD:.metadata.name,NODE:.spec.nodeName,CREATED:.metadata.creationTimestamp,STARTED:.status.containerStatuses[0].state.running.startedAt,READY_AT:.status.conditions[?(@.type==\"Ready\")].lastTransitionTime"
+POD                                        NODE                          CREATED                STARTED                READY_AT
+historical-qa-retrieval-7d95c44ff4-d7s8m   ip-10-0-24-237.ec2.internal   2026-12-07T12:37:17Z   2026-12-07T12:37:28Z   2026-12-07T12:37:39Z
+historical-qa-retrieval-7d95c44ff4-pfjkf   ip-10-0-4-154.ec2.internal    2026-12-07T12:37:17Z   2026-12-07T12:37:26Z   2026-12-07T12:37:38Z
+
+$ kubectl -n historical-qa-retrieval get events --sort-by=.metadata.creationTimestamp
+LAST SEEN   TYPE      REASON                         OBJECT                                                MESSAGE
+7m7s        Normal    NoPods                         poddisruptionbudget/historical-qa-retrieval           No matching pods found
+7m6s        Normal    SuccessfulCreate               replicaset/historical-qa-retrieval-7d95c44ff4         Created pod: historical-qa-retrieval-7d95c44ff4-d7s8m
+7m6s        Normal    Pulling                        pod/historical-qa-retrieval-7d95c44ff4-d7s8m          Pulling image "XXXXXXXXXXXX.dkr.ecr.us-east-1.amazonaws.com/historical-qa-retrieval:fb44f6406cb37ca2af8138f583627cde7803343d@sha256:61941c4e0e3ced7dcc32a1f85707f56e0a293e1d428d7d76b5c71dfeb0f3b6c3"
+7m6s        Normal    SuccessfulCreate               replicaset/historical-qa-retrieval-7d95c44ff4         Created pod: historical-qa-retrieval-7d95c44ff4-pfjkf
+7m6s        Normal    ScalingReplicaSet              deployment/historical-qa-retrieval                    Scaled up replica set historical-qa-retrieval-7d95c44ff4 from 1 to 2
+7m6s        Normal    Scheduled                      pod/historical-qa-retrieval-7d95c44ff4-pfjkf          Successfully assigned historical-qa-retrieval/historical-qa-retrieval-7d95c44ff4-pfjkf to ip-10-0-4-154.ec2.internal
+7m6s        Normal    Pulling                        pod/historical-qa-retrieval-7d95c44ff4-pfjkf          Pulling image "XXXXXXXXXXXX.dkr.ecr.us-east-1.amazonaws.com/historical-qa-retrieval:fb44f6406cb37ca2af8138f583627cde7803343d@sha256:61941c4e0e3ced7dcc32a1f85707f56e0a293e1d428d7d76b5c71dfeb0f3b6c3"
+7m6s        Normal    Scheduled                      pod/historical-qa-retrieval-7d95c44ff4-d7s8m          Successfully assigned historical-qa-retrieval/historical-qa-retrieval-7d95c44ff4-d7s8m to ip-10-0-24-237.ec2.internal
+7m6s        Normal    SuccessfulRescale              horizontalpodautoscaler/historical-qa-retrieval       New size: 2; reason: Current number of replicas below Spec.MinReplicas
+7m6s        Normal    ScalingReplicaSet              deployment/historical-qa-retrieval                    Scaled up replica set historical-qa-retrieval-7d95c44ff4 from 0 to 1
+7m4s        Warning   FailedBuildModel               gateway/historical-qa-retrieval                       Failed build model due to TargetGroup port is empty. When using Instance targets, your service must be of type 'NodePort' or 'LoadBalancer'
+7m1s        Warning   FailedUpdateStatus             gateway/historical-qa-retrieval                       Failed update status due to requeue needed after 2m0s: Monitoring provisioning state
+6m43s       Normal    SuccessfullyReconciled         targetgroupbinding/k8s-historic-historic-ec88cc454a   Successfully reconciled
+6m57s       Normal    Started                        pod/historical-qa-retrieval-7d95c44ff4-pfjkf          Container started
+6m57s       Normal    Created                        pod/historical-qa-retrieval-7d95c44ff4-pfjkf          Container created
+6m57s       Normal    Pulled                         pod/historical-qa-retrieval-7d95c44ff4-pfjkf          Successfully pulled image "XXXXXXXXXXXX.dkr.ecr.us-east-1.amazonaws.com/historical-qa-retrieval:fb44f6406cb37ca2af8138f583627cde7803343d@sha256:61941c4e0e3ced7dcc32a1f85707f56e0a293e1d428d7d76b5c71dfeb0f3b6c3" in 8.945s (8.945s including waiting). Image size: 533339191 bytes.
+6m56s       Normal    Pulled                         pod/historical-qa-retrieval-7d95c44ff4-d7s8m          Successfully pulled image "XXXXXXXXXXXX.dkr.ecr.us-east-1.amazonaws.com/historical-qa-retrieval:fb44f6406cb37ca2af8138f583627cde7803343d@sha256:61941c4e0e3ced7dcc32a1f85707f56e0a293e1d428d7d76b5c71dfeb0f3b6c3" in 10.113s (10.113s including waiting). Image size: 533339191 bytes.
+6m56s       Warning   Unhealthy                      pod/historical-qa-retrieval-7d95c44ff4-pfjkf          Startup probe failed: Get "http://10.0.11.151:7860/search?q=Sumpah+Pemuda": dial tcp 10.0.11.151:7860: connect: connection refused
+6m56s       Normal    Created                        pod/historical-qa-retrieval-7d95c44ff4-d7s8m          Container created
+6m55s       Normal    Started                        pod/historical-qa-retrieval-7d95c44ff4-d7s8m          Container started
+6m51s       Warning   FailedComputeMetricsReplicas   horizontalpodautoscaler/historical-qa-retrieval       invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+6m51s       Warning   FailedGetResourceMetric        horizontalpodautoscaler/historical-qa-retrieval       failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+6m21s       Warning   FailedGetResourceMetric        horizontalpodautoscaler/historical-qa-retrieval       failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+6m21s       Warning   FailedComputeMetricsReplicas   horizontalpodautoscaler/historical-qa-retrieval       invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+4m59s       Normal    SuccessfullyReconciled         gateway/historical-qa-retrieval                       Successfully reconciled
+
+$ for p in $(kubectl -n historical-qa-retrieval get pods -o name); do echo "== $p"; kubectl -n historical-qa-retrieval logs --timestamps "$p" | head -n 8; done
+== pod/historical-qa-retrieval-7d95c44ff4-d7s8m
+2026-12-07T12:37:29.479534029Z [transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-12-07T12:37:29.829735483Z INFO:     Started server process [1]
+2026-12-07T12:37:29.829767280Z INFO:     Waiting for application startup.
+2026-12-07T12:37:29.830288366Z INFO:     Application startup complete.
+2026-12-07T12:37:29.840215421Z INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
+2026-12-07T12:37:39.480692313Z INFO:     10.0.24.237:60020 - "GET /search?q=Sumpah+Pemuda HTTP/1.1" 200 OK
+2026-12-07T12:37:39.483529845Z INFO:     10.0.24.237:60028 - "GET /health HTTP/1.1" 200 OK
+2026-12-07T12:37:47.555959116Z INFO:     10.0.24.237:55592 - "GET /health HTTP/1.1" 200 OK
+== pod/historical-qa-retrieval-7d95c44ff4-pfjkf
+2026-12-07T12:37:27.657803391Z [transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-12-07T12:37:27.936107970Z INFO:     Started server process [1]
+2026-12-07T12:37:27.936130295Z INFO:     Waiting for application startup.
+2026-12-07T12:37:27.936572110Z INFO:     Application startup complete.
+2026-12-07T12:37:27.944394202Z INFO:     Uvicorn running on http://0.0.0.0:7860 (Press CTRL+C to quit)
+2026-12-07T12:37:38.861715029Z INFO:     10.0.4.154:60696 - "GET /search?q=Sumpah+Pemuda HTTP/1.1" 200 OK
+2026-12-07T12:37:38.867191369Z INFO:     10.0.4.154:60698 - "GET /health HTTP/1.1" 200 OK
+2026-12-07T12:37:47.228590647Z INFO:     10.0.4.154:56298 - "GET /health HTTP/1.1" 200 OK

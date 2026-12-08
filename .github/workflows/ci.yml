@@ -183,7 +183,7 @@ jobs:
           version: 2026.12.0
           install_args: cosign
 
-      # Downloads about 250 MB: the kubectl binaries and the AWS CLI installers.
+      # Downloads about 280 MB: the kubectl binaries and the AWS CLI installers.
       - name: Verify the signatures against mise.lock
         if: steps.lock.outputs.changed == 'true'
         run: scripts/verify-tool-signatures.sh
@@ -234,7 +234,7 @@ jobs:
               t = time.time()
               r = urllib.request.urlopen(base + path, timeout=120)
               body = r.read().decode()
-              print(r.status, path, f"{time.time() - t:.2f}s", body.count("curid="), "results")
+              print(r.status, path, f"{time.time() - t:.2f}s", body.count("curid="), "curid links")
           if body.count("curid=") == 0:
               sys.exit("search returned no results")
           '

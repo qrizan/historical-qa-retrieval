@@ -3,7 +3,7 @@
 # Project tag) from terraform output; everything else is the chart default.
 
 # The chart sets no requests by default. Starting point taken from the chart's
-# own example, to be checked against measured usage.
+# own example; idle usage on EKS stayed below it (kubectl top, not recorded).
 resources:
   requests:
     cpu: 100m

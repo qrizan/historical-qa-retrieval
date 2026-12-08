@@ -21,7 +21,7 @@ gateway:
   # GatewayClass created together with the controller (controllerName gateway.k8s.aws/alb).
   className: alb
 
-# Sized from load tests on x86 with 2 CPUs; the numbers are in
+# Sized from load tests with 2 CPUs, on x86 and on EKS Graviton; the numbers are in
 # documentations/infra/findings.md. One request already uses both CPUs, so more
 # concurrent requests add latency and memory, not throughput.
 resources:

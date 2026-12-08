@@ -1,0 +1,35 @@
+# Recorded 2026-12-07 12:43 UTC. Cluster state after make verify: node architecture, instance type, capacity type and zone, then nodes, pods, HPA, Gateway and HTTPRoute in all namespaces.
+$ kubectl get nodes -L kubernetes.io/arch,node.kubernetes.io/instance-type,eks.amazonaws.com/capacityType,topology.kubernetes.io/zone
+NAME                          STATUS   ROLES    AGE   VERSION               ARCH    INSTANCE-TYPE   CAPACITYTYPE   ZONE
+ip-10-0-24-237.ec2.internal   Ready    <none>   13m   v1.37.1-eks-9adbfea   arm64   c7g.xlarge      SPOT           us-east-1f
+ip-10-0-4-154.ec2.internal    Ready    <none>   13m   v1.37.1-eks-9adbfea   arm64   c8g.xlarge      SPOT           us-east-1a
+
+$ kubectl get nodes,pods,hpa,gateway,httproute -A -o wide
+NAME                               STATUS   ROLES    AGE   VERSION               INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                        KERNEL-VERSION                             CONTAINER-RUNTIME
+node/ip-10-0-24-237.ec2.internal   Ready    <none>   13m   v1.37.1-eks-9adbfea   10.0.24.237   <none>        Amazon Linux 2023.12.20261118   6.18.62-127.179.amzn2023.aarch64 (arm64)   containerd://2.3.7+unknown
+node/ip-10-0-4-154.ec2.internal    Ready    <none>   13m   v1.37.1-eks-9adbfea   10.0.4.154    <none>        Amazon Linux 2023.12.20261118   6.18.62-127.179.amzn2023.aarch64 (arm64)   containerd://2.3.7+unknown
+
+NAMESPACE                 NAME                                                READY   STATUS    RESTARTS   AGE     IP            NODE                          NOMINATED NODE   READINESS GATES
+historical-qa-retrieval   pod/historical-qa-retrieval-7d95c44ff4-d7s8m        1/1     Running   0          6m46s   10.0.28.134   ip-10-0-24-237.ec2.internal   <none>           <none>
+historical-qa-retrieval   pod/historical-qa-retrieval-7d95c44ff4-pfjkf        1/1     Running   0          6m46s   10.0.11.151   ip-10-0-4-154.ec2.internal    <none>           <none>
+kube-system               pod/aws-load-balancer-controller-67849d6d7d-2lch6   1/1     Running   0          8m6s    10.0.9.17     ip-10-0-4-154.ec2.internal    <none>           <none>
+kube-system               pod/aws-load-balancer-controller-67849d6d7d-ddhmb   1/1     Running   0          8m6s    10.0.24.211   ip-10-0-24-237.ec2.internal   <none>           <none>
+kube-system               pod/aws-node-6d6mz                                  2/2     Running   0          13m     10.0.24.237   ip-10-0-24-237.ec2.internal   <none>           <none>
+kube-system               pod/aws-node-8qmsx                                  2/2     Running   0          13m     10.0.4.154    ip-10-0-4-154.ec2.internal    <none>           <none>
+kube-system               pod/coredns-5cc864d5d8-gggd9                        1/1     Running   0          13m     10.0.29.225   ip-10-0-24-237.ec2.internal   <none>           <none>
+kube-system               pod/coredns-5cc864d5d8-rnbff                        1/1     Running   0          13m     10.0.2.6      ip-10-0-4-154.ec2.internal    <none>           <none>
+kube-system               pod/eks-pod-identity-agent-9tnrk                    1/1     Running   0          13m     10.0.24.237   ip-10-0-24-237.ec2.internal   <none>           <none>
+kube-system               pod/eks-pod-identity-agent-t4mgn                    1/1     Running   0          13m     10.0.4.154    ip-10-0-4-154.ec2.internal    <none>           <none>
+kube-system               pod/kube-proxy-pkfxz                                1/1     Running   0          13m     10.0.4.154    ip-10-0-4-154.ec2.internal    <none>           <none>
+kube-system               pod/kube-proxy-sqrpf                                1/1     Running   0          13m     10.0.24.237   ip-10-0-24-237.ec2.internal   <none>           <none>
+kube-system               pod/metrics-server-6887bf65b6-2cnwj                 1/1     Running   0          13m     10.0.14.232   ip-10-0-4-154.ec2.internal    <none>           <none>
+kube-system               pod/metrics-server-6887bf65b6-hb55w                 1/1     Running   0          13m     10.0.21.248   ip-10-0-24-237.ec2.internal   <none>           <none>
+
+NAMESPACE                 NAME                                                          REFERENCE                            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+historical-qa-retrieval   horizontalpodautoscaler.autoscaling/historical-qa-retrieval   Deployment/historical-qa-retrieval   cpu: 0%/70%   2         4         2          6m47s
+
+NAMESPACE                 NAME                                                        CLASS   ADDRESS                                                                  PROGRAMMED   AGE
+historical-qa-retrieval   gateway.gateway.networking.k8s.io/historical-qa-retrieval   alb     k8s-historic-historic-920dbcf784-599124233.us-east-1.elb.amazonaws.com   True         6m47s
+
+NAMESPACE                 NAME                                                          HOSTNAMES   AGE
+historical-qa-retrieval   httproute.gateway.networking.k8s.io/historical-qa-retrieval               6m47s

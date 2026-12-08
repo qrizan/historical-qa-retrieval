@@ -4,32 +4,32 @@
 
 ## Context
 
-The ALB sends traffic straight to pod IPs ([ADR 0005](0005-gateway-api-alb-ip-targets.md)), so a pod joins and leaves the load balancer through the AWS Load Balancer Controller, not through kube-proxy. A rollout, the HPA scaling down, and a node drain all delete pods while users are sending requests.
+The ALB sends straight to pod IPs ([ADR 0005](0005-gateway-api-alb-ip-targets.md)): pods join and leave the load balancer through the Load Balancer Controller, not kube-proxy. Rollout, HPA scale-down and node drain delete pods while users send requests.
 
-**When a pod is deleted:**
+**Pod deleted:**
 
-- Kubernetes sends SIGTERM to the container and removes the pod from the Service's endpoints at the same time.
-- The controller then deregisters the pod's target from the ALB, through the AWS API, which takes seconds.
-- The app's server (uvicorn) stops accepting new connections on SIGTERM. So the ALB could still send new requests to a pod that refuses them.
+- Kubernetes starts shutdown and removes the pod from the Service endpoints at the same time.
+- The controller then deregisters the target through the AWS API, which takes time.
+- Without `preStop`, uvicorn gets SIGTERM at once and stops accepting connections while the ALB may still send requests.
 
-**When a pod is created:** its readiness probe only checks that the app answers. The pod can count as Ready before its ALB target is healthy, and the rollout could then delete an old pod while the ALB has no new one to use.
+**Pod created:** the readiness probe only checks that the app answers. The pod can be Ready before its ALB target is healthy; a rollout could then delete an old pod with no new target serving.
 
-**On the first EKS run:**
+**First EKS deploy (not recorded):**
 
-- The target group kept the default deregistration delay of 300 s. Old targets stayed `draining` for about 5 minutes after their pods were gone.
-- The health check values set by the controller matched neither the ALB defaults nor the controller's documentation.
+- Default deregistration delay 300 s: deleted pods' targets stayed `draining` that long.
+- Health check values applied by the controller matched neither the ALB defaults nor the controller docs.
 
 ## Decision
 
-Five settings, all in the chart or the namespace manifest:
+Five settings, in the chart or the namespace manifest:
 
 | Setting | Value | Where | Why |
 |---|---|---|---|
-| `preStop` sleep | 10 s | Deployment (`shutdown.preStopSleepSeconds`) | Delays SIGTERM, so the target is draining before the app stops. The kubelet runs the sleep, so the image needs no `sleep` binary. EKS best practices give the same pattern |
-| Termination grace period | 30 s, set explicitly | Deployment (`shutdown.terminationGracePeriodSeconds`) | Includes the `preStop` sleep, and leaves 20 s for requests in flight. A search takes a few seconds even at 8 concurrent requests ([findings](../findings.md#cpu-and-memory-per-pod-on-graviton)) |
-| Pod readiness gate | Namespace label `elbv2.k8s.aws/pod-readiness-gate-inject: enabled` | [`deploy/namespace.yaml`](../../../deploy/namespace.yaml) | A new pod counts as Ready only once its ALB target is healthy, so the rollout waits for the ALB before deleting the next old pod |
-| Deregistration delay | 30 s, equal to the grace period | TargetGroupConfiguration | After the grace period the pod is gone, so a longer delay only keeps a dead target in the target group |
-| Health check | `/health`, every 15 s, timeout 5 s, 3 checks to become healthy or unhealthy, codes 200-399 | TargetGroupConfiguration | The values the controller set on the first run, now written in the chart, so they no longer depend on undocumented defaults |
+| `preStop` sleep | 10 s | Deployment (`shutdown.preStopSleepSeconds`) | Delays SIGTERM so the target is already draining when the app stops. Run by the kubelet: no `sleep` binary needed. Same pattern as the EKS best practices guide |
+| Termination grace period | 30 s, explicit | Deployment (`shutdown.terminationGracePeriodSeconds`) | Covers the sleep, leaves 20 s for requests in flight. Median search: 3.49 s at 8 concurrent requests on one pod ([findings](../findings.md#cpu-and-memory-per-pod-on-graviton)) |
+| Pod readiness gate | Namespace label `elbv2.k8s.aws/pod-readiness-gate-inject: enabled` | [`deploy/namespace.yaml`](../../../deploy/namespace.yaml) | Pod Ready only once its ALB target is healthy; the rollout waits for the ALB before deleting the next old pod |
+| Deregistration delay | 30 s, = grace period | TargetGroupConfiguration | After the grace period the pod is gone; longer only keeps a dead target |
+| Health check | `/health`, every 15 s, timeout 5 s, 3 checks healthy/unhealthy, codes 200-399 | TargetGroupConfiguration | The values the controller applied on the first deploy, now explicit, not dependent on undocumented defaults |
 
 ```mermaid
 sequenceDiagram
@@ -49,18 +49,16 @@ sequenceDiagram
 
 **Not chosen:**
 
-- **Handling SIGTERM in the app,** for example by serving for a while after the signal. The app is a black box in this project, and the `preStop` sleep does the same from Kubernetes.
-- **A longer sleep.** Every pod deletion waits for the full sleep. The target was draining within 2 s, so 10 s leaves room to spare.
-- **No readiness gate.** The readiness probe alone cannot see the ALB.
+- **SIGTERM handling in the app** (keep serving after the signal): an app change; `preStop` does the same from Kubernetes.
+- **Longer sleep:** every deletion waits the full sleep. In the recorded rollout the first deleted pod's target was already `draining` at the first check, about 2 s after deletion ([evidence 08](../evidence/phase-5/08-rollout-under-load.txt#L129-L140)).
+- **No readiness gate:** the readiness probe cannot see the ALB.
 
 ## Consequences
 
-- **Proven under load through the ALB:**
-  - in a rollout of 4 replicas, all 1390 requests returned 200 ([findings](../findings.md#rollout-under-load));
-  - in a full node drain, all 399 requests returned 200 ([findings](../findings.md#node-drain-under-load)).
-- **The readiness gate works with the Gateway API,** although the controller's documentation describes it only for Ingress and Service backends.
+- **Under load through the ALB,** a rollout of 4 replicas and a full node drain returned only HTTP 200 ([rollout](../findings.md#rollout-under-load), [drain](../findings.md#node-drain-under-load)).
+- **Readiness gate works with the Gateway API,** though the controller docs describe it only for Ingress and Service.
 - **Not every pod has the gate:**
-  - The controller's webhook adds the gate when a pod is created, and only once the TargetGroupBinding exists. So the first pods of a fresh install have no gate ([findings](../findings.md#load-balancer-settings)). The next rollout replaces them.
-  - If the controller is down when a pod is created, the pod starts without a gate.
-- **Every pod deletion takes 10 s longer,** because of the sleep.
-- **A request still running after the 30 s grace period is cut.** A search takes seconds, so this only matters if the app hangs.
+  - The webhook adds it at pod creation, only once the TargetGroupBinding exists: the first two pods of a fresh install had none, later pods had one ([findings](../findings.md#load-balancer-settings)).
+  - Webhook failure policy `Ignore`: a pod created while the controller is down starts without a gate.
+- **Every pod deletion takes 10 s longer** (the sleep).
+- **A request still running after 30 s is cut.** A search takes seconds; this only matters if the app hangs.

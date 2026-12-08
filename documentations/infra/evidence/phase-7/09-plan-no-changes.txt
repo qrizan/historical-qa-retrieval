@@ -1,0 +1,115 @@
+# Recorded 2026-12-07 14:24 UTC. Rebuild from zero, step 7: terraform plan -detailed-exitcode after the rebuild; exit 0 means the rebuilt infrastructure matches the code. Account ID and operator IP (/32) masked.
+$ terraform plan -detailed-exitcode -no-color -input=false; echo "plan exit=$?"
+module.eks.data.aws_partition.current[0]: Reading...
+module.vpc_cni_pod_identity.data.aws_partition.current[0]: Reading...
+module.eks.module.kms.data.aws_caller_identity.current[0]: Reading...
+module.eks.module.eks_managed_node_group["default"].data.aws_iam_policy_document.assume_role_policy[0]: Reading...
+module.eks.data.aws_iam_policy_document.assume_role_policy[0]: Reading...
+module.eks.data.aws_caller_identity.current[0]: Reading...
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.assume[0]: Reading...
+module.eks.module.kms.data.aws_partition.current[0]: Reading...
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.base[0]: Reading...
+module.vpc.aws_vpc.this[0]: Refreshing state... [id=vpc-0b2be5eb92778365a]
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.base[0]: Read complete after 0s [id=1132004489]
+module.eks.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.eks.data.aws_iam_policy_document.assume_role_policy[0]: Read complete after 0s [id=2830595799]
+module.eks.module.kms.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.vpc_cni_pod_identity.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.assume[0]: Read complete after 0s [id=1931967925]
+module.eks.module.eks_managed_node_group["default"].data.aws_iam_policy_document.assume_role_policy[0]: Read complete after 0s [id=2560088296]
+module.aws_lb_controller_pod_identity.data.aws_partition.current[0]: Reading...
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.assume[0]: Reading...
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.base[0]: Reading...
+module.eks.aws_iam_role.this[0]: Refreshing state... [id=historical-qa-retrieval-cluster-fd7969332b16f8d41547ef69a4]
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.base[0]: Read complete after 0s [id=1132004489]
+module.eks.module.eks_managed_node_group["default"].aws_iam_role.this[0]: Refreshing state... [id=default-eks-node-group-883310c4506c68c434813d0db0]
+module.vpc_cni_pod_identity.aws_iam_role.this[0]: Refreshing state... [id=historical-qa-retrieval-vpc-cni-a6b73112d73f9a0cf813dcbba4]
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.vpc_cni[0]: Reading...
+module.aws_lb_controller_pod_identity.data.aws_partition.current[0]: Read complete after 0s [id=aws]
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.assume[0]: Read complete after 0s [id=867204717]
+module.vpc_cni_pod_identity.data.aws_iam_policy_document.vpc_cni[0]: Read complete after 0s [id=3890993859]
+module.aws_lb_controller_pod_identity.aws_iam_role.this[0]: Refreshing state... [id=historical-qa-retrieval-aws-lbc-577382a9d1c02e67305b98d994]
+module.vpc_cni_pod_identity.aws_iam_policy.vpc_cni[0]: Refreshing state... [id=arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-13edb557371040eeb2499ff5d8]
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.lb_controller[0]: Reading...
+module.aws_lb_controller_pod_identity.data.aws_iam_policy_document.lb_controller[0]: Read complete after 0s [id=1690029969]
+module.aws_lb_controller_pod_identity.aws_iam_policy.lb_controller[0]: Refreshing state... [id=arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-026c63dcdeeec3872d17f8f4b9]
+module.eks.module.kms.data.aws_caller_identity.current[0]: Read complete after 0s [id=XXXXXXXXXXXX]
+module.eks.data.aws_caller_identity.current[0]: Read complete after 1s [id=XXXXXXXXXXXX]
+module.eks.data.aws_iam_session_context.current[0]: Reading...
+module.eks.data.aws_iam_session_context.current[0]: Read complete after 0s [id=arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin]
+module.vpc_cni_pod_identity.aws_iam_role_policy_attachment.vpc_cni[0]: Refreshing state... [id=historical-qa-retrieval-vpc-cni-a6b73112d73f9a0cf813dcbba4/arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_VPC_CNI-13edb557371040eeb2499ff5d8]
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEKSWorkerNodePolicy"]: Refreshing state... [id=default-eks-node-group-883310c4506c68c434813d0db0/arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy]
+module.aws_lb_controller_pod_identity.aws_iam_role_policy_attachment.lb_controller[0]: Refreshing state... [id=historical-qa-retrieval-aws-lbc-577382a9d1c02e67305b98d994/arn:aws:iam::XXXXXXXXXXXX:policy/AmazonEKS_LoadBalancerController-026c63dcdeeec3872d17f8f4b9]
+module.eks.module.eks_managed_node_group["default"].aws_iam_role_policy_attachment.this["AmazonEC2ContainerRegistryReadOnly"]: Refreshing state... [id=default-eks-node-group-883310c4506c68c434813d0db0/arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly]
+module.eks.aws_iam_role_policy_attachment.this["AmazonEKSClusterPolicy"]: Refreshing state... [id=historical-qa-retrieval-cluster-fd7969332b16f8d41547ef69a4/arn:aws:iam::aws:policy/AmazonEKSClusterPolicy]
+module.eks.module.kms.data.aws_iam_policy_document.this[0]: Reading...
+module.eks.module.kms.data.aws_iam_policy_document.this[0]: Read complete after 0s [id=57348975]
+module.eks.module.kms.aws_kms_key.this[0]: Refreshing state... [id=ccfec3f1-6a44-4e73-920d-2a5a778bec18]
+module.eks.module.kms.aws_kms_alias.this["cluster"]: Refreshing state... [id=alias/eks/historical-qa-retrieval]
+module.eks.aws_iam_policy.cluster_encryption[0]: Refreshing state... [id=arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption59ac9044c43e919257ddbd438c]
+module.vpc.aws_default_route_table.default[0]: Refreshing state... [id=rtb-0243a22a91e69c0be]
+module.vpc.aws_default_security_group.this[0]: Refreshing state... [id=sg-0d646bf0cba9936b9]
+module.vpc.aws_internet_gateway.this[0]: Refreshing state... [id=igw-06aab59f5bcc853b3]
+module.vpc.aws_route_table.public[0]: Refreshing state... [id=rtb-0adfb9ab251af108b]
+module.vpc.aws_subnet.public[0]: Refreshing state... [id=subnet-00f5a8a612ae493d1]
+module.vpc.aws_route_table.private[0]: Refreshing state... [id=rtb-0d638070f55a0b9fa]
+module.vpc.aws_subnet.public[1]: Refreshing state... [id=subnet-0ac4e06603cba54df]
+module.vpc.aws_default_network_acl.this[0]: Refreshing state... [id=acl-0823a85df76c34655]
+module.vpc.aws_subnet.private[1]: Refreshing state... [id=subnet-00985e0816b00634d]
+module.vpc.aws_subnet.private[0]: Refreshing state... [id=subnet-0e18eb7d829c2e498]
+module.eks.aws_iam_role_policy_attachment.cluster_encryption[0]: Refreshing state... [id=historical-qa-retrieval-cluster-fd7969332b16f8d41547ef69a4/arn:aws:iam::XXXXXXXXXXXX:policy/historical-qa-retrieval-cluster-ClusterEncryption59ac9044c43e919257ddbd438c]
+module.eks.aws_security_group.node[0]: Refreshing state... [id=sg-01165bd288c0e8ea8]
+module.eks.aws_security_group.cluster[0]: Refreshing state... [id=sg-0fc3758b27bd00224]
+module.vpc.aws_route.public_internet_gateway[0]: Refreshing state... [id=r-rtb-0adfb9ab251af108b1080289494]
+module.vpc.aws_eip.nat[0]: Refreshing state... [id=eipalloc-0c61433b3f3606efa]
+module.vpc_endpoints.data.aws_vpc_endpoint_service.this["s3"]: Reading...
+module.vpc.aws_route_table_association.private[1]: Refreshing state... [id=rtbassoc-034ccea7747615115]
+module.vpc.aws_route_table_association.private[0]: Refreshing state... [id=rtbassoc-0d9a255d3bb7797c2]
+module.vpc.aws_route_table_association.public[1]: Refreshing state... [id=rtbassoc-052a7a1bf0bca1508]
+module.vpc.aws_route_table_association.public[0]: Refreshing state... [id=rtbassoc-02f32dee4c98c3df7]
+module.eks.aws_security_group_rule.node["ingress_self_coredns_udp"]: Refreshing state... [id=sgrule-226368345]
+module.eks.aws_security_group_rule.node["ingress_cluster_10251_webhook"]: Refreshing state... [id=sgrule-2377395014]
+module.eks.aws_security_group_rule.node["ingress_cluster_6443_webhook"]: Refreshing state... [id=sgrule-1320791135]
+module.eks.aws_security_group_rule.node["ingress_nodes_ephemeral"]: Refreshing state... [id=sgrule-457976878]
+module.vpc_endpoints.data.aws_vpc_endpoint_service.this["s3"]: Read complete after 1s [id=195798706]
+module.eks.aws_security_group_rule.node["egress_all"]: Refreshing state... [id=sgrule-2561736227]
+module.eks.aws_security_group_rule.node["ingress_self_coredns_tcp"]: Refreshing state... [id=sgrule-2837559478]
+module.eks.aws_security_group_rule.node["ingress_cluster_kubelet"]: Refreshing state... [id=sgrule-3120397117]
+module.eks.aws_security_group_rule.node["ingress_cluster_9443_webhook"]: Refreshing state... [id=sgrule-960799669]
+module.eks.aws_security_group_rule.node["ingress_cluster_8443_webhook"]: Refreshing state... [id=sgrule-1575325822]
+module.eks.aws_security_group_rule.node["ingress_cluster_4443_webhook"]: Refreshing state... [id=sgrule-2281425865]
+module.eks.aws_security_group_rule.node["ingress_cluster_443"]: Refreshing state... [id=sgrule-3490613774]
+module.eks.aws_security_group_rule.cluster["ingress_nodes_443"]: Refreshing state... [id=sgrule-2051666502]
+module.vpc_endpoints.aws_vpc_endpoint.this["s3"]: Refreshing state... [id=vpce-05a77805ab5aa18ef]
+module.vpc.aws_nat_gateway.this[0]: Refreshing state... [id=nat-0f14f681db1dc95d6]
+module.vpc.aws_route.private_nat_gateway[0]: Refreshing state... [id=r-rtb-0d638070f55a0b9fa1080289494]
+module.eks.aws_eks_cluster.this[0]: Refreshing state... [id=historical-qa-retrieval]
+module.eks.data.aws_eks_addon_version.this["coredns"]: Reading...
+module.eks.data.aws_eks_addon_version.this["metrics-server"]: Reading...
+module.eks.data.aws_eks_addon_version.this["kube-proxy"]: Reading...
+module.eks.data.aws_eks_addon_version.this["eks-pod-identity-agent"]: Reading...
+module.eks.aws_eks_access_entry.this["cluster_creator"]: Refreshing state... [id=historical-qa-retrieval:arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin]
+module.eks.time_sleep.this[0]: Refreshing state... [id=2026-12-07T13:58:14Z]
+module.eks.data.aws_eks_addon_version.this["vpc-cni"]: Reading...
+module.eks.module.eks_managed_node_group["default"].module.user_data.null_resource.validate_cluster_service_cidr: Refreshing state... [id=6000988187272386575]
+module.eks.module.eks_managed_node_group["default"].aws_launch_template.this[0]: Refreshing state... [id=lt-0029dadf8eed7e171]
+module.eks.data.aws_eks_addon_version.this["eks-pod-identity-agent"]: Read complete after 0s [id=eks-pod-identity-agent]
+module.eks.data.aws_eks_addon_version.this["vpc-cni"]: Read complete after 0s [id=vpc-cni]
+module.eks.data.aws_eks_addon_version.this["coredns"]: Read complete after 1s [id=coredns]
+module.eks.data.aws_eks_addon_version.this["kube-proxy"]: Read complete after 1s [id=kube-proxy]
+module.eks.data.aws_eks_addon_version.this["metrics-server"]: Read complete after 1s [id=metrics-server]
+module.eks.aws_eks_addon.before_compute["eks-pod-identity-agent"]: Refreshing state... [id=historical-qa-retrieval:eks-pod-identity-agent]
+module.eks.aws_eks_addon.before_compute["vpc-cni"]: Refreshing state... [id=historical-qa-retrieval:vpc-cni]
+module.eks.aws_eks_access_policy_association.this["cluster_creator_admin"]: Refreshing state... [id=historical-qa-retrieval#arn:aws:iam::XXXXXXXXXXXX:user/rizan-admin#arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy]
+module.eks.module.eks_managed_node_group["default"].aws_eks_node_group.this[0]: Refreshing state... [id=historical-qa-retrieval:default-2587c0edcafa36c944aab3eae9]
+module.eks.aws_eks_addon.this["coredns"]: Refreshing state... [id=historical-qa-retrieval:coredns]
+module.eks.aws_eks_addon.this["kube-proxy"]: Refreshing state... [id=historical-qa-retrieval:kube-proxy]
+module.eks.aws_eks_addon.this["metrics-server"]: Refreshing state... [id=historical-qa-retrieval:metrics-server]
+module.aws_lb_controller_pod_identity.aws_eks_pod_identity_association.this["controller"]: Refreshing state... [id=a-xqevqvabld0azhzkv]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+Releasing state lock. This may take a few moments...
+plan exit=0

@@ -1,0 +1,28 @@
+# Recorded 2026-12-07 14:21 UTC. Rebuild from zero, step 5: make app-eks installs the app chart with the image of the cloned commit, pulled from ECR by digest. Terminal colours removed.
+$ time make app-eks IMAGE_TAG="$(git rev-parse HEAD)"
+repo=$(mise exec -- terraform -chdir=infra/terraform/bootstrap output -raw ecr_repository_url) && \
+  region=$(mise exec -- terraform -chdir=infra/terraform/platform output -raw region) && \
+  digest=$(mise exec -- aws ecr describe-images --region "$region" --repository-name "${repo#*/}" --image-ids imageTag=fb44f6406cb37ca2af8138f583627cde7803343d --query 'imageDetails[0].imageDigest' --output text) && \
+  mise exec -- kubectl --context eks-historical-qa-retrieval apply --server-side -f deploy/namespace.yaml && \
+  mise exec -- helm upgrade --install historical-qa-retrieval deploy/helm/historical-qa-retrieval \
+    --kube-context eks-historical-qa-retrieval \
+    --namespace historical-qa-retrieval \
+    --values deploy/eks/app-values.yaml \
+    --set image.repository="$repo" \
+    --set image.tag=fb44f6406cb37ca2af8138f583627cde7803343d \
+    --set image.digest="$digest" \
+    --wait=watcher \
+    --timeout 10m
+namespace/historical-qa-retrieval serverside-applied
+Release "historical-qa-retrieval" does not exist. Installing it now.
+NAME: historical-qa-retrieval
+LAST DEPLOYED: Mon Dec  7 21:21:48 2026
+NAMESPACE: historical-qa-retrieval
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+
+real	1m8.351s
+user	0m18.847s
+sys	0m1.818s

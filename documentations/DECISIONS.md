@@ -1,29 +1,29 @@
-# Log Keputusan
+# Decision Log
 
-Dokumen ini mencatat keputusan desain utama dalam proyek Historical QA Retrieval.
+Main design decisions of the Historical QA Retrieval app. Infrastructure decisions: [decision records](infra/adr/).
 
-## Dense-only Deployment
+## Dense-only deployment
 
-**Keputusan:** Deployment MVP hanya menjalankan tahap dense retrieval, tanpa reranker.
+**Decision:** the deployed MVP runs only the dense retrieval stage, without a reranker.
 
-**Alasan:**
-- Reranker (BAAI/bge-reranker-v2-m3) berukuran ~2 GB; menambah beban startup dan memori
-- Proyek fokus pada pembelajaran, bukan sistem produksi
-- Pipeline lengkap (dense + rerank) tetap tersedia di Colab untuk evaluasi
+**Reasons:**
+- The reranker (BAAI/bge-reranker-v2-m3) is about 2 GB; it adds startup time and memory
+- The project is for learning, not a production system
+- The full pipeline (dense + rerank) remains available in Colab for evaluation
 
-## ONNX Inference
+## ONNX inference
 
-**Keputusan:** Menggunakan ONNX Runtime untuk inference bi-encoder di deployment.
+**Decision:** ONNX Runtime runs the bi-encoder in deployment.
 
-**Alasan:**
-- Ringan dibanding PyTorch di runtime
-- Model diekspor dari notebook 07 ke format ONNX
-- Tokenizer tetap dari Hugging Face Transformers; diunduh saat build dan ikut di dalam image, sehingga runtime tidak menghubungi Hugging Face
+**Reasons:**
+- Lighter than PyTorch at runtime
+- The model is exported to ONNX in notebook 07
+- The tokenizer still comes from Hugging Face Transformers; it is downloaded at build time and included in the image, so the runtime does not contact Hugging Face
 
-## Prefix E5
+## E5 prefix
 
-**Keputusan:** Query memakai prefix `query:`, passage memakai `passage:` (saat pre-compute embeddings).
+**Decision:** queries use the prefix `query:`, passages use `passage:` (when pre-computing embeddings).
 
-**Alasan:**
-- Model LazarusNLP/all-indo-e5-small-v4 mengikuti format E5
-- Algoritma retrieval identik dengan notebook 07
+**Reasons:**
+- LazarusNLP/all-indo-e5-small-v4 follows the E5 format
+- Same retrieval algorithm as notebook 07

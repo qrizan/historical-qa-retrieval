@@ -1,208 +1,139 @@
 # Historical QA Retrieval
 
-Sistem **retrieval QA** berbasis **dense retrieval** untuk domain Sejarah Indonesia (Wikipedia Bahasa Indonesia). Output utama adalah **paragraf paling relevan** (bukan ekstraksi jawaban). Menggunakan bi-encoder Indo-specific dengan embedding pre-computed dan inference ONNX.
+Semantic search over Indonesian Wikipedia history articles. A question returns the most relevant paragraphs (no answer extraction). Fine-tuned bi-encoder, pre-computed embeddings, ONNX Runtime, FastAPI.
 
-![Demo pencarian QA Sejarah Indonesia](screenshots/demo.png)
+Around the app: a Docker image, a Helm chart, GitHub Actions CI, and EKS on AWS built with Terraform.
 
-> **Catatan:** Proyek ini fokus pada pembelajaran: dense retrieval, hard negative mining, dan contrastive fine-tuning. **Bukan** sistem produksi. Deployment berjalan **dense-only** (tanpa reranker). Lihat [DECISIONS.md](documentations/DECISIONS.md).
+> **Learning project.** The AWS setup follows production practice, but it is a demo: the cluster was created for each work session and destroyed afterwards. Nothing is running and there is no public URL. What ran is recorded in [findings](documentations/infra/findings.md) and [evidence](documentations/infra/evidence/).
 
+![Search demo](screenshots/demo.png)
 
----
+## App vs infrastructure
 
-## Problem Statement
+The app existed first (model trained in Colab, deployed to a Hugging Face Space). The infrastructure treats it as a black box: retrieval code, model, corpus and model files are unchanged.
 
-Dalam konteks QA berbasis dokumen untuk domain sejarah Indonesia, pengguna perlu menemukan **paragraf relevan** dari corpus Wikipedia berdasarkan pertanyaan. Dense retrieval berbasis bi-encoder menangkap kesamaan semantik antara query dan dokumen. Pipeline two-stage (retrieve → rerank) dirancang di Colab; deployment MVP hanya menjalankan tahap dense retrieval untuk efisiensi.
+**First build failed.** The unchanged app built, but `GET /` returned 500: dependencies were unpinned, and the error matches a call form removed in Starlette 1.0 ([incident](documentations/infra/incidents.md)). Fixed in the build: dependencies hash-locked at the versions available on the app's last commit; base image pinned by digest; model files and tokenizer pinned by revision.
 
+**App code changes.** Four, none in the search logic:
 
----
+- comments translated to English
+- license footer on the page
+- `TemplateResponse(request, ...)`, required by Starlette 1.x
+- HTMX loaded with an SRI hash
 
-## Features
+Search results stayed identical through the Python 3.14 upgrade and the image without pip ([before](documentations/infra/evidence/security/01-baseline-search.txt#L20-L30), [after](documentations/infra/evidence/security/02-upgrade-search.txt#L26-L36), [no-pip image](documentations/infra/evidence/security/09-image-without-pip.txt#L45-L46)).
 
-- **Dense retrieval:** Bi-encoder Indo-specific (E5) dengan cosine similarity exact search
-- **Bahasa Indonesia:** Model LazarusNLP/all-indo-e5-small-v4 dengan prefix `query:` / `passage:`
-- **ONNX inference:** Deployment ringan via onnxruntime, tanpa PyTorch di runtime
-- **Web UI:** Pencarian dengan HTMX, highlight kata kunci, link ke Wikipedia
-- **Corpus tetap:** Pre-compute embeddings di Colab; deployment hanya load `.npy`
-- **Lazy loading:** Artifacts di-load saat request pertama ke `/search`; startup cepat untuk HF Spaces
+**Handled in the infrastructure instead of the app:**
 
----
+- The model loads on the first search; requests during loading can fail with 500. A startup probe runs a real search before the pod gets traffic ([ADR 0003](documentations/infra/adr/0003-startup-probe-loads-the-model.md)). Plain `docker run` still has this race.
+- CPU and memory limits come from load tests; max pods from node capacity ([ADR 0004](documentations/infra/adr/0004-resources-and-autoscaling.md)).
+- ONNX Runtime telemetry is on by default; the image sets `ORT_DISABLE_TELEMETRY=1` ([packet capture](documentations/infra/evidence/security/03-runtime-egress.txt#L39-L116)).
+- No state besides the loaded model, so pods scale freely.
 
-## Limitations
+## The app
 
-- **Dense-only deployment:** Reranker tidak dimuat di runtime (ukuran model ~2 GB); kualitas sedikit turun dibanding evaluasi Colab
-- **Corpus fixed:** Tidak ada upload dokumen baru; corpus dari Wikipedia snapshot
-- **Skala kecil:** Dirancang untuk proof-of-concept; exact cosine search O(N) per query
-- **Tidak ada fact-checking:** Hanya mengembalikan paragraf relevan; tidak menilai benar/salah
-- **Template QA berbasis judul:** Berpotensi lexical bias; metrik retrieval cenderung optimistik
+- Bi-encoder fine-tuned from [LazarusNLP/all-indo-e5-small-v4](https://huggingface.co/LazarusNLP/all-indo-e5-small-v4), E5 prefixes `query:` / `passage:`, exact cosine search.
+- No reranker at runtime (BAAI/bge-reranker-v2-m3, about 2 GB, evaluation only; [DECISIONS.md](documentations/DECISIONS.md)).
+- UI: Jinja2 + HTMX. Top paragraph plus 5 more, each with a score, highlighted query words and a Wikipedia link.
+- Model files and tokenizer are baked into the image at build time. Runtime needs no secrets and no Hugging Face access.
 
----
+| Endpoint | Returns |
+|---|---|
+| `GET /` | Search page |
+| `GET /health` | `{"status": "ok"}`, without loading the model |
+| `GET /search?q=...` | HTML; results only when `HX-Request: true` |
 
-## Models Lifecycle
+`ARTIFACT_DIR` sets the model file folder (default `artifacts`). Data format: [DATA_CONTRACT.md](documentations/DATA_CONTRACT.md).
 
-1. **Eksperimen (Colab):** Notebook 00–07: environment setup, data acquisition, QA generation, baseline, hard negative mining, fine-tuning, post-evaluasi, export artifacts
-2. **Parameter final:** Disimpan di `artifacts/config.json` (bi_encoder_model, embedding_dim, top_k_retrieve, dll.). Config dihasilkan oleh notebook 07.
-3. **Deployment:** Aplikasi memuat artifacts (embeddings, metadata, config, model ONNX); algoritma retrieval identik dengan notebook 07 (prefix E5, mean pooling, L2 norm, cosine via dot product). Artifacts diunduh dari Hugging Face saat build Docker. Tokenizer di-pre-download saat build; runtime tidak perlu unduh.
-
----
-
-## Persiapan
-
-- **Tahap 1 (Colab):** Google Colab, GPU opsional. Lihat [notebook 00](https://colab.research.google.com/drive/1g74ieQoI9Lh3NWfWdvH2SMljMCHCmMUL) untuk setup; dependencies Colab ada di dalam notebook. Model: `LazarusNLP/all-indo-e5-small-v4` (bi-encoder), `BAAI/bge-reranker-v2-m3` (reranker, evaluasi saja).
-- **Tahap 2 (Deployment):** Python 3.9+ (Docker: 3.11), artifacts dari [notebook 07](https://colab.research.google.com/drive/1F2JSKsgkSF1H9fFhLOK8l9KVKDMA6vjb) atau [Hugging Face](https://huggingface.co/qrizan/indonesian-historical-qa-artifacts). Mode dense-only: deployment tidak memuat reranker.
-
-Lihat [.env.example](.env.example) untuk variabel lingkungan.
-
----
-
-## Quick Start
-
-### Manual Setup
+## Run with Docker
 
 ```bash
-# Clone dan masuk ke direktori projek (ganti USERNAME dengan username GitHub)
-git clone https://github.com/USERNAME/historical-qa-retrieval.git
-cd historical-qa-retrieval
-
-# Buat virtual environment
-python -m venv venv
-source venv/bin/activate  # Linux/macOS
-# atau: venv\Scripts\activate  # Windows
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Siapkan artifacts (embeddings.npy, metadata.json, config.json, model.onnx, model.onnx.data)
-# Salin dari output notebook 07 (Colab) atau download dari Hugging Face
-# Catatan: model.onnx_data (symlink ke model.onnx.data) dibuat otomatis oleh download_models.py untuk ONNX Runtime
-
-# Alternatif: download artifacts dari Hugging Face
-python scripts/download_models.py
-
-# Jalankan server (port 7860 default)
-uvicorn app.main:app --reload --host 0.0.0.0 --port 7860
-```
-
-Buka `http://localhost:7860` di browser.
-
-### Docker
-
-```bash
-# 1. Build image (tanpa token; repo Hugging Face publik)
 docker build -t historical-qa-retrieval .
-
-# 2. Jalankan
 docker run -p 7860:7860 historical-qa-retrieval
 ```
 
-Buka `http://localhost:7860`. Artifacts dan tokenizer diunduh dari Hugging Face saat build. Saat berjalan, container tidak menghubungi Hugging Face.
+Open `http://localhost:7860`. The build needs network access to Hugging Face.
 
----
+## Infrastructure
 
-## Usage
+| Part | What |
+|---|---|
+| Image | Multi-stage, pinned base image and dependencies, non-root, no pip, telemetry off |
+| Kubernetes | Helm chart: startup probe, HPA 2–4 pods, PodDisruptionBudget, restricted Pod Security. Tested on kind, then EKS |
+| AWS | Terraform, two layers. Bootstrap (state bucket, ECR, GitHub OIDC role): kept. Platform (VPC, EKS on 2 Graviton Spot nodes, ALB via Gateway API): created and destroyed per session |
+| CI | Pull requests: lint, kind checks, arm64 build, image and secret scans, no AWS access. `main`: push to ECR with OIDC |
 
-### Web UI
+- [Infrastructure overview](documentations/infra/README.md): diagrams, files, commands
+- [Findings](documentations/infra/findings.md): measurements, with links to recorded output
+- [Incidents](documentations/infra/incidents.md)
+- [Decision records](documentations/infra/adr/), [evidence](documentations/infra/evidence/)
 
-- **Search:** Masukkan pertanyaan di kolom pencarian, hasil menampilkan paragraf paling relevan dengan skor cosine similarity
-- **Suggested links:** Klik contoh pertanyaan untuk mencoba query siap pakai
-- **Highlight:** Kata kunci query di-highlight pada teks hasil
-- **Wikipedia link:** Setiap hasil memiliki link ke artikel sumber
+## Repository layout
 
-### API
+Important files only. Full list per area: [infrastructure overview](documentations/infra/README.md#files).
 
-| Endpoint | Method | Keterangan |
-|----------|--------|------------|
-| `/` | GET | Halaman utama |
-| `/health` | GET | Health check (merespons tanpa load artifacts) |
-| `/search` | GET | Pencarian dengan query `?q=...`; mengembalikan HTML |
-
-**Contoh search (local):**
-```bash
-curl "http://localhost:7860/search?q=Apa%20itu%20Perjanjian%20Renville%3F"
-```
-*Catatan: `/search` mengembalikan HTML (bukan JSON). Untuk integrasi programatik, parse HTML atau gunakan Web UI.*
-
----
-
-## Project Structure
+**App**
 
 ```
-├── app/                    # Aplikasi FastAPI (deployment)
-│   ├── main.py             # FastAPI, lazy loading, encode query ONNX, cosine search
-│   └── templates/          # Jinja2 + HTMX (index.html, results_partial.html)
-├── scripts/
-│   └── download_models.py  # Download artifacts dari Hugging Face
-├── artifacts/              # Bundle deployment (dari notebook 07 atau Hugging Face)
-│   ├── embeddings.npy
-│   ├── metadata.json
-│   ├── config.json
-│   ├── model.onnx
-│   ├── model.onnx.data     # external weights (ONNX)
-│   └── model.onnx_data     # symlink ke model.onnx.data, dibuat otomatis oleh download_models.py
-├── data/                   # (output Colab, tidak dikomit) corpus, qa_dataset, splits
-├── embeddings/             # (output Colab, tidak dikomit) baseline & finetuned embeddings
-├── models/                 # (output Colab, tidak dikomit) bi-encoder finetuned
-├── results/                # (output Colab, tidak dikomit) metrik evaluasi
-├── Dockerfile
-├── requirements.txt
-└── .env.example
+app/
+├── main.py                    FastAPI: lazy model loading, ONNX query encoding, cosine search
+└── templates/
+    ├── index.html             search page (HTMX with an SRI hash, license footer)
+    └── results_partial.html   results fragment for HTMX requests
+scripts/download_models.py     build time: model files and tokenizer at pinned revisions
+requirements.txt               direct dependencies, unpinned
+requirements.lock              hash-locked, installed by the image
+Dockerfile                     multi-stage: dependencies, model download, runtime (non-root, no pip)
+documentations/
+├── DECISIONS.md               app design decisions
+└── DATA_CONTRACT.md           data and model file format
+DATA_LICENSE.md                license of the Wikipedia-derived data
 ```
 
----
+**Infrastructure**
 
-## Technologies
+```
+.github/workflows/ci.yml       CI workflow
+infra/terraform/
+├── bootstrap/                 bootstrap layer (kept)
+└── platform/                  platform layer (per session)
+deploy/
+├── helm/historical-qa-retrieval/   app chart
+├── namespace.yaml             namespace with Pod Security restricted
+├── kind/                      local cluster config and values
+└── eks/                       app and controller values, GatewayClass
+scripts/
+├── destroy.sh                 safe teardown order (app and ALB first, then terraform destroy)
+└── verify-tool-signatures.sh  publisher signatures vs mise.lock
+Makefile, versions.mk          lifecycle targets (bootstrap … destroy); CRD and chart versions
+mise.toml, mise.lock           pinned tool versions
+.trivyignore                   accepted scanner findings, with reasons
+documentations/infra/          overview, findings, incidents, decision records, evidence
+```
 
-- [FastAPI](https://fastapi.tiangolo.com/) - Web framework
-- [HTMX](https://htmx.org/) - Dynamic HTML tanpa JavaScript berat
-- [Jinja2](https://jinja.palletsprojects.com/) - Template engine
-- [ONNX Runtime](https://onnxruntime.ai/) - Inference model ONNX
-- [Hugging Face Transformers](https://huggingface.co/docs/transformers) - Tokenizer
-- [sentence-transformers](https://www.sbert.net/) - Training & baseline (Colab)
-- [Docker](https://www.docker.com/) - Containerization
+## Model lifecycle
 
-**Model:**
-- [LazarusNLP/all-indo-e5-small-v4](https://huggingface.co/LazarusNLP/all-indo-e5-small-v4) - Bi-encoder untuk semantic search (format E5: prefix `query:` / `passage:`)
+Trained and evaluated in Google Colab. Notebook 07 exports the files the app loads, published at [qrizan/indonesian-historical-qa-artifacts](https://huggingface.co/qrizan/indonesian-historical-qa-artifacts).
 
----
-
-## Environment Variables
-
-| Variable | Keterangan |
-|----------|------------|
-| `ARTIFACT_DIR` | Path folder artifacts. Default: `artifacts` |
-
-Lihat [.env.example](.env.example) untuk template.
-
----
-
-## Resources
-
-### Dokumentasi (folder `documentations/`)
-
-| Dokumen | Isi |
-|---------|-----|
-| [DATA_CONTRACT.md](documentations/DATA_CONTRACT.md) | Struktur data, artifacts, format config |
-| [DECISIONS.md](documentations/DECISIONS.md) | Log keputusan (dense-only, ONNX, dll.) |
-
-### Notebooks (Google Colab)
-
-| # | Notebook | Tujuan |
-|---|----------|--------|
-| 00 | [Environment & Reconnaissance](https://colab.research.google.com/drive/1g74ieQoI9Lh3NWfWdvH2SMljMCHCmMUL) | Setup env, verifikasi corpus & model |
+| # | Notebook | Purpose |
+|---|---|---|
+| 00 | [Environment & Reconnaissance](https://colab.research.google.com/drive/1g74ieQoI9Lh3NWfWdvH2SMljMCHCmMUL) | Environment, corpus and model checks |
 | 01 | [Data Acquisition](https://colab.research.google.com/drive/1EVc2F4L0dmhw5X7WSxfc0mcLNrDGEO7y) | Crawl Wikipedia, build corpus |
-| 02 | [QA Generation & Data Split](https://colab.research.google.com/drive/1tGFbw4CQBvw8vvRopNqBZiyQBp9lPr35) | Generate QA, split article-level |
-| 03 | [Baseline Dense Retrieval](https://colab.research.google.com/drive/15P9lUDPtmhn8X9JmkEWZrrwzgsiQ0t8g) | Dense retrieval, evaluasi |
-| 04 | [Static Hard Negative Mining](https://colab.research.google.com/drive/18JUli5PzaXShnhyB7AXhsw1agpi9F2WU) | Static mining untuk fine-tuning |
-| 05 | [Bi-Encoder Fine-Tuning (MNRL)](https://colab.research.google.com/drive/1XH9R-0zNgyiNpyKfBiiEparKWmC5OTlN) | MNRL, contrastive learning |
-| 06 | [Post Fine-Tuning Evaluation](https://colab.research.google.com/drive/1gTtdpnPt3Eg7-n3qb01Ce7mssUbGvbmf) | Evaluasi, perbandingan baseline vs finetuned |
-| 07 | [Export Artifacts for Deployment](https://colab.research.google.com/drive/1F2JSKsgkSF1H9fFhLOK8l9KVKDMA6vjb) | Bundle untuk deployment (ONNX) |
+| 02 | [QA Generation & Data Split](https://colab.research.google.com/drive/1tGFbw4CQBvw8vvRopNqBZiyQBp9lPr35) | QA pairs, split by article |
+| 03 | [Baseline Dense Retrieval](https://colab.research.google.com/drive/15P9lUDPtmhn8X9JmkEWZrrwzgsiQ0t8g) | Baseline and evaluation |
+| 04 | [Static Hard Negative Mining](https://colab.research.google.com/drive/18JUli5PzaXShnhyB7AXhsw1agpi9F2WU) | Hard negatives |
+| 05 | [Bi-Encoder Fine-Tuning (MNRL)](https://colab.research.google.com/drive/1XH9R-0zNgyiNpyKfBiiEparKWmC5OTlN) | Contrastive fine-tuning |
+| 06 | [Post Fine-Tuning Evaluation](https://colab.research.google.com/drive/1gTtdpnPt3Eg7-n3qb01Ce7mssUbGvbmf) | Baseline vs fine-tuned |
+| 07 | [Export Artifacts for Deployment](https://colab.research.google.com/drive/1F2JSKsgkSF1H9fFhLOK8l9KVKDMA6vjb) | ONNX export |
 
----
+## Limitations
 
-## Notes
+- No reranker: quality somewhat below the Colab evaluation.
+- Fixed corpus (Wikipedia snapshot).
+- Exact cosine search, O(N) per query.
+- Returns paragraphs; does not check facts.
+- Title-based QA templates can add lexical bias, so retrieval metrics are likely optimistic.
 
-⚠️ **Aplikasi ini adalah DEMO** untuk pembelajaran dense retrieval, fine-tuning dan reranking. Hasil pencarian tidak dijamin akurat.
+## License
 
-- **Lisensi data:** Teks Wikipedia di `metadata.json` dan embedding turunannya (`embeddings.npy`) berlisensi CC BY-SA 4.0. Lisensi ini tidak berlaku untuk kode. Detail di [DATA_LICENSE.md](DATA_LICENSE.md).
-- **Artifacts:** Aplikasi membutuhkan `artifacts/` berisi `embeddings.npy`, `metadata.json`, `config.json`, `model.onnx`, `model.onnx.data`. Generate dari [notebook 07](https://colab.research.google.com/drive/1F2JSKsgkSF1H9fFhLOK8l9KVKDMA6vjb) atau download dari [qrizan/indonesian-historical-qa-artifacts](https://huggingface.co/qrizan/indonesian-historical-qa-artifacts). File `model.onnx_data` (symlink ke `model.onnx.data`) dibuat otomatis oleh `download_models.py` untuk ONNX Runtime, tidak perlu disiapkan manual.
-- **Dense-only:** Reranker tidak dimuat di deployment (lihat [DECISIONS.md](documentations/DECISIONS.md)); pipeline lengkap (dense + rerank) di Colab untuk evaluasi.
-
+Wikipedia text (`metadata.json`) and derived embeddings (`embeddings.npy`): CC BY-SA 4.0. No license is claimed for the model weights (fine-tuned from LazarusNLP/all-indo-e5-small-v4). The code is not under CC BY-SA and has no open source license yet. Details: [DATA_LICENSE.md](DATA_LICENSE.md).
